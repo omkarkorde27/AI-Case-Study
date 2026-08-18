@@ -1,36 +1,108 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Meridian
 
-## Getting Started
+A prototype client-and-CPA tax platform, built from scratch for the MiraFlores AI
+case study. It covers all ten product challenges as facets of **one product**
+rather than ten separate demos.
 
-First, run the development server:
+Live: _(add your Vercel URL here)_
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev        # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Start at **[/demo](http://localhost:3000/demo)** — it maps every challenge to a
+direct link, including the edge cases that are otherwise easy to miss on a
+412-document return.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+---
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## What is genuinely wired up vs simulated
 
-## Learn More
+This is the honest version. The case study asks for it explicitly, and the
+distinction matters more than the feature list.
 
-To learn more about Next.js, take a look at the following resources:
+### Real
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| | |
+|---|---|
+| **Every screen and interaction** | Nothing is a static image or a click-through mock. |
+| **Navigation & deep linking** | The overlay stack, breadcrumbs, and URL-restored state. Paste any URL into a fresh tab and it comes back identical — selected field, open document, highlighted region, and the overlay stack, three levels deep. |
+| **Capability layer** | One `can(user, action, target)` function in [`lib/capabilities/can.ts`](lib/capabilities/can.ts). Nav visibility, control state, field editability, thread visibility and the "why is this disabled" copy all derive from it. Nothing forks by role. |
+| **Status derivation** | `deriveStatus()` computes stage, owner and blockers from the task graph. There is no status field to type, so it cannot drift. |
+| **Prioritisation logic** | A real scoring function over the seeded dataset ([`lib/graph/index.ts`](lib/graph/index.ts)), with a per-row breakdown of the terms that produced the rank. |
+| **Traceability resolution** | `traceField()` walks a return line to its derivation, its source documents, and the exact region on the page. |
+| **Search, filtering, virtualisation** | Faceted filters are URL-encoded and therefore shareable. Long lists render a window. |
+| **The dataset** | 320 returns, ~2,600 documents, deterministic from seed 42 — same world on every machine and every build. |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### Simulated
 
-## Deploy on Vercel
+| | |
+|---|---|
+| **All AI output** | [`lib/seed/content.ts`](lib/seed/content.ts) returns pre-authored objects. **No model, no API key, no network call.** Confidence scores, reasoning, evidence, uncertainty and alternatives are written by hand. |
+| **Document contents** | Forms are *rendered* React components ([`components/docs/DocumentRender.tsx`](components/docs/DocumentRender.tsx)), never parsed from a file. No OCR exists here. |
+| **Extraction** | The link between a document region and a return line is authored, not computed. |
+| **Users and auth** | The persona switcher stands in for login. Everything downstream of it is the real role architecture. |
+| **Network** | [`lib/api/index.ts`](lib/api/index.ts) resolves from memory on a timer. The dashboard consumes it asynchronously with a real loading state; other screens read the graph directly. |
+| **Persistence** | Corrections, answers and composed messages live in React state. Reloading restores the seeded world. |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+---
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Where each challenge lives
+
+| # | Challenge | Where |
+|---|---|---|
+| 01 | Source Document Traceability | `/firm/returns/r_0142/review` — select any line |
+| 02 | Client & CPA Collaboration | `/messages`, and threads anchored throughout |
+| 03 | Where to Start | `/client` (use *Replay client first run* on `/demo`) |
+| 04 | Getting Lost Between Parts of the App | The overlay stack and Context Rail, everywhere |
+| 05 | Role-Aware Experiences | Persona menu, top right; *My return* for the two-hats case |
+| 06 | Return Status & Progress | `/firm/returns/r_0142/status` |
+| 07 | An Actionable Dashboard | `/firm` |
+| 08 | Clickable vs. Editable | `/design-system`, demonstrated across five screens |
+| 09 | Complexity Made Navigable | `/firm/returns/r_0142/documents` — 412 documents |
+| 10 | Trustworthy AI | AI cards on any unverified or conflicted line |
+
+---
+
+## Architecture
+
+```
+routes ── shell (one shell, re-skinned by role) ── design system (<Value>)
+                          │
+                    capability layer      can(user, action, ref)
+                          │
+                     mock API             simulated latency
+                          │
+                     graph layer          traceField · deriveStatus · rankQueue
+                          │
+                     seed layer           deterministic, seed 42
+```
+
+The primitive that holds it together is a typed pointer, `Ref = { type, id }`.
+Threads anchor to a `Ref`. Tasks anchor to a `Ref`. AI evidence points at a
+`Ref`. Navigation resolves a `Ref`. Building that resolver once is why
+challenges 01, 02, 04 and 09 stopped being separate problems.
+
+Two decisions did most of the work:
+
+- **`<Value>` is the only way any data point renders.** Consistency is
+  structural rather than a convention that decays by screen four. Its nine
+  states are documented at `/design-system`.
+- **Status is derived, never typed.** A free-text status field is precisely
+  what causes "In Progress" to mean six different things to six people.
+
+Detailed reasoning per challenge is in [DECISIONS.md](DECISIONS.md).
+
+---
+
+## Known limits
+
+- Desktop-first. The return workspace assumes ≥1280px for the side-by-side rail;
+  below that, the trace opens in the overlay stack instead. It is not designed
+  for phones.
+- Deep content (return lines, questionnaire) is generated lazily per return, so
+  the *first* open of an unvisited return does slightly more work than a revisit.
+- The flagship return `r_0142` is hand-authored so its arithmetic ties out and
+  every edge case is present. Other returns are plausible but generated.
+- Light theme only — a deliberate commitment rather than an omission.

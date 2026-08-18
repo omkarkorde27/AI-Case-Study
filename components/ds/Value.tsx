@@ -1,0 +1,251 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { ConfidenceBand, Provenance, ValueState } from '@/lib/types';
+import { formatMoney } from '@/lib/format';
+import { Icon, IconName } from './Icon';
+import { cx } from './primitives';
+
+/* ==================================================================
+   Challenge 08 — the affordance system.
+
+   Every data point in the application renders through this one component.
+   Consistency is therefore structural: you cannot show a value in a way the
+   system does not define without deliberately bypassing the primitive. That
+   is the difference between a system and a convention that decays by screen
+   four.
+
+   Two orthogonal axes, kept apart on purpose:
+     ValueState  — what you can DO with it
+     Provenance  — where it CAME FROM
+
+   The left accent rule is always present and always 2px, transparent when the
+   state has no rule. Values in a column therefore never shift horizontally as
+   their state changes, which is what makes a return of mixed states still
+   scan as a column of numbers.
+   ================================================================== */
+
+export type StateMeta = {
+  label: string;
+  meaning: string;
+  rule: string;        // left accent rule colour class
+  icon: IconName | null;
+  iconClass: string;
+  interactive: boolean;
+};
+
+export const STATE_META: Record<ValueState, StateMeta> = {
+  readonly: {
+    label: 'Read-only',
+    meaning: 'A fixed reference value. Nothing to do with it.',
+    rule: 'border-l-transparent', icon: null, iconClass: '', interactive: false,
+  },
+  derived: {
+    label: 'Derived',
+    meaning: 'Calculated from other lines. Click to see the formula.',
+    rule: 'border-l-transparent', icon: 'sum', iconClass: 'text-ink-subtle', interactive: true,
+  },
+  editable: {
+    label: 'Editable',
+    meaning: 'You can type over this directly.',
+    rule: 'border-l-transparent', icon: 'pencil', iconClass: 'text-ink-subtle', interactive: true,
+  },
+  'ai-unverified': {
+    label: 'AI · unverified',
+    meaning: 'The AI produced this and nobody has checked it yet.',
+    rule: 'border-l-ai', icon: 'sparkle', iconClass: 'text-ai', interactive: true,
+  },
+  'ai-verified': {
+    label: 'AI · verified',
+    meaning: 'The AI produced this and a person confirmed it.',
+    rule: 'border-l-ok', icon: 'check', iconClass: 'text-ok', interactive: true,
+  },
+  'needs-approval': {
+    label: 'Needs approval',
+    meaning: 'Waiting on a reviewer before it can be relied on.',
+    rule: 'border-l-warn', icon: 'flag', iconClass: 'text-warn', interactive: true,
+  },
+  locked: {
+    label: 'Locked',
+    meaning: 'Cannot be changed. Hover the lock to find out why.',
+    rule: 'border-l-transparent', icon: 'lock', iconClass: 'text-ink-subtle', interactive: false,
+  },
+  conflict: {
+    label: 'Conflict',
+    meaning: 'Two sources disagree, so no value has been chosen.',
+    rule: 'border-l-danger', icon: 'conflict', iconClass: 'text-danger', interactive: true,
+  },
+  overridden: {
+    label: 'Overridden',
+    meaning: 'A person replaced the AI value. The original is kept in the trace.',
+    rule: 'border-l-ink-subtle', icon: 'undo', iconClass: 'text-ink-muted', interactive: true,
+  },
+};
+
+export const PROVENANCE_META: Record<Provenance, { label: string; hint: string }> = {
+  extracted: { label: 'From document', hint: 'Lifted from a box on an uploaded document' },
+  derived: { label: 'Calculated', hint: 'Computed from other lines on this return' },
+  'client-attested': { label: 'Client stated', hint: 'The client told us. No supporting document.' },
+  manual: { label: 'Entered by staff', hint: 'Typed in by someone at the firm' },
+  carryforward: { label: 'Prior year', hint: 'Carried forward from the previous return' },
+  conflict: { label: 'Sources disagree', hint: 'More than one document reports this figure' },
+  none: { label: '—', hint: 'No source' },
+};
+
+export const bandOf = (c: number): ConfidenceBand =>
+  c >= 0.92 ? 'high' : c >= 0.75 ? 'medium' : 'needs-review';
+
+export const BAND_META: Record<ConfidenceBand, { label: string; dot: string; text: string }> = {
+  high: { label: 'High confidence', dot: 'bg-ok', text: 'text-ok' },
+  medium: { label: 'Medium confidence', dot: 'bg-warn', text: 'text-warn' },
+  'needs-review': { label: 'Needs review', dot: 'bg-danger', text: 'text-danger' },
+};
+
+export function ConfidenceDot({ confidence, className }: { confidence: number; className?: string }) {
+  const band = bandOf(confidence);
+  return (
+    <span
+      title={`${BAND_META[band].label} — the exact score is in the AI panel`}
+      className={cx('inline-block size-1.5 shrink-0 rounded-full', BAND_META[band].dot, className)}
+    />
+  );
+}
+
+/* ------------------------------------------------------------------ */
+
+export type ValueProps = {
+  state: ValueState;
+  value: number | null;
+  text?: string;
+  provenance?: Provenance;
+  confidence?: number;
+  verifiedBy?: string;
+  overriddenFrom?: number | null;
+  overriddenBy?: string;
+  lockedReason?: string;
+  conflictCount?: number;
+  needsRecompute?: boolean;
+  stale?: boolean;
+  align?: 'left' | 'right';
+  selected?: boolean;
+  onSelect?: () => void;
+  onCommit?: (next: number) => void;
+  /** Capability gate — a denial shows the reason rather than merely disabling. */
+  editDeniedReason?: string;
+  className?: string;
+};
+
+export function Value({
+  state, value, text, confidence, verifiedBy, overriddenFrom, overriddenBy,
+  lockedReason, conflictCount, needsRecompute, stale,
+  align = 'right', selected, onSelect, onCommit, editDeniedReason, className,
+}: ValueProps) {
+  const meta = STATE_META[state];
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState('');
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const canEdit = !!onCommit && !editDeniedReason && (state === 'editable' || state === 'ai-unverified' || state === 'ai-verified' || state === 'overridden' || state === 'conflict');
+
+  useEffect(() => {
+    if (editing) inputRef.current?.select();
+  }, [editing]);
+
+  function beginEdit() {
+    if (!canEdit) return;
+    setDraft(value === null ? '' : String(value));
+    setEditing(true);
+  }
+
+  function commit() {
+    const n = Number(draft.replace(/[^0-9.-]/g, ''));
+    setEditing(false);
+    if (!Number.isNaN(n) && n !== value) onCommit?.(n);
+  }
+
+  const display = text ?? formatMoney(value);
+
+  if (editing) {
+    return (
+      <span className={cx('flex items-center border-l-2 border-l-brand pl-1.5', className)}>
+        <input
+          ref={inputRef}
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={commit}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') commit();
+            if (e.key === 'Escape') setEditing(false);
+          }}
+          inputMode="decimal"
+          aria-label="Edit value"
+          className={cx(
+            'tnum w-full rounded-xs border border-brand bg-surface px-1 py-px text-sm outline-none',
+            align === 'right' ? 'text-right' : 'text-left',
+          )}
+        />
+      </span>
+    );
+  }
+
+  const Wrapper = meta.interactive || onSelect ? 'button' : 'span';
+
+  return (
+    <Wrapper
+      {...(Wrapper === 'button'
+        ? {
+            type: 'button' as const,
+            onClick: onSelect,
+            onDoubleClick: beginEdit,
+            'aria-pressed': selected,
+          }
+        : {})}
+      title={
+        state === 'locked' ? lockedReason
+        : editDeniedReason ? editDeniedReason
+        : `${meta.label} — ${meta.meaning}`
+      }
+      className={cx(
+        'group/value flex w-full items-center gap-1.5 border-l-2 py-0.5 pl-1.5 pr-1 text-sm transition-colors',
+        meta.rule,
+        align === 'right' ? 'justify-end text-right' : 'justify-start text-left',
+        (meta.interactive || onSelect) && 'cursor-pointer hover:bg-sunken',
+        selected && 'bg-brand-soft hover:bg-brand-soft',
+        state === 'locked' && 'text-ink-muted',
+        className,
+      )}
+    >
+      {/* Leading indicators sit left of the number so the numeric column stays flush. */}
+      {align === 'right' && (
+        <span className="flex items-center gap-1">
+          {stale && <Icon name="refresh" size={12} className="text-danger" aria-label="Source changed since extraction" />}
+          {needsRecompute && <Icon name="alert" size={12} className="text-warn" aria-label="Needs recompute" />}
+          {overriddenFrom != null && selected && (
+            <span className="tnum text-2xs text-ink-subtle line-through">{formatMoney(overriddenFrom)}</span>
+          )}
+          {conflictCount ? (
+            <span className="rounded-xs border border-danger-line bg-danger-soft px-1 text-2xs font-medium text-danger">
+              {conflictCount} sources
+            </span>
+          ) : null}
+        </span>
+      )}
+
+      <span className={cx(
+        'tnum tabular-nums',
+        state === 'derived' && 'border-b border-dotted border-ink-subtle',
+        state === 'conflict' && 'text-danger',
+        canEdit && 'group-hover/value:underline group-hover/value:decoration-dotted group-hover/value:underline-offset-2',
+      )}>
+        {display}
+      </span>
+
+      <span className="flex w-9 shrink-0 items-center justify-start gap-0.5">
+        {confidence != null && state === 'ai-unverified' && <ConfidenceDot confidence={confidence} />}
+        {verifiedBy && <span className="text-2xs font-semibold text-ok">{verifiedBy}</span>}
+        {overriddenBy && <span className="text-2xs font-semibold text-ink-subtle">{overriddenBy}</span>}
+        {meta.icon && <Icon name={meta.icon} size={12} className={meta.iconClass} />}
+      </span>
+    </Wrapper>
+  );
+}

@@ -1,26 +1,155 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* ==================================================================
+   Meridian design tokens
+
+   Calm-professional, dense. Near-neutral greys carry the interface so the
+   nine affordance states in `<Value>` have somewhere to be loud. One brand
+   hue (deep teal), and semantic hues used only where they carry meaning —
+   never decoratively. Committed light theme: a tax review surface wants a
+   single, predictable rendering, and a second theme is surface area that
+   earns nothing here.
+   ================================================================== */
+
+@theme {
+  /* --- surfaces ------------------------------------------------- */
+  --color-canvas:      #f7f7f6;
+  --color-surface:     #ffffff;
+  --color-raised:      #fbfbfa;
+  --color-sunken:      #f2f2f0;
+  --color-inverse:     #17201f;
+
+  /* --- ink ------------------------------------------------------ */
+  --color-ink:         #191d1c;
+  --color-ink-muted:   #5d6462;
+  --color-ink-subtle:  #8b918f;
+  --color-ink-inverse: #f4f5f4;
+
+  /* --- lines ---------------------------------------------------- */
+  --color-line:        #e3e4e2;
+  --color-line-strong: #cdcfcc;
+
+  /* --- brand: deep teal ----------------------------------------- */
+  --color-brand:       #1f4e5c;
+  --color-brand-hover: #17414d;
+  --color-brand-soft:  #e8f0f2;
+  --color-brand-line:  #b9cfd6;
+  --color-brand-ink:   #143c47;
+
+  /* --- semantic: used only where they carry meaning -------------- */
+  --color-ai:          #574bc9;   /* AI-generated */
+  --color-ai-soft:     #eeecfb;
+  --color-ai-line:     #cbc5f0;
+
+  --color-ok:          #1a6b45;   /* verified, complete */
+  --color-ok-soft:     #e6f2ec;
+  --color-ok-line:     #b6d9c6;
+
+  --color-warn:        #96631a;   /* needs approval, attention */
+  --color-warn-soft:   #fbf1e0;
+  --color-warn-line:   #e5cfa4;
+
+  --color-danger:      #a8322a;   /* conflict, overdue, blocking */
+  --color-danger-soft: #fbeceb;
+  --color-danger-line: #ecc2be;
+
+  /* --- type ----------------------------------------------------- */
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --text-2xs:      0.6875rem;  /* 11px — metadata, chips */
+  --text-2xs--line-height: 1rem;
+  --text-xs:       0.75rem;    /* 12px — dense table text */
+  --text-xs--line-height: 1.125rem;
+  --text-sm:       0.8125rem;  /* 13px — the workhorse size */
+  --text-sm--line-height: 1.25rem;
+  --text-base:     0.875rem;   /* 14px */
+  --text-base--line-height: 1.375rem;
+  --text-lg:       1rem;
+  --text-lg--line-height: 1.5rem;
+  --text-xl:       1.25rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl:      1.625rem;
+  --text-2xl--line-height: 2rem;
+
+  --radius-xs: 3px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+/* ==================================================================
+   Density — challenge 05.
+
+   Client and firm surfaces are the SAME components. Only these variables
+   change. That is the whole mechanism behind "feels built for them without
+   splintering into six products".
+   ================================================================== */
+
+:root,
+[data-density="dense"] {
+  --row-h: 30px;
+  --pad-x: 0.625rem;
+  --pad-y: 0.25rem;
+  --stack: 0.5rem;
+  --body-size: var(--text-sm);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+[data-density="comfortable"] {
+  --row-h: 44px;
+  --pad-x: 1rem;
+  --pad-y: 0.625rem;
+  --stack: 1rem;
+  --body-size: var(--text-base);
 }
+
+html, body { height: 100%; }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: var(--body-size);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Money and any aligned figure. Tabular numerals are not a nicety on a tax
+   return — columns that do not line up read as untrustworthy. */
+.tnum { font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; }
+
+/* Focus: one visible treatment everywhere, never removed. */
+:where(a, button, [role="button"], input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 1px;
+  border-radius: var(--radius-sm);
+}
+
+/* Scrollbars, quietened — long lists are the norm here, not the exception. */
+* { scrollbar-width: thin; scrollbar-color: var(--color-line-strong) transparent; }
+*::-webkit-scrollbar { width: 10px; height: 10px; }
+*::-webkit-scrollbar-thumb {
+  background: var(--color-line-strong);
+  border-radius: 999px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+*::-webkit-scrollbar-track { background: transparent; }
+
+/* The hatched fill that marks internal-only content — challenge 02.
+   Deliberately a texture, not just a colour: it survives greyscale and reads
+   as "different in kind", not merely "different in status". */
+.hatch-internal {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--color-warn-soft) 0 6px,
+    color-mix(in srgb, var(--color-warn-soft) 60%, white) 6px 12px
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

@@ -1,0 +1,263 @@
+# Design decisions
+
+One entry per challenge: the decision, and why it is defensible. This is the
+backbone of the walkthrough video.
+
+---
+
+## 01 · Source Document Traceability
+> *Evaluating: traceability, transparency, side-by-side review, and how defensible AI output feels.*
+
+**A number on a tax return is the leaf of a derivation tree, not a fact.** So the
+interface never shows a bare value — it shows the value, and one click expands
+the whole chain down to the exact box on the source document.
+
+Two consequences that were worth building:
+
+- **The chain can break, and it says so.** Line 25a was overridden by hand after
+  a corrected W-2c arrived. Rather than quietly presenting the new number as if
+  the AI produced it, the trace shows `$15,468 → $16,368`, who did it, when, and
+  why. An audit trail that hides human intervention is worse than none.
+- **Nothing is auto-resolved.** Line 3a has two 1099-DIVs reporting different
+  qualified dividends. The field is empty. Picking one silently is the failure
+  mode this challenge is really testing for — the moment the software guesses
+  and doesn't say so, the CPA has to re-derive everything anyway.
+
+Six states are wired on the flagship return: a two-source sum, a transformation
+(`Box 1 − §103 exclusion`), a manual override, a conflict, a client-attested
+figure with no document at all, and a stale trace where the source was
+re-uploaded after extraction ran.
+
+**Side-by-side is literal.** Return on the left, source document on the right,
+derivation between them. Clicking a source jumps to *the box*, not the page.
+
+---
+
+## 02 · Client & CPA Collaboration
+> *Evaluating: collaboration design, permissions, contextual communication, and task ownership.*
+
+**Threads cannot exist without an anchor.** Every conversation is attached to a
+document, a return line, a questionnaire item, or the return itself. `/messages`
+is not an inbox — it is a *view* over anchored threads, and there is deliberately
+no "new message" button. A message that is about nothing is exactly how a
+collaboration surface decays back into email.
+
+**Internal vs client-visible uses two mechanisms, because one is not
+convincing.** Internal notes are hatched and rule-marked — a texture, not just a
+colour, so it survives greyscale and reads as different *in kind*. And the
+composer changes colour and label when the internal toggle is on, so you cannot
+type an internal note believing it is public.
+
+**"View as client" removes internal content from the DOM.** Not blurred, not
+`display:none` — genuinely filtered out of the data the client's session can
+reach. That is the difference between a permission and a costume.
+
+**Ownership is derived.** Every thread header shows who holds the next
+unfulfilled request. It is computed, never hand-set, so it cannot go stale.
+
+---
+
+## 03 · Where to Start
+> *Evaluating: first-run clarity, information hierarchy, and reducing time-to-first-action.*
+
+**A brand-new client does not get a dashboard.** They get exactly one card, one
+action, and a four-step rail showing where that action sits in the whole. The
+ten-second claim is engineered rather than asserted: one primary action, one
+accent colour on the page, the largest type on the page is the task itself, and
+nothing competes above the fold.
+
+**Deferred, not hidden.** Locked nav items are visible with a stated reason
+("Unlocks once you have uploaded your first document"). Hiding them entirely
+makes people hunt for something they half-remember seeing; showing them teaches
+the shape of the product while keeping exactly one thing to do.
+
+**The shell morphs rather than swapping.** When onboarding completes, deferred
+nav unlocks, the hero is replaced by the standing home, and the progress rail
+compacts. Same shell, different phase — never a second product.
+
+---
+
+## 04 · Getting Lost Between Parts of the App
+> *Evaluating: navigation design, orientation, and preserving context.*
+
+**You never leave a workspace to look at something inside it.** Related objects
+open in an overlay stack on top of the current context, which stays mounted and
+scrolled where you left it.
+
+The stack is serialised into the URL, which buys three things at once:
+
+- Escape pops exactly one level
+- the browser back button unwinds one level, not the whole workspace
+- **a pasted link reopens the same stack, three levels deep, on someone else's
+  machine**
+
+That last property is what turns "we preserve context" from a claim into
+something a reviewer can verify in ten seconds — copy the URL, open a new tab.
+
+Alongside it: a **Context Rail** holding the objects you have touched this
+session (a working set, not a history log — you can pin), and a **relationship
+strip** on every object showing what connects to it, which makes the underlying
+graph visible rather than merely implied.
+
+---
+
+## 05 · Role-Aware Experiences
+> *Evaluating: role architecture, permission clarity, and context-switching design.*
+
+**One shell, one component set, one capability function.** `can(user, action,
+ref)` returns `{ allowed, reason }`, and every consumer reads from it. A
+permission change is one line and propagates everywhere by construction.
+
+**Permission is communicated in situ, never by absence.** A disabled control
+carries its reason: *"Seasonal staff can prepare but not approve. Marcus Webb
+reviews this return."* Silence about why is the failure mode this challenge
+tests for.
+
+**Density adapts; structure does not.** Client surfaces run comfortable, firm
+surfaces run dense — the same components, a CSS variable swap, and a copy layer.
+"Approve" is right for a reviewer; "Looks right to me" is right for a taxpayer
+being asked the same question.
+
+**The case the brief names by name — a firm employee with a personal return.**
+Priya Raman is a preparer *and* a taxpayer. An explicit context switcher
+separates *Firm workspace* from *My return*, with a coloured chrome band so the
+current hat is never ambiguous. The defensible detail: her preparer capabilities
+do **not** apply inside her own return. She cannot self-review, and the UI says
+so by name.
+
+---
+
+## 06 · Return Status & Progress
+> *Evaluating: shared mental models, status legibility, and appropriate detail by audience.*
+
+**Status is derived, never typed.** A free-text status field is precisely what
+causes "In Progress" to mean six different things. Here it is computed:
+
+```
+stage    — furthest completed gate in a fixed 7-stage pipeline
+owner    — whoever holds the earliest-due open blocking task
+blockers — count of open blocking tasks
+```
+
+It renders everywhere as a **triplet**, never a single word:
+`Preparation · waiting on Carla · 2 open · 1 overdue`. Because all three parts
+come from the work itself, they cannot drift apart from it.
+
+**One state, two renderings, shown side by side.** Both panels on the status
+screen come from the same `deriveStatus()` call. The client sees
+*"We're preparing your return · One thing we need from you"*; the firm sees
+`gate 3 of 7 · 8d in stage · 2 blockers · e-file in 34d`.
+
+**Internal blockers are withheld from the client on purpose.** The brief flags
+this as a constraint, not a footnote. Surfacing firm-side blockers to a client
+creates anxiety without giving them an action.
+
+---
+
+## 07 · An Actionable Dashboard
+> *Evaluating: action-orientation, prioritisation logic, and dashboard information design.*
+
+**The landing page answers one question, so the top of it is one answer.** A
+single "Start here" card before any list. Then a ranked queue — not KPI tiles.
+
+**The ranking is real logic over the dataset**, weighted by deadline proximity
+(quadratic, not linear — a deadline four days out should dominate one four weeks
+out), whether the firm is the bottleneck, time in stage, review SLA, AI risk
+flags, and negative terms for snoozed and waiting-on-client.
+
+**Every row explains its own rank.** Open the score chip: *"Deadline in 4 days
++40 · You are the bottleneck +25 · 2 low-confidence fields +16."* A ranked
+machine output that cannot explain itself is one people quietly stop trusting —
+which is challenge 10's problem wearing different clothes, so it uses the same
+disclosure pattern.
+
+**"Your turn" instead of your own name, 22 times.** Small, but repeating the
+viewer's name down a column of their own queue is noise where an instruction
+should be.
+
+**Managers get the same data, aggregated differently** — by assignee, with
+bottleneck detection, over the whole 320-return book.
+
+---
+
+## 08 · Clickable vs. Editable
+> *Evaluating: affordance clarity and consistency across contexts.*
+
+**One primitive, `<Value>`, is the only way any data point renders anywhere.**
+Consistency becomes structural — you cannot show a value in a way the system
+does not define without deliberately bypassing the component.
+
+**Two orthogonal axes, deliberately kept apart:**
+
+- **State** — what you can *do* with it (nine: readonly, derived, editable,
+  ai-unverified, ai-verified, needs-approval, locked, conflict, overridden)
+- **Provenance** — where it *came from* (seven: extracted, derived,
+  client-attested, manual, carryforward, conflict, none)
+
+Collapsing them into one enum is the usual mistake. It forces questions like
+"is `locked` a state or a source?", and the vocabulary rots from there.
+
+**Every state carries an icon and a shape, not only a colour** — so it survives
+greyscale, colour-blindness, and video compression.
+
+**The accent rule is always present, transparent when unused.** Without it, a
+column of mixed states shifts horizontally as values change state and a return
+stops scanning as a column of numbers. Tabular numerals do the same job
+vertically. Small detail; it is the difference between a table that feels
+engineered and one that feels assembled.
+
+`/design-system` documents the whole contract.
+
+---
+
+## 09 · Complexity Made Navigable
+> *Evaluating: progressive disclosure, information hierarchy, and handling of scale.*
+
+**412 documents on the flagship return, virtualised.** The brief is explicit that
+the job is not to reduce the complexity but to make it navigable, so nothing is
+hidden. Every route into the pile — search, type facet, confidence facet — is a
+filter over the same list rather than a different screen, and every filter is
+URL-encoded, so a filtered view is shareable.
+
+**"Exceptions only" is the mechanism a professional actually lives in.** It
+collapses 412 rows to the ~19 that still need a person, and the same toggle on
+the return itself collapses 33 lines to the 8 that are unresolved. That is the
+honest answer to the challenge: the complexity is still all there, one click
+away.
+
+**Collapsing never loses signal.** A collapsed section still reports
+`14 lines · 2 need review`, so you can close it without losing track of it.
+
+Plus ⌘K across every object type, grouped by type.
+
+---
+
+## 10 · Trustworthy AI
+> *Evaluating: trust design, appropriate transparency, and correction workflows.*
+
+**No real AI, by design.** The brief says to fake it; a stub returning plausible
+JSON is the intended approach. Every AI output conforms to one contract, so a
+user learns to read AI output once instead of per screen.
+
+**Transparency is handled by disclosure depth, not by omission:**
+
+- *default* — should I trust this? → band, claim, evidence, what to do
+- *expanded* — why? → exact score, model, alternatives considered
+
+**Confidence shows as a band, not `0.87`.** A raw score asks the reader to invent
+a threshold; a band states the one the product already uses. The number is one
+click away for anyone who wants it.
+
+**The AI names its own blind spots.** *"Not verified: cannot tell which form the
+payer considers authoritative — the correction box is not checked on either."*
+A system that admits what it did not check earns the benefit of the doubt on
+what it did. It is also the part almost nobody builds.
+
+**Correction never breaks the workflow.** Double-click the value — no modal, no
+mode, no navigation. The field becomes `overridden`, keeps the original in the
+trace, and offers undo.
+
+**Dependents flag for recompute rather than silently changing.** A number moving
+on its own while you are reading somewhere else is the fastest way to lose
+someone's trust. Correcting line 25a marks line 33 and line 34 as needing
+recompute, with a one-click action, rather than quietly updating them.
