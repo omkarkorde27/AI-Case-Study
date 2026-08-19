@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { ValueState } from '@/lib/types';
 import { AppShell } from '@/components/shell/AppShell';
-import { Button, Chip, cx, Meta, Panel, PanelHeader } from '@/components/ds/primitives';
+import { Button, Chip, Meta, Panel, PanelHeader } from '@/components/ds/primitives';
 import { Icon } from '@/components/ds/Icon';
 import {
   BAND_META, PROVENANCE_META, STATE_META, Value, ConfidenceDot,

@@ -1,10 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { getClient, resolveRef, returnForClientUser, threadsFor } from '@/lib/graph';
+import { resolveRef, returnForClientUser, threadsFor } from '@/lib/graph';
 import { formatDay } from '@/lib/format';
-import { Chip, cx, Empty, Meta, Panel } from '@/components/ds/primitives';
-import { Icon } from '@/components/ds/Icon';
+import { Chip, cx, Empty, Meta } from '@/components/ds/primitives';
 import { ThreadView } from '@/components/collab/Thread';
 import { useSession } from '@/components/shell/session';
 

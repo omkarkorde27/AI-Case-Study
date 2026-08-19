@@ -29,7 +29,7 @@ export function AppShell({
   deferred?: Record<string, string>;
 }) {
   const session = useSession();
-  const { user, workspace, viewAsClient, effectiveSide, density, workingSet, pinned } = session;
+  const { workspace, viewAsClient, effectiveSide, density } = session;
   const pathname = usePathname();
   const personal = workspace === 'personal';
   const items = nav ?? (effectiveSide === 'firm' ? FIRM_NAV : CLIENT_NAV);
@@ -132,7 +132,7 @@ export function AppShell({
 
 function TopBar() {
   const session = useSession();
-  const { user, workspace, viewAsClient, effectiveSide, allows } = session;
+  const { user, workspace, viewAsClient } = session;
   const router = useRouter();
   const [menu, setMenu] = useState(false);
 

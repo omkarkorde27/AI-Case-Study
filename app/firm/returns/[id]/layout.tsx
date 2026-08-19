@@ -34,7 +34,7 @@ export default function ReturnLayout({ children }: { children: React.ReactNode }
   const pathname = usePathname();
   const returnId = params.id;
   const rtn = getReturn(returnId);
-  const { touch, viewAsClient } = useSession();
+  const { touch } = useSession();
 
   useEffect(() => {
     if (rtn) touch({ type: 'return', id: rtn.id });

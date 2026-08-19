@@ -1,11 +1,11 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useParams } from 'next/navigation';
 import { DocumentKind, SourceDocument } from '@/lib/types';
 import { documentsFor, getUser, threadsFor } from '@/lib/graph';
 import { formatDay } from '@/lib/format';
-import { Button, Chip, cx, Empty, Meta, Panel } from '@/components/ds/primitives';
+import { Button, Chip, cx, Empty, Meta } from '@/components/ds/primitives';
 import { Icon } from '@/components/ds/Icon';
 import { VirtualList } from '@/components/ds/VirtualList';
 import { useUrlState } from '@/components/shell/session';

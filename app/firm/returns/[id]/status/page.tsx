@@ -1,10 +1,10 @@
 'use client';
 
 import { useParams } from 'next/navigation';
-import { deriveStatus, eventsFor, getClient, getReturn, getUser, tasksFor, STAGE_LABELS } from '@/lib/graph';
+import { deriveStatus, eventsFor, getReturn, getUser, tasksFor, STAGE_LABELS } from '@/lib/graph';
 import { formatDate, relativeDays } from '@/lib/format';
 import { daysBetween } from '@/lib/seed/rng';
-import { Button, Chip, cx, Meta, Panel, PanelHeader } from '@/components/ds/primitives';
+import { Chip, cx, Meta, Panel, PanelHeader } from '@/components/ds/primitives';
 import { Icon } from '@/components/ds/Icon';
 import { StageRail, StatusTriplet } from '@/components/ds/StatusTriplet';
 import { useUrlState } from '@/components/shell/session';
@@ -27,7 +27,6 @@ export default function StatusPage() {
   const status = deriveStatus(returnId)!;
   const events = eventsFor(returnId);
   const tasks = tasksFor(returnId);
-  const client = getClient(rtn.clientId)!;
   const open = tasks.filter((t) => t.status === 'open');
   const done = tasks.filter((t) => t.status === 'done');
 

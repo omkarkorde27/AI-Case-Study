@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { allReturns, getClient, rankQueue, STAGE_LABELS } from '@/lib/graph';
 import { relativeDays } from '@/lib/format';
 import { STAGES } from '@/lib/types';
-import { Chip, cx, Empty, Meta, Panel } from '@/components/ds/primitives';
+import { cx, Empty, Meta, Panel } from '@/components/ds/primitives';
 import { Icon } from '@/components/ds/Icon';
 import { StatusTriplet } from '@/components/ds/StatusTriplet';
 import { VirtualList } from '@/components/ds/VirtualList';

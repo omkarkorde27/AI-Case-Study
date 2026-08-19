@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { AIInsight, Ref } from '@/lib/types';
 import { pct } from '@/lib/format';
-import { Button, Chip, cx, Meta } from './primitives';
+import { Button, cx, Meta } from './primitives';
 import { Icon } from './Icon';
 import { BAND_META } from './Value';
 

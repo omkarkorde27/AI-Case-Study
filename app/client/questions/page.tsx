@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { questionsFor, returnForClientUser } from '@/lib/graph';
 import { SECTIONS } from '@/lib/seed/fixtures';
-import { Button, Chip, cx, Empty, Meta, Panel, PanelHeader } from '@/components/ds/primitives';
+import { Chip, cx, Empty, Meta, Panel } from '@/components/ds/primitives';
 import { Icon } from '@/components/ds/Icon';
 import { useSession } from '@/components/shell/session';
 

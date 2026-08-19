@@ -66,11 +66,16 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const search = useSearchParams();
 
   // Hydrate from storage after mount so server and client first paint agree.
+  // Deferred a tick so it is a follow-up update rather than a synchronous
+  // cascade out of the first effect pass.
   useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (raw) setState((s) => ({ ...s, ...JSON.parse(raw) }));
-    } catch { /* storage unavailable — defaults are fine */ }
+    const id = window.setTimeout(() => {
+      try {
+        const raw = window.localStorage.getItem(STORAGE_KEY);
+        if (raw) setState((s) => ({ ...s, ...JSON.parse(raw) }));
+      } catch { /* storage unavailable — defaults are fine */ }
+    }, 0);
+    return () => window.clearTimeout(id);
   }, []);
 
   useEffect(() => {
@@ -79,17 +84,17 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
   // `?as=u_carla` lets a deep link carry its own viewer, which is what makes
   // "here is exactly what the client sees" shareable rather than describable.
+  // Derived rather than synced into state: the URL is already the source of
+  // truth, and copying it into state only creates a second one to keep aligned.
   const asParam = search.get('as');
-  useEffect(() => {
-    if (asParam && getUser(asParam)) setState((s) => (s.userId === asParam ? s : { ...s, userId: asParam }));
-  }, [asParam]);
-
-  const user = getUser(state.userId) ?? getUser(DEFAULT_USER)!;
+  const overrideUser = asParam ? getUser(asParam) : null;
+  const user = overrideUser ?? getUser(state.userId) ?? getUser(DEFAULT_USER)!;
   const effectiveSide: 'firm' | 'client' =
     state.viewAsClient || user.side === 'client' || state.workspace === 'personal' ? 'client' : 'firm';
 
   const value = useMemo<SessionContextValue>(() => ({
     ...state,
+    userId: user.id,
     user,
     effectiveSide,
     density: effectiveSide === 'client' ? 'comfortable' : 'dense',

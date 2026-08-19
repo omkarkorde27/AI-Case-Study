@@ -43,14 +43,19 @@ export default function DashboardPage() {
   // Loaded through the simulated API rather than read straight from the graph,
   // so every screen is written the way it would have to be against a real
   // service — including the loading state.
-  const [ranked, setRanked] = useState<RankedReturn[] | null>(null);
+  //
+  // Results are stored against the request that produced them, so a stale
+  // result is simply not shown; nothing has to be reset synchronously.
+  const requestKey = `${scope === 'firm' && canSeeAll ? 'firm' : 'mine'}:${user.id}`;
+  const [result, setResult] = useState<{ key: string; rows: RankedReturn[] } | null>(null);
   useEffect(() => {
     let live = true;
-    setRanked(null);
-    api.queue({ preparerId: user.id, scope: scope === 'firm' && canSeeAll ? 'firm' : 'mine' })
-      .then((rows) => { if (live) setRanked(rows); });
+    const [reqScope] = requestKey.split(':');
+    api.queue({ preparerId: user.id, scope: reqScope as 'mine' | 'firm' })
+      .then((rows) => { if (live) setResult({ key: requestKey, rows }); });
     return () => { live = false; };
-  }, [scope, canSeeAll, user.id]);
+  }, [requestKey, user.id]);
+  const ranked = result?.key === requestKey ? result.rows : null;
 
   const counts = useMemo(() => {
     const m = new Map<string, number>();

@@ -2,7 +2,7 @@
 
 import { DerivedStatus, STAGES } from '@/lib/types';
 import { STAGE_LABELS } from '@/lib/graph';
-import { Chip, cx, Meta } from './primitives';
+import { Chip, cx } from './primitives';
 import { Icon } from './Icon';
 
 /**

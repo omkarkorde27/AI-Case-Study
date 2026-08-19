@@ -64,24 +64,27 @@ export function CommandPalette() {
   const [q, setQ] = useState('');
   const [cursor, setCursor] = useState(0);
   const router = useRouter();
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
   const { workingSet } = useSession();
 
+  // Opening resets the query and cursor at the point of opening rather than in
+  // an effect watching `open` — one update instead of a render, then a cascade.
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        setOpen((v) => !v);
+        setOpen((v) => {
+          if (v) return false;
+          setQ('');
+          setCursor(0);
+          return true;
+        });
       }
       if (e.key === 'Escape') setOpen(false);
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
-
-  useEffect(() => {
-    if (open) { setQ(''); setCursor(0); setTimeout(() => inputRef.current?.focus(), 10); }
-  }, [open]);
 
   const results = useMemo(() => {
     if (!q.trim()) return index().slice(0, 8);
@@ -111,7 +114,7 @@ export function CommandPalette() {
         <div className="flex items-center gap-2 border-b border-line px-3">
           <Icon name="search" size={15} className="text-ink-subtle" />
           <input
-            ref={inputRef}
+            ref={(el) => { inputRef.current = el; el?.focus(); }}
             value={q}
             onChange={(e) => { setQ(e.target.value); setCursor(0); }}
             onKeyDown={(e) => {

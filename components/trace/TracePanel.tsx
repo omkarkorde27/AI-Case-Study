@@ -5,7 +5,7 @@ import {
   getInsight, getUser, relatedTo, resolveRef, traceField,
 } from '@/lib/graph';
 import { formatDate, formatDay, formatMoney } from '@/lib/format';
-import { Button, Chip, cx, Meta, Panel, PanelHeader } from '@/components/ds/primitives';
+import { Chip, cx, Meta, Panel, PanelHeader } from '@/components/ds/primitives';
 import { Icon } from '@/components/ds/Icon';
 import { AICard } from '@/components/ds/AICard';
 import { PROVENANCE_META, STATE_META, ConfidenceDot } from '@/components/ds/Value';

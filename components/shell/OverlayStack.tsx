@@ -1,13 +1,13 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Ref } from '@/lib/types';
 import {
   documentsFor, getDocument, getTask, getThread, getUser, questionsFor,
   relatedTo, resolveRef,
 } from '@/lib/graph';
 import { formatDate, formatMoney, relativeDays } from '@/lib/format';
-import { Avatar, Button, Chip, cx, Meta, Panel, PanelHeader } from '@/components/ds/primitives';
+import { Button, Chip, cx, Meta, Panel, PanelHeader } from '@/components/ds/primitives';
 import { Icon } from '@/components/ds/Icon';
 import { DocumentRender } from '@/components/docs/DocumentRender';
 import { ThreadView } from '@/components/collab/Thread';
@@ -145,8 +145,9 @@ function OverlayBody({
   activeRegion: string | null;
   activePage: number;
 }) {
-  const [page, setPage] = useState(activePage);
-  useEffect(() => setPage(activePage), [activePage, target.id]);
+  const { set } = useUrlState();
+  const page = activePage;
+  const setPage = (next: number) => set({ page: String(next), region: null }, { replace: true });
 
   if (target.type === 'document') {
     const doc = getDocument(target.id);
@@ -158,9 +159,9 @@ function OverlayBody({
           <DocumentRender doc={doc} page={page} highlightRegionId={activeRegion} />
           {doc.pageCount > 1 && (
             <div className="mt-3 flex items-center justify-center gap-1.5">
-              <Button variant="ghost" icon="arrowLeft" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>Prev</Button>
+              <Button variant="ghost" icon="arrowLeft" disabled={page <= 1} onClick={() => setPage(page - 1)}>Prev</Button>
               <Meta>Page {page} of {doc.pageCount}</Meta>
-              <Button variant="ghost" iconRight="arrowRight" disabled={page >= doc.pageCount} onClick={() => setPage((p) => p + 1)}>Next</Button>
+              <Button variant="ghost" iconRight="arrowRight" disabled={page >= doc.pageCount} onClick={() => setPage(page + 1)}>Next</Button>
             </div>
           )}
         </div>

@@ -6,7 +6,7 @@ import { Thread } from '@/lib/types';
 import { allReturns, getClient, resolveRef, threadsFor } from '@/lib/graph';
 import { formatDay } from '@/lib/format';
 import { daysBetween } from '@/lib/seed/rng';
-import { Chip, cx, Empty, Meta, Panel } from '@/components/ds/primitives';
+import { Chip, cx, Empty, Meta } from '@/components/ds/primitives';
 import { Icon } from '@/components/ds/Icon';
 import { OwnerChip, ThreadView } from '@/components/collab/Thread';
 import { useSession } from '@/components/shell/session';

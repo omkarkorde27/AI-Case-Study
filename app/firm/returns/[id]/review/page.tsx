@@ -7,10 +7,9 @@ import {
   dependentsOf, derivationsFor, fieldsFor, getDocument, getInsight, traceField,
 } from '@/lib/graph';
 import { SECTIONS } from '@/lib/seed/fixtures';
-import { formatMoney } from '@/lib/format';
-import { Button, Chip, cx, Empty, Meta, Panel } from '@/components/ds/primitives';
+import { Button, cx, Empty, Meta } from '@/components/ds/primitives';
 import { Icon } from '@/components/ds/Icon';
-import { Value, STATE_META } from '@/components/ds/Value';
+import { Value } from '@/components/ds/Value';
 import { DocumentRender } from '@/components/docs/DocumentRender';
 import { TracePanel } from '@/components/trace/TracePanel';
 import { useSession, useUrlState } from '@/components/shell/session';
@@ -185,7 +184,8 @@ export default function ReviewPage() {
                 <button
                   onClick={() => setCollapsed((c) => {
                     const n = new Set(c);
-                    n.has(s.key) ? n.delete(s.key) : n.add(s.key);
+                    if (n.has(s.key)) n.delete(s.key);
+                    else n.add(s.key);
                     return n;
                   })}
                   className="flex w-full items-center gap-2 rounded-t-md border border-line bg-raised px-3 py-2 text-left hover:bg-sunken"
