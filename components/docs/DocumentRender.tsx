@@ -44,10 +44,12 @@ export function DocumentRender({
   const meta = FORM_META[doc.kind] ?? FORM_META.statement;
   const highlightRef = useRef<HTMLButtonElement>(null);
 
-  // Jumping to a field should land you on the box, not near it.
+  // Jumping to a field should land you on the box, not near it — but 'nearest'
+  // rather than 'center', so a box already in view does not scroll the form's
+  // own header out of the frame for no reason.
   useEffect(() => {
     if (highlightRegionId) {
-      highlightRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth', inline: 'nearest' });
+      highlightRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth', inline: 'nearest' });
     }
   }, [highlightRegionId]);
 

@@ -278,7 +278,7 @@ export default function ReviewPage() {
                     Full document
                   </Button>
                 </div>
-                <div className="max-h-[320px] overflow-y-auto rounded-sm">
+                <div className="max-h-[360px] overflow-y-auto rounded-sm">
                   <DocumentRender
                     doc={doc} page={page} highlightRegionId={regionId}
                     onRegionClick={(r) => set({ region: r.id }, { replace: true })}
