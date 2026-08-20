@@ -14,60 +14,60 @@ import { Rng, hashString } from './rng';
  * CSS rule rather than image maths — pixel-exact at any zoom, zero asset weight.
  */
 
-type BoxSpec = { box: string; label: string; x: number; y: number; w: number; h: number };
+type BoxSpec = { box: string; label: string; x: number; y: number; w: number; h: number; range: [number, number] };
 
 const W2_BOXES: BoxSpec[] = [
-  { box: 'Box 1', label: 'Wages, tips, other compensation', x: 52, y: 26, w: 44, h: 7 },
-  { box: 'Box 2', label: 'Federal income tax withheld', x: 52, y: 34, w: 44, h: 7 },
-  { box: 'Box 3', label: 'Social security wages', x: 52, y: 42, w: 44, h: 7 },
-  { box: 'Box 4', label: 'Social security tax withheld', x: 52, y: 50, w: 44, h: 7 },
-  { box: 'Box 5', label: 'Medicare wages and tips', x: 52, y: 58, w: 44, h: 7 },
-  { box: 'Box 6', label: 'Medicare tax withheld', x: 52, y: 66, w: 44, h: 7 },
-  { box: 'Box 16', label: 'State wages, tips, etc.', x: 4, y: 80, w: 44, h: 7 },
-  { box: 'Box 17', label: 'State income tax', x: 52, y: 80, w: 44, h: 7 },
+  { box: 'Box 1', label: 'Wages, tips, other compensation', x: 52, y: 26, w: 44, h: 7, range: [32000, 145000] },
+  { box: 'Box 2', label: 'Federal income tax withheld', x: 52, y: 34, w: 44, h: 7, range: [3000, 26000] },
+  { box: 'Box 3', label: 'Social security wages', x: 52, y: 42, w: 44, h: 7, range: [32000, 168000] },
+  { box: 'Box 4', label: 'Social security tax withheld', x: 52, y: 50, w: 44, h: 7, range: [2000, 10400] },
+  { box: 'Box 5', label: 'Medicare wages and tips', x: 52, y: 58, w: 44, h: 7, range: [32000, 168000] },
+  { box: 'Box 6', label: 'Medicare tax withheld', x: 52, y: 66, w: 44, h: 7, range: [500, 2600] },
+  { box: 'Box 16', label: 'State wages, tips, etc.', x: 4, y: 80, w: 44, h: 7, range: [32000, 145000] },
+  { box: 'Box 17', label: 'State income tax', x: 52, y: 80, w: 44, h: 7, range: [900, 9000] },
 ];
 
 const INT_BOXES: BoxSpec[] = [
-  { box: 'Box 1', label: 'Interest income', x: 52, y: 30, w: 44, h: 8 },
-  { box: 'Box 3', label: 'Interest on U.S. Savings Bonds', x: 52, y: 40, w: 44, h: 8 },
-  { box: 'Box 4', label: 'Federal income tax withheld', x: 52, y: 50, w: 44, h: 8 },
-  { box: 'Box 8', label: 'Tax-exempt interest', x: 52, y: 60, w: 44, h: 8 },
+  { box: 'Box 1', label: 'Interest income', x: 52, y: 30, w: 44, h: 8, range: [40, 4200] },
+  { box: 'Box 3', label: 'Interest on U.S. Savings Bonds', x: 52, y: 40, w: 44, h: 8, range: [0, 900] },
+  { box: 'Box 4', label: 'Federal income tax withheld', x: 52, y: 50, w: 44, h: 8, range: [0, 600] },
+  { box: 'Box 8', label: 'Tax-exempt interest', x: 52, y: 60, w: 44, h: 8, range: [0, 2400] },
 ];
 
 const DIV_BOXES: BoxSpec[] = [
-  { box: 'Box 1a', label: 'Total ordinary dividends', x: 52, y: 28, w: 44, h: 8 },
-  { box: 'Box 1b', label: 'Qualified dividends', x: 52, y: 38, w: 44, h: 8 },
-  { box: 'Box 2a', label: 'Total capital gain distributions', x: 52, y: 48, w: 44, h: 8 },
-  { box: 'Box 4', label: 'Federal income tax withheld', x: 52, y: 58, w: 44, h: 8 },
+  { box: 'Box 1a', label: 'Total ordinary dividends', x: 52, y: 28, w: 44, h: 8, range: [120, 9500] },
+  { box: 'Box 1b', label: 'Qualified dividends', x: 52, y: 38, w: 44, h: 8, range: [100, 8200] },
+  { box: 'Box 2a', label: 'Total capital gain distributions', x: 52, y: 48, w: 44, h: 8, range: [0, 4200] },
+  { box: 'Box 4', label: 'Federal income tax withheld', x: 52, y: 58, w: 44, h: 8, range: [0, 600] },
 ];
 
 const M1098_BOXES: BoxSpec[] = [
-  { box: 'Box 1', label: 'Mortgage interest received from payer', x: 52, y: 30, w: 44, h: 8 },
-  { box: 'Box 2', label: 'Outstanding mortgage principal', x: 52, y: 40, w: 44, h: 8 },
-  { box: 'Box 5', label: 'Mortgage insurance premiums', x: 52, y: 50, w: 44, h: 8 },
+  { box: 'Box 1', label: 'Mortgage interest received from payer', x: 52, y: 30, w: 44, h: 8, range: [2400, 27000] },
+  { box: 'Box 2', label: 'Outstanding mortgage principal', x: 52, y: 40, w: 44, h: 8, range: [90000, 780000] },
+  { box: 'Box 5', label: 'Mortgage insurance premiums', x: 52, y: 50, w: 44, h: 8, range: [0, 2200] },
 ];
 
 const K1_BOXES: BoxSpec[] = [
-  { box: 'Box 1', label: 'Ordinary business income (loss)', x: 52, y: 26, w: 44, h: 7 },
-  { box: 'Box 2', label: 'Net rental real estate income', x: 52, y: 34, w: 44, h: 7 },
-  { box: 'Box 5', label: 'Interest income', x: 52, y: 42, w: 44, h: 7 },
-  { box: 'Box 13', label: 'Other deductions', x: 52, y: 50, w: 44, h: 7 },
+  { box: 'Box 1', label: 'Ordinary business income (loss)', x: 52, y: 26, w: 44, h: 7, range: [-14000, 120000] },
+  { box: 'Box 2', label: 'Net rental real estate income', x: 52, y: 34, w: 44, h: 7, range: [-9000, 68000] },
+  { box: 'Box 5', label: 'Interest income', x: 52, y: 42, w: 44, h: 7, range: [0, 3200] },
+  { box: 'Box 13', label: 'Other deductions', x: 52, y: 50, w: 44, h: 7, range: [0, 12000] },
 ];
 
 const NEC_BOXES: BoxSpec[] = [
-  { box: 'Box 1', label: 'Nonemployee compensation', x: 52, y: 32, w: 44, h: 9 },
-  { box: 'Box 4', label: 'Federal income tax withheld', x: 52, y: 44, w: 44, h: 9 },
+  { box: 'Box 1', label: 'Nonemployee compensation', x: 52, y: 32, w: 44, h: 9, range: [1500, 92000] },
+  { box: 'Box 4', label: 'Federal income tax withheld', x: 52, y: 44, w: 44, h: 9, range: [0, 600] },
 ];
 
 const B_BOXES: BoxSpec[] = [
-  { box: '1d', label: 'Proceeds', x: 40, y: 34, w: 26, h: 6 },
-  { box: '1e', label: 'Cost or other basis', x: 68, y: 34, w: 26, h: 6 },
-  { box: '1a', label: 'Description of property', x: 6, y: 34, w: 32, h: 6 },
+  { box: '1d', label: 'Proceeds', x: 40, y: 34, w: 26, h: 6, range: [300, 42000] },
+  { box: '1e', label: 'Cost or other basis', x: 68, y: 34, w: 26, h: 6, range: [250, 39000] },
+  { box: '1a', label: 'Description of property', x: 6, y: 34, w: 32, h: 6, range: [0, 0] },
 ];
 
 const GENERIC_BOXES: BoxSpec[] = [
-  { box: 'Total', label: 'Total amount', x: 52, y: 44, w: 44, h: 9 },
-  { box: 'Date', label: 'Transaction date', x: 6, y: 44, w: 40, h: 9 },
+  { box: 'Total', label: 'Total amount', x: 52, y: 44, w: 44, h: 9, range: [25, 6400] },
+  { box: 'Date', label: 'Transaction date', x: 6, y: 44, w: 40, h: 9, range: [0, 0] },
 ];
 
 function boxesFor(kind: SourceDocument['kind']): BoxSpec[] {
@@ -127,7 +127,7 @@ function buildPages(doc: SourceDocument): DocPage[] {
           ? `06/${String(rng.int(1, 28)).padStart(2, '0')}/2025`
           : s.label.toLowerCase().includes('description')
             ? `${rng.int(10, 400)} sh ${rng.pick(['AAPL', 'VTI', 'MSFT', 'SCHD', 'BND'])}`
-            : money(rng.money(400, 96000)));
+            : money(rng.money(s.range[0], s.range[1])));
       return {
         id: regionId(doc.id, s.box) + (p > 1 ? `_p${p}` : ''),
         documentId: doc.id,

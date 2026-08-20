@@ -2,11 +2,12 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { RankedReturn, getClient, getUser } from '@/lib/graph';
+import { RankedReturn, STAGE_LABELS, getClient, getUser, relativeDays } from '@/lib/graph';
 import { api } from '@/lib/api';
-import { relativeDays } from '@/lib/format';
+import { NextAction } from '@/lib/work/model';
+import { useWork } from '@/lib/work/store';
 import { TODAY } from '@/lib/seed/rng';
-import { Button, Chip, cx, Meta, Panel, PanelHeader, Empty, Avatar } from '@/components/ds/primitives';
+import { Avatar, Button, Chip, cx, Empty, Meta, Panel, PanelHeader } from '@/components/ds/primitives';
 import { Icon } from '@/components/ds/Icon';
 import { Popover } from '@/components/ds/Popover';
 import { StatusTriplet } from '@/components/ds/StatusTriplet';
@@ -14,38 +15,36 @@ import { VirtualList } from '@/components/ds/VirtualList';
 import { useSession } from '@/components/shell/session';
 
 /* ==================================================================
-   Challenge 07 — an actionable dashboard.
+   Today.
 
-   The landing page answers one question: what should I work on right now.
-   So the top of the page is a ranked answer, not a row of KPI tiles.
+   A dashboard answers "how are things?". A preparer at 9am on 12 March does
+   not have that question — she has 26 returns and four days. So this page
+   answers "what am I doing next", states it in a sentence, and every row below
+   names an action and its size rather than a status.
 
-   The ranking is real logic over the seeded dataset, and every row can explain
-   its own position — which is challenge 10's trust problem applied to a ranked
-   machine output, solved with the same disclosure pattern.
+   "Preparation · waiting on Priya" describes a state. "Clear 8 exceptions"
+   is something you can press.
    ================================================================== */
 
 const BUCKETS = [
-  { key: 'needs-you', label: 'Needs you now', tone: 'danger' },
-  { key: 'ready-to-review', label: 'Ready to review', tone: 'brand' },
-  { key: 'waiting-on-client', label: 'Waiting on client', tone: 'warn' },
-  { key: 'snoozed', label: 'Snoozed', tone: 'neutral' },
-  { key: 'done', label: 'Filed', tone: 'ok' },
+  { key: 'work', label: 'Needs you now' },
+  { key: 'ready', label: 'Ready to send' },
+  { key: 'blocked', label: 'Waiting on others' },
+  { key: 'snoozed', label: 'Snoozed' },
+  { key: 'done', label: 'Filed' },
 ] as const;
 
-export default function DashboardPage() {
+type Row = RankedReturn & { action: NextAction };
+
+export default function TodayPage() {
   const { user, allows } = useSession();
+  const { nextAction } = useWork();
   const router = useRouter();
   const canSeeAll = allows('view-all-returns');
   const [scope, setScope] = useState<'mine' | 'firm'>('mine');
-  const [bucket, setBucket] = useState<(typeof BUCKETS)[number]['key']>('needs-you');
+  const [bucket, setBucket] = useState<(typeof BUCKETS)[number]['key']>('work');
   const [managerView, setManagerView] = useState(false);
 
-  // Loaded through the simulated API rather than read straight from the graph,
-  // so every screen is written the way it would have to be against a real
-  // service — including the loading state.
-  //
-  // Results are stored against the request that produced them, so a stale
-  // result is simply not shown; nothing has to be reset synchronously.
   const requestKey = `${scope === 'firm' && canSeeAll ? 'firm' : 'mine'}:${user.id}`;
   const [result, setResult] = useState<{ key: string; rows: RankedReturn[] } | null>(null);
   useEffect(() => {
@@ -57,40 +56,70 @@ export default function DashboardPage() {
   }, [requestKey, user.id]);
   const ranked = result?.key === requestKey ? result.rows : null;
 
+  // Next actions are recomputed whenever work changes, so clearing a return's
+  // exceptions moves it out of "Needs you now" without a reload.
+  const rows: Row[] | null = useMemo(
+    () => ranked?.map((r) => ({ ...r, action: nextAction(r.rtn.id) })) ?? null,
+    [ranked, nextAction],
+  );
+
   const counts = useMemo(() => {
     const m = new Map<string, number>();
-    (ranked ?? []).forEach((r) => m.set(r.bucket, (m.get(r.bucket) ?? 0) + 1));
+    (rows ?? []).forEach((r) => m.set(r.action.kind, (m.get(r.action.kind) ?? 0) + 1));
     return m;
-  }, [ranked]);
+  }, [rows]);
 
-  const rows = useMemo(() => (ranked ?? []).filter((r) => r.bucket === bucket), [ranked, bucket]);
-  const top = ranked?.find((r) => r.bucket === 'needs-you');
+  const visible = useMemo(() => (rows ?? []).filter((r) => r.action.kind === bucket), [rows, bucket]);
+
+  /**
+   * Today, not everything.
+   *
+   * "37 returns need you" is technically true and useless — nobody works 37
+   * returns in a day, and saying so contradicts the one thing this page is for.
+   * A return earns a place in today's focus by being both actionable and
+   * genuinely time-critical: inside the deadline window, or already late on
+   * something. The rest of the book is a scroll away, not gone.
+   */
+  const focus = useMemo(() => (rows ?? [])
+    .filter((r) => (r.action.kind === 'work' || r.action.kind === 'ready')
+      && (r.status.daysToDeadline <= 14 || r.status.overdueBlockers.length > 0))
+    .slice(0, 4), [rows]);
+  const actionableTotal = useMemo(
+    () => (rows ?? []).filter((r) => r.action.kind === 'work' || r.action.kind === 'ready').length,
+    [rows],
+  );
+  const top = focus[0];
+  const alsoToday = focus.slice(1);
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <header className="shrink-0 border-b border-line bg-surface px-4 py-3">
+      <header className="shrink-0 border-b border-line bg-surface px-4 pt-3 pb-2">
         <div className="flex items-end justify-between gap-4">
           <div>
-            <h1 className="text-xl font-semibold tracking-tight text-ink">
-              {greeting()}, {user.name.split(' ')[0]}
-            </h1>
-            <Meta className="mt-0.5 block">
-              {TODAY.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
-              {' · '}
-              {ranked ? `${ranked.length} return${ranked.length === 1 ? '' : 's'} in scope` : 'loading…'}
+            <Meta className="block font-semibold tracking-wide uppercase">
+              {TODAY.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })}
             </Meta>
+            <h1 className="mt-0.5 text-xl font-semibold tracking-tight text-ink">
+              {!rows ? 'Loading your day…'
+                : focus.length === 0 ? `Nothing is urgent today, ${user.name.split(' ')[0]}.`
+                : `${focus.length} return${focus.length === 1 ? '' : 's'} need you today.`}
+            </h1>
+            {rows && (
+              <Meta className="mt-0.5 block">
+                {focus.length > 0
+                  ? `Filing deadline in ${top ? relativeDays(top.rtn.deadline).replace('in ', '') : ''} · ${actionableTotal} returns need your time overall`
+                  : `${actionableTotal} returns need your time, none of them urgent yet.`}
+              </Meta>
+            )}
           </div>
           <div className="flex items-center gap-1.5">
             {canSeeAll && (
               <div className="flex rounded-sm border border-line p-px">
                 {(['mine', 'firm'] as const).map((s) => (
-                  <button
-                    key={s}
-                    onClick={() => setScope(s)}
+                  <button key={s} onClick={() => setScope(s)}
                     className={cx('rounded-xs px-2 py-1 text-2xs font-medium transition-colors',
-                      scope === s ? 'bg-brand text-white' : 'text-ink-muted hover:bg-sunken')}
-                  >
-                    {s === 'mine' ? 'My queue' : 'Whole firm'}
+                      scope === s ? 'bg-brand text-white' : 'text-ink-muted hover:bg-sunken')}>
+                    {s === 'mine' ? 'My work' : 'Whole firm'}
                   </button>
                 ))}
               </div>
@@ -105,56 +134,65 @@ export default function DashboardPage() {
       </header>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {/* The single answer, before any list. */}
+        {/* ------------------------------------------- start here */}
         {top && !managerView && (
           <section className="border-b border-line bg-brand-soft/40 px-4 py-3">
             <Meta className="font-semibold tracking-wide text-brand-ink uppercase">Start here</Meta>
-            <div className="mt-1.5 flex items-center gap-3 rounded-md border border-brand-line bg-surface px-3 py-2.5 transition-colors hover:border-brand">
+            <div className="mt-1.5 flex flex-wrap items-center gap-3 rounded-md border border-brand-line bg-surface px-3.5 py-3">
               <div className="min-w-0 flex-1">
-                <button
-                  onClick={() => router.push(`/firm/returns/${top.rtn.id}/review`)}
-                  className="block text-left text-sm font-semibold text-ink hover:underline"
-                >
-                  {getClient(top.rtn.clientId)?.name}
-                </button>
-                <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                <p className="text-sm font-semibold text-ink">{getClient(top.rtn.clientId)?.name}</p>
+                <p className="mt-0.5 text-lg font-semibold tracking-tight text-brand-ink">{top.action.label}</p>
+                <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                   <StatusTriplet status={top.status} viewerId={user.id} />
+                  <Chip tone={top.status.daysToDeadline <= 7 ? 'danger' : 'neutral'} icon="clock">
+                    Due {relativeDays(top.rtn.deadline)}
+                  </Chip>
+                  <WhyPopover row={top} />
                 </div>
               </div>
-              <div className="shrink-0 text-right">
-                <span className={cx('block text-xs font-medium', top.status.daysToDeadline <= 7 ? 'text-danger' : 'text-ink-muted')}>
-                  Due {relativeDays(top.rtn.deadline)}
-                </span>
-                <div className="mt-1 flex justify-end"><WhyPopover row={top} /></div>
-              </div>
-              <Button
-                variant="primary" iconRight="arrowRight"
-                onClick={() => router.push(`/firm/returns/${top.rtn.id}/review`)}
-              >
-                Open
+              <Button variant="primary" size="md" iconRight="arrowRight"
+                onClick={() => router.push(top.action.kind === 'work'
+                  ? `/firm/returns/${top.rtn.id}/review`
+                  : `/firm/returns/${top.rtn.id}`)}>
+                {top.action.kind === 'work' ? 'Start' : 'Open'}
               </Button>
             </div>
+
+            {alsoToday.length > 0 && (
+              <div className="mt-2">
+                <Meta className="block pb-1">Then</Meta>
+                <div className="grid gap-1.5 sm:grid-cols-3">
+                  {alsoToday.map((r) => (
+                    <button key={r.rtn.id}
+                      onClick={() => router.push(r.action.kind === 'work'
+                        ? `/firm/returns/${r.rtn.id}/review` : `/firm/returns/${r.rtn.id}`)}
+                      className="rounded-sm border border-line bg-surface px-2.5 py-2 text-left transition-colors hover:border-brand-line">
+                      <span className="block truncate text-2xs font-medium text-ink">{getClient(r.rtn.clientId)?.name}</span>
+                      <span className="mt-0.5 flex items-center gap-1.5">
+                        <Chip tone={ACTION_TONE[r.action.kind]}>{r.action.label}</Chip>
+                        <Meta className={r.status.daysToDeadline <= 7 ? 'text-danger' : ''}>{relativeDays(r.rtn.deadline)}</Meta>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </section>
         )}
 
-        {!ranked ? (
-          <QueueSkeleton />
-        ) : managerView ? (
-          <ManagerView ranked={ranked} />
-        ) : (
+        {!rows ? <QueueSkeleton /> : managerView ? <ManagerView rows={rows} /> : (
           <>
-            <nav className="sticky top-0 z-10 flex gap-1 border-b border-line bg-surface px-4 py-1.5">
+            <div className="flex items-baseline gap-2 px-4 pt-3">
+              <h2 className="text-xs font-semibold tracking-wide text-ink uppercase">Your whole book</h2>
+              <Meta>{rows.length} returns</Meta>
+            </div>
+            <nav className="sticky top-0 z-10 mt-1.5 flex gap-1 border-y border-line bg-surface px-4 py-1.5">
               {BUCKETS.map((b) => {
                 const n = counts.get(b.key) ?? 0;
                 return (
-                  <button
-                    key={b.key}
-                    onClick={() => setBucket(b.key)}
-                    className={cx(
-                      'flex items-center gap-1.5 rounded-sm px-2 py-1 text-xs transition-colors',
-                      bucket === b.key ? 'bg-sunken font-medium text-ink' : 'text-ink-muted hover:bg-sunken',
-                    )}
-                  >
+                  <button key={b.key} onClick={() => setBucket(b.key)}
+                    className={cx('flex items-center gap-1.5 rounded-sm px-2 py-1 text-xs transition-colors',
+                      bucket === b.key ? 'bg-sunken font-medium text-ink' : 'text-ink-muted hover:bg-sunken')}>
                     {b.label}
                     <span className={cx('tnum rounded-xs px-1 text-2xs',
                       bucket === b.key ? 'bg-ink text-white' : 'bg-sunken text-ink-subtle')}>{n}</span>
@@ -167,17 +205,14 @@ export default function DashboardPage() {
               <Panel className="overflow-hidden">
                 <QueueHeader />
                 <VirtualList
-                  items={rows}
-                  rowHeight={52}
-                  className="max-h-[calc(100vh-320px)]"
-                  empty={<Empty icon="check" title="Nothing in this bucket" hint="Work moves between buckets as its blockers change." />}
-                  renderRow={(row, i) => <QueueRow key={row.rtn.id} row={row} index={i} viewerId={user.id} />}
+                  items={visible} rowHeight={52} className="max-h-[calc(100vh-340px)]"
+                  empty={<Empty icon="check" title="Nothing in here" hint="Work moves between these as its blockers change." />}
+                  renderRow={(row, i) => <QueueRow key={row.rtn.id} row={row} index={i} />}
                 />
               </Panel>
               <Meta className="mt-2 block">
-                Ranked by a real scoring function over the mock dataset — deadline proximity,
-                who is blocking, time in stage, review SLA, and AI risk flags. Open “why” on any
-                row to see the terms.
+                Ordered by a scoring function over the mock dataset — deadline proximity, who is
+                blocking, time in stage, review SLA and AI risk. Open the score on any row to see the terms.
               </Meta>
             </div>
           </>
@@ -187,96 +222,70 @@ export default function DashboardPage() {
   );
 }
 
-/** Loading is a designed state, not a spinner. Row rhythm is preserved so the
- *  page does not jump when data arrives. */
-function QueueSkeleton() {
-  return (
-    <div className="px-4 py-3">
-      <Panel className="overflow-hidden">
-        <QueueHeader />
-        {Array.from({ length: 9 }).map((_, i) => (
-          <div key={i} className="flex h-[52px] items-center gap-3 border-b border-line px-3">
-            <span className="h-2 w-4 rounded-xs bg-sunken" />
-            <span className="flex-1 space-y-1.5">
-              <span className="block h-2.5 w-48 rounded-xs bg-sunken" />
-              <span className="block h-2 w-32 rounded-xs bg-sunken" />
-            </span>
-            <span className="h-4 w-[320px] rounded-xs bg-sunken" />
-            <span className="h-2.5 w-16 rounded-xs bg-sunken" />
-          </div>
-        ))}
-      </Panel>
-    </div>
-  );
-}
-
-function greeting() {
-  const h = TODAY.getUTCHours();
-  return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
-}
+const ACTION_TONE: Record<NextAction['kind'], 'brand' | 'ok' | 'warn' | 'neutral'> = {
+  work: 'brand', ready: 'ok', blocked: 'warn', snoozed: 'neutral', done: 'neutral',
+};
 
 function QueueHeader() {
   return (
     <div className="flex items-center gap-3 border-b border-line bg-raised px-3 py-1.5">
       <span className="w-8" />
       <Meta className="flex-1 font-semibold tracking-wide uppercase">Client</Meta>
-      <Meta className="w-[320px] shrink-0 font-semibold tracking-wide uppercase">Status</Meta>
-      <Meta className="w-24 text-right font-semibold tracking-wide uppercase">Due</Meta>
-      <Meta className="w-20 text-right font-semibold tracking-wide uppercase">Priority</Meta>
-      <span className="w-16" />
+      <Meta className="w-[250px] shrink-0 font-semibold tracking-wide uppercase">Next action</Meta>
+      <Meta className="w-[150px] shrink-0 font-semibold tracking-wide uppercase">Stage</Meta>
+      <Meta className="w-20 text-right font-semibold tracking-wide uppercase">Due</Meta>
+      <Meta className="w-14 text-right font-semibold tracking-wide uppercase">Priority</Meta>
+      <span className="w-8" />
     </div>
   );
 }
 
-function QueueRow({ row, index, viewerId }: { row: RankedReturn; index: number; viewerId: string }) {
+function QueueRow({ row, index }: { row: Row; index: number }) {
   const router = useRouter();
   const client = getClient(row.rtn.clientId);
   const urgent = row.status.daysToDeadline <= 7 && row.rtn.stage !== 'filed';
+  const href = row.action.kind === 'work'
+    ? `/firm/returns/${row.rtn.id}/review`
+    : `/firm/returns/${row.rtn.id}`;
 
   return (
-    <div
-      onClick={() => router.push(`/firm/returns/${row.rtn.id}/review`)}
-      className="flex h-[52px] cursor-pointer items-center gap-3 border-b border-line px-3 hover:bg-sunken"
-    >
+    <div onClick={() => router.push(href)}
+      className="flex h-[52px] cursor-pointer items-center gap-3 border-b border-line px-3 hover:bg-sunken">
       <span className="tnum w-8 text-2xs text-ink-subtle">{index + 1}</span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-xs font-medium text-ink">{client?.name}</span>
-        <Meta className="block truncate">
-          Form {row.rtn.formType} · TY{row.rtn.taxYear} · {row.rtn.documentCount} docs
-        </Meta>
+        <Meta className="block truncate">Form {row.rtn.formType} · {row.rtn.documentCount} docs</Meta>
       </span>
-      <span className="w-[320px] shrink-0"><StatusTriplet status={row.status} viewerId={viewerId} wrap={false} /></span>
-      <span className={cx('tnum w-24 text-right text-2xs', urgent ? 'font-semibold text-danger' : 'text-ink-muted')}>
+      <span className="w-[250px] shrink-0">
+        <Chip tone={ACTION_TONE[row.action.kind]} icon={row.action.kind === 'work' ? 'arrowRight' : row.action.kind === 'blocked' ? 'clock' : 'check'}>
+          {row.action.label}
+        </Chip>
+        {row.action.detail && <Meta className="mt-0.5 block truncate">{row.action.detail}</Meta>}
+      </span>
+      {/* Ownership lives in Next action now, so repeating it here would be noise. */}
+      <span className="flex w-[150px] shrink-0 items-center gap-1">
+        <Chip tone={row.rtn.stage === 'filed' ? 'ok' : 'neutral'}>{STAGE_LABELS[row.status.stage]}</Chip>
+        {row.status.overdueBlockers.length > 0 && (
+          <Chip tone="danger" icon="alert">{row.status.overdueBlockers.length} late</Chip>
+        )}
+      </span>
+      <span className={cx('tnum w-20 text-right text-2xs', urgent ? 'font-semibold text-danger' : 'text-ink-muted')}>
         {relativeDays(row.rtn.deadline)}
       </span>
-      <span className="flex w-20 justify-end"><WhyPopover row={row} /></span>
-      <span className="flex w-16 justify-end" onClick={(e) => e.stopPropagation()}>
-        <Button variant="ghost" iconRight="arrowRight" onClick={() => router.push(`/firm/returns/${row.rtn.id}/review`)}>
-          Open
-        </Button>
-      </span>
+      <span className="flex w-14 justify-end"><WhyPopover row={row} /></span>
+      <Icon name="chevronRight" size={13} className="w-8 shrink-0 text-ink-subtle" />
     </div>
   );
 }
 
-/**
- * "Why is this first?" — a ranked machine output that cannot explain itself is
- * one people quietly stop trusting. Same disclosure pattern as the AI cards.
- */
 function WhyPopover({ row }: { row: RankedReturn }) {
   return (
-    <Popover
-      width={280}
-      trigger={(open) => (
-        <span className={cx(
-          'tnum inline-flex items-center gap-1 rounded-xs border px-1.5 py-px text-2xs font-medium transition-colors',
-          open ? 'border-brand bg-brand-soft text-brand' : 'border-line bg-sunken text-ink-muted hover:border-brand-line',
-        )}>
-          {Math.round(row.score)}
-          <Icon name="info" size={10} />
-        </span>
-      )}
-    >
+    <Popover width={280} trigger={(open) => (
+      <span className={cx('tnum inline-flex items-center gap-1 rounded-xs border px-1.5 py-px text-2xs font-medium transition-colors',
+        open ? 'border-brand bg-brand-soft text-brand' : 'border-line bg-sunken text-ink-muted hover:border-brand-line')}>
+        {Math.round(row.score)}<Icon name="info" size={10} />
+      </span>
+    )}>
       <p className="mb-1.5 text-2xs font-semibold tracking-wide text-ink uppercase">Why this ranks here</p>
       <ul className="space-y-1">
         {row.terms.map((t) => (
@@ -296,22 +305,40 @@ function WhyPopover({ row }: { row: RankedReturn }) {
   );
 }
 
-/** Same data, different aggregation — managers need bottlenecks, not rows. */
-function ManagerView({ ranked }: { ranked: RankedReturn[] }) {
+function QueueSkeleton() {
+  return (
+    <div className="px-4 py-3">
+      <Panel className="overflow-hidden">
+        <QueueHeader />
+        {Array.from({ length: 9 }).map((_, i) => (
+          <div key={i} className="flex h-[52px] items-center gap-3 border-b border-line px-3">
+            <span className="h-2 w-4 rounded-xs bg-sunken" />
+            <span className="flex-1 space-y-1.5">
+              <span className="block h-2.5 w-48 rounded-xs bg-sunken" />
+              <span className="block h-2 w-32 rounded-xs bg-sunken" />
+            </span>
+            <span className="h-4 w-[250px] rounded-xs bg-sunken" />
+            <span className="h-4 w-[150px] rounded-xs bg-sunken" />
+          </div>
+        ))}
+      </Panel>
+    </div>
+  );
+}
+
+function ManagerView({ rows }: { rows: Row[] }) {
   const router = useRouter();
   const byPerson = useMemo(() => {
-    const m = new Map<string, RankedReturn[]>();
-    ranked.forEach((r) => m.set(r.rtn.preparerId, [...(m.get(r.rtn.preparerId) ?? []), r]));
-    return [...m.entries()]
-      .map(([id, rows]) => ({
-        user: getUser(id)!,
-        rows,
-        blocked: rows.filter((r) => r.status.ownerSide === 'firm' && r.status.isBlocked).length,
-        overdue: rows.filter((r) => r.status.overdueBlockers.length > 0).length,
-        urgent: rows.filter((r) => r.status.daysToDeadline <= 7 && r.rtn.stage !== 'filed').length,
-      }))
-      .sort((a, b) => b.urgent - a.urgent || b.blocked - a.blocked);
-  }, [ranked]);
+    const m = new Map<string, Row[]>();
+    rows.forEach((r) => m.set(r.rtn.preparerId, [...(m.get(r.rtn.preparerId) ?? []), r]));
+    return [...m.entries()].map(([id, list]) => ({
+      user: getUser(id)!,
+      rows: list,
+      needsThem: list.filter((r) => r.action.kind === 'work').length,
+      blocked: list.filter((r) => r.action.kind === 'blocked').length,
+      urgent: list.filter((r) => r.status.daysToDeadline <= 7 && r.rtn.stage !== 'filed').length,
+    })).sort((a, b) => b.urgent - a.urgent || b.needsThem - a.needsThem);
+  }, [rows]);
 
   return (
     <div className="grid gap-3 px-4 py-3 lg:grid-cols-2">
@@ -325,8 +352,8 @@ function ManagerView({ ranked }: { ranked: RankedReturn[] }) {
           <div className="grid grid-cols-3 gap-px bg-line">
             {[
               { label: 'Due within 7d', value: p.urgent, tone: p.urgent > 2 ? 'text-danger' : 'text-ink' },
-              { label: 'They are blocking', value: p.blocked, tone: p.blocked > 3 ? 'text-warn' : 'text-ink' },
-              { label: 'Overdue requests', value: p.overdue, tone: p.overdue ? 'text-danger' : 'text-ink' },
+              { label: 'Needs their time', value: p.needsThem, tone: p.needsThem > 8 ? 'text-warn' : 'text-ink' },
+              { label: 'Waiting on others', value: p.blocked, tone: 'text-ink' },
             ].map((s) => (
               <div key={s.label} className="bg-surface px-2.5 py-2">
                 <p className={cx('tnum text-lg font-semibold', s.tone)}>{s.value}</p>
@@ -334,22 +361,18 @@ function ManagerView({ ranked }: { ranked: RankedReturn[] }) {
               </div>
             ))}
           </div>
-          {(p.urgent > 2 || p.overdue > 1) && (
+          {(p.urgent > 2 || p.needsThem > 8) && (
             <p className="flex items-start gap-1.5 border-t border-line bg-warn-soft px-2.5 py-1.5 text-2xs text-warn">
               <Icon name="alert" size={12} className="mt-px shrink-0" />
-              Bottleneck: {p.urgent} return{p.urgent === 1 ? '' : 's'} due within a week
-              {p.overdue > 1 ? ` and ${p.overdue} overdue client requests` : ''}. Consider reassigning.
+              Bottleneck: {p.urgent} due within a week{p.needsThem > 8 ? `, ${p.needsThem} still needing their time` : ''}. Consider reassigning.
             </p>
           )}
           <div className="border-t border-line">
             {p.rows.slice(0, 3).map((r) => (
-              <button
-                key={r.rtn.id}
-                onClick={() => router.push(`/firm/returns/${r.rtn.id}/review`)}
-                className="flex w-full items-center gap-2 border-b border-line px-2.5 py-1.5 text-left last:border-0 hover:bg-sunken"
-              >
+              <button key={r.rtn.id} onClick={() => router.push(`/firm/returns/${r.rtn.id}`)}
+                className="flex w-full items-center gap-2 border-b border-line px-2.5 py-1.5 text-left last:border-0 hover:bg-sunken">
                 <span className="min-w-0 flex-1 truncate text-2xs text-ink">{getClient(r.rtn.clientId)?.name}</span>
-                <StatusTriplet status={r.status} showStage={false} wrap={false} />
+                <Chip tone={ACTION_TONE[r.action.kind]}>{r.action.label}</Chip>
               </button>
             ))}
           </div>

@@ -16,7 +16,7 @@ export type NavSpec = {
 };
 
 export const FIRM_NAV: NavSpec[] = [
-  { href: '/firm', label: 'Dashboard', icon: 'grid' },
+  { href: '/firm', label: 'Today', icon: 'grid' },
   { href: '/firm/returns', label: 'Returns', icon: 'list' },
   { href: '/messages', label: 'Messages', icon: 'message' },
 ];

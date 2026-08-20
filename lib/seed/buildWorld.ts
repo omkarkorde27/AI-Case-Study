@@ -12,6 +12,8 @@ export const FLAGSHIP_RETURN_ID = 'r_0142';
 export const NEW_CLIENT_RETURN_ID = 'r_0007';
 export const PRIYA_PERSONAL_RETURN_ID = 'r_0311';
 const RETURN_COUNT = 320;
+/** Firm staff first names, kept out of the client pool so "Whitfield, Priya" cannot happen. */
+const STAFF_FIRST_NAMES = new Set(['Priya', 'Marcus', 'Dana', 'Theo', 'Naomi', 'Elias', 'Hana', 'Bruno', 'Carla', 'Rosa', 'Owen']);
 const FLAGSHIP_DOC_COUNT = 412;
 
 const pad = (n: number, w = 4) => String(n).padStart(w, '0');
@@ -501,12 +503,12 @@ export function buildWorld(seed = 42): World {
       kind = 'business';
       contactId = `u_c${pad(i)}`;
       users.push({
-        id: contactId, name: `${rng.pick(FIRST_NAMES)} ${rng.pick(LAST_NAMES)}`,
+        id: contactId, name: `${rng.pick(FIRST_NAMES.filter((f) => !STAFF_FIRST_NAMES.has(f)))} ${rng.pick(LAST_NAMES)}`,
         initials: '', roles: ['business-owner'], side: 'client', title: `Owner, ${clientName}`,
       });
     } else {
       clientId = `c_${pad(i)}`;
-      const nm = `${rng.pick(FIRST_NAMES)} ${rng.pick(LAST_NAMES)}`;
+      const nm = `${rng.pick(FIRST_NAMES.filter((f) => !STAFF_FIRST_NAMES.has(f)))} ${rng.pick(LAST_NAMES)}`;
       clientName = uniqueName(`${nm.split(' ')[1]}, ${nm.split(' ')[0]}`, 'individual', usedNames, rng);
       kind = 'individual';
       contactId = `u_c${pad(i)}`;
@@ -521,18 +523,25 @@ export function buildWorld(seed = 42): World {
     // --- return -----------------------------------------------------
     const formType: TaxReturn['formType'] =
       kind === 'business' ? rng.weighted([['1120-S', 3], ['1065', 1]] as const) : '1040';
-    // Pass-through entities are due 16 Mar 2026 — four days after "today".
-    // That single realistic detail is what gives the queue genuine urgency.
-    const deadline = formType === '1040' ? '2026-04-15T00:00:00Z' : '2026-03-16T00:00:00Z';
+    // Pass-throughs were due 16 March. By early April they have either been filed
+    // or put on extension to 15 September — which is what actually happens, and
+    // what leaves individual returns as the work in front of you.
+    const extended = formType !== '1040' && rng.bool(0.45);
+    const deadline = formType === '1040'
+      ? '2026-04-15T00:00:00Z'
+      : extended ? '2026-09-15T00:00:00Z' : '2026-03-16T00:00:00Z';
 
     const stage: Stage = isNewClient
       ? 'intake'
       : isFlagship
         ? 'preparation'
-        : rng.weighted([
-            ['intake', 2], ['documents', 5], ['preparation', 6], ['internal-review', 4],
-            ['client-signoff', 3], ['e-file', 1], ['filed', 3],
-          ] as const);
+        : formType !== '1040' && !extended
+          // A pass-through past its deadline that was not extended is filed.
+          ? rng.weighted([['filed', 8], ['e-file', 1]] as const)
+          : rng.weighted([
+              ['intake', 2], ['documents', 5], ['preparation', 6], ['internal-review', 4],
+              ['client-signoff', 3], ['e-file', 1], ['filed', 3],
+            ] as const);
 
     const rtn: TaxReturn = {
       id: rid,
@@ -541,7 +550,7 @@ export function buildWorld(seed = 42): World {
       formType,
       stage,
       preparerId: isFlagship ? 'u_priya' : isPriyaPersonal ? 'u_naomi' : rng.pick(PREPARER_IDS),
-      reviewerId: isPriyaPersonal ? 'u_marcus' : rng.pick(REVIEWER_IDS),
+      reviewerId: isFlagship || isPriyaPersonal ? 'u_marcus' : rng.pick(REVIEWER_IDS),
       deadline,
       stageEnteredAt: daysFromToday(-rng.int(1, 26)),
       snoozedUntil: !isFlagship && rng.bool(0.06) ? daysFromToday(rng.int(2, 10)) : undefined,

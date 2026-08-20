@@ -108,7 +108,7 @@ Back to **`/firm/returns/r_0142/review`**, line 1a.
   - > "Same field selected, same document open, same region highlighted, same
     > two overlays. That's what turns 'we preserve context' from a claim into
     > something you can check in ten seconds."
-- Point at the **Context Rail** — the working set.
+- Point at the **Context Rail** — the working set.     # Did not understand this part at all. 
 
 ---
 
@@ -121,7 +121,7 @@ Back to **`/firm/returns/r_0142/review`**, line 1a.
   - > "Those notes aren't blurred — they're gone from the DOM. That's the
     > difference between a permission and a costume."
 - Persona → **Theo Lindqvist** (seasonal) → `/firm/returns`.
-  - > "Denied with a reason and who to ask, not a greyed-out door."
+  - > "Denied with a reason and who to ask, not a greyed-out door."  # comment - No reason given just says not available to you(Theo).
 - Persona → **Priya** → **My return**.
   - > "She's a preparer who also has a personal return. The chrome band changes
     > so the hat is never ambiguous — and her preparer powers stop at her own
@@ -134,7 +134,7 @@ Back to **`/firm/returns/r_0142/review`**, line 1a.
 - **`/firm/returns/r_0142/status`**
   - > "Both panels come from the same function. Status is derived — stage, owner,
     > blockers — never typed, so it can't drift. The client sees the same truth
-    > translated; internal blockers are withheld on purpose."
+    > translated; internal blockers are withheld on purpose."                      #comment - Even priya is not able to see the returns screen it says not available to you
 - **`/firm/returns/r_0142/documents`** — scroll the **412** documents.
   - Hit **Exceptions only** → ~19.
   - > "The complexity is all still there. The job wasn't to reduce it, it was to

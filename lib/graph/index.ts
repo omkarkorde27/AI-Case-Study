@@ -279,10 +279,20 @@ const CLIENT_STAGE_COPY: Record<Stage, { headline: string; subhead: string }> = 
   filed: { headline: 'Your return has been filed', subhead: 'Accepted by the IRS. Keep a copy for your records.' },
 };
 
-export function deriveStatus(returnId: string): DerivedStatus | null {
-  const rtn = getReturn(returnId);
-  if (!rtn) return null;
-  const tasks = tasksFor(returnId);
+/**
+ * `extra` carries whatever the current session has created or changed — tasks
+ * minted by asking a client something, and a stage the user advanced. Passing
+ * them in keeps this function pure while letting live work show up everywhere
+ * status is rendered.
+ */
+export function deriveStatus(
+  returnId: string,
+  extra: { tasks?: Task[]; stage?: Stage } = {},
+): DerivedStatus | null {
+  const base = getReturn(returnId);
+  if (!base) return null;
+  const rtn = extra.stage ? { ...base, stage: extra.stage } : base;
+  const tasks = [...tasksFor(returnId), ...(extra.tasks ?? [])];
   const blockers = tasks.filter((t) => t.status === 'open' && t.blocking);
   const overdueBlockers = blockers.filter((t) => daysBetween(t.dueDate) < 0);
 
@@ -342,27 +352,44 @@ export function scoreReturn(rtn: TaxReturn): { score: number; terms: ScoreTerm[]
     const proximity = d <= 0 ? 1 : Math.max(0, Math.min(1, 1 - d / 45)) ** 2;
     push(d <= 0 ? `Deadline passed ${-d}d ago` : `Deadline in ${d}d`, 40 * (d <= 0 ? 1.2 : proximity));
   }
-  if (status.ownerSide === 'firm' && status.isBlocked) push('You are the bottleneck', 25);
+  // The firm is a bottleneck if it holds ANY open blocking task — not only if it
+  // happens to hold the earliest-due one. A return can be waiting on the client
+  // for one thing and on you for another, and it usually is.
+  const firmBlocked = status.blockers.some((t) => t.ownerSide === 'firm');
+  if (firmBlocked) push('You are the bottleneck', 25);
+
   const clientWait = status.blockers.filter((t) => t.ownerSide === 'client').length;
   if (clientWait === 0 && status.daysInStage > 7 && rtn.stage !== 'filed') push(`Sitting ${status.daysInStage}d in ${STAGE_LABELS[rtn.stage].toLowerCase()}`, Math.min(15, status.daysInStage));
   if (rtn.stage === 'internal-review' && status.daysInStage > 5) push(`Review SLA breached (${status.daysInStage}d)`, 12);
-  const risk = insightRiskCount(rtn.id);
-  if (risk) push(`${risk} low-confidence field${risk > 1 ? 's' : ''}`, 8 * Math.min(risk, 3));
+
+  // Work you can actually do beats work you are waiting on. A return with open
+  // exceptions is never "not actionable today", even if a question is out with
+  // the client — which is why the waiting penalty is an else, not an and.
+  const open = openExceptionCount(rtn.id);
+  if (open > 0) push(`${open} exception${open > 1 ? 's' : ''} to clear`, 6 * Math.min(open, 5));
+  else if (status.ownerSide === 'client') push('Nothing you can do until the client replies', -20);
+
   if (status.overdueBlockers.length) push(`${status.overdueBlockers.length} overdue request${status.overdueBlockers.length > 1 ? 's' : ''}`, 10 * status.overdueBlockers.length);
-  if (status.ownerSide === 'client') push('Waiting on the client', -20);
   if (rtn.snoozedUntil) push('Snoozed', -30);
   if (rtn.stage === 'filed') push('Filed', -60);
 
   return { score: terms.reduce((s, t) => s + t.points, 0), terms, status };
 }
 
-/** Cheap proxy for AI risk — counts fields the model was unsure about. */
-const riskCache = new Map<string, number>();
-function insightRiskCount(returnId: string): number {
-  const hit = riskCache.get(returnId);
+/**
+ * Lines still carrying a question, from the seeded state alone.
+ *
+ * Ranking runs over the whole book, so this must stay cheap: field states only,
+ * no derivation chains and no document resolution.
+ */
+const exceptionCache = new Map<string, number>();
+function openExceptionCount(returnId: string): number {
+  const hit = exceptionCache.get(returnId);
   if (hit !== undefined) return hit;
-  const n = insightsFor(returnId).filter((i) => i.confidenceBand !== 'high').length;
-  riskCache.set(returnId, n);
+  const n = fieldsFor(returnId).filter(
+    (f) => f.state === 'ai-unverified' || f.state === 'conflict' || f.state === 'needs-approval',
+  ).length;
+  exceptionCache.set(returnId, n);
   return n;
 }
 

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { Geist, Geist_Mono } from 'next/font/google';
 import { SessionProvider } from '@/components/shell/session';
+import { WorkProvider } from '@/lib/work/store';
 import './globals.css';
 
 const geistSans = Geist({ variable: '--font-geist-sans', subsets: ['latin'] });
@@ -17,7 +18,9 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full`}>
       <body className="min-h-full">
         <Suspense fallback={null}>
-          <SessionProvider>{children}</SessionProvider>
+          <SessionProvider>
+            <WorkProvider>{children}</WorkProvider>
+          </SessionProvider>
         </Suspense>
       </body>
     </html>

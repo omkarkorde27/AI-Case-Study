@@ -281,9 +281,15 @@ const FLAGSHIP: Spec[] = [
  * Generic generator for every other return.
  * ------------------------------------------------------------------ */
 
+/**
+ * Most of a return is settled. Weighting exceptions at roughly one line in ten
+ * is what makes "clear 3 exceptions" a believable morning — the earlier mix put
+ * nine open questions on every return and turned a queue of 53 into a wall.
+ */
 const STATE_WEIGHTS: readonly (readonly [ValueState, number])[] = [
-  ['ai-verified', 7], ['ai-unverified', 6], ['derived', 6], ['editable', 3],
-  ['readonly', 3], ['needs-approval', 2], ['locked', 1], ['conflict', 1], ['overridden', 1],
+  ['ai-verified', 24], ['derived', 20], ['readonly', 14], ['editable', 8],
+  ['overridden', 4], ['locked', 3],
+  ['ai-unverified', 6], ['needs-approval', 2], ['conflict', 1],
 ];
 
 function generateContent(returnId: string): ReturnContent {

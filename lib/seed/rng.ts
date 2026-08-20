@@ -68,8 +68,14 @@ export class Rng {
   }
 }
 
-/** Fixed "today" so relative dates in the demo never drift out from under the script. */
-export const TODAY = new Date('2026-03-12T09:00:00Z');
+/**
+ * Fixed "today" so relative dates never drift out from under the walkthrough.
+ *
+ * Early April, deliberately: individual returns are eight days from the 15 April
+ * deadline, and pass-through entities have either filed or extended to September.
+ * That is what makes a 1040 the thing a preparer actually works on today.
+ */
+export const TODAY = new Date('2026-04-07T09:00:00Z');
 
 export function daysFromToday(days: number): string {
   const d = new Date(TODAY);

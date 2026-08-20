@@ -3,9 +3,8 @@
 import Link from 'next/link';
 import { useParams, usePathname } from 'next/navigation';
 import { useEffect } from 'react';
-import {
-  deriveStatus, documentsFor, getClient, getReturn, getUser, insightsFor, threadsFor,
-} from '@/lib/graph';
+import { documentsFor, getClient, getReturn, getUser } from '@/lib/graph';
+import { useWork } from '@/lib/work/store';
 import { relativeDays } from '@/lib/format';
 import { Chip, cx, Empty, Meta } from '@/components/ds/primitives';
 import { Icon } from '@/components/ds/Icon';
@@ -22,7 +21,11 @@ import { useSession } from '@/components/shell/session';
  * mounted and scrolled where you left it.
  */
 
+// Overview leads, and it is where the return opens. Landing on the form was
+// the single clearest symptom of a product organised around objects rather
+// than around work.
 const TABS = [
+  { seg: '', label: 'Overview', icon: 'grid' },
   { seg: 'review', label: 'Review', icon: 'list' },
   { seg: 'documents', label: 'Documents', icon: 'doc' },
   { seg: 'questions', label: 'Questions', icon: 'task' },
@@ -35,6 +38,7 @@ export default function ReturnLayout({ children }: { children: React.ReactNode }
   const returnId = params.id;
   const rtn = getReturn(returnId);
   const { touch } = useSession();
+  const { status: workStatus, exceptions } = useWork();
 
   useEffect(() => {
     if (rtn) touch({ type: 'return', id: rtn.id });
@@ -46,11 +50,11 @@ export default function ReturnLayout({ children }: { children: React.ReactNode }
   }
 
   const client = getClient(rtn.clientId)!;
-  const status = deriveStatus(rtn.id)!;
+  // Work-aware: a question asked two minutes ago has to change what this says.
+  const status = workStatus(rtn.id)!;
+  const summary = exceptions(rtn.id);
   const preparer = getUser(rtn.preparerId);
   const docs = documentsFor(rtn.id);
-  const threads = threadsFor(rtn.id);
-  const risky = insightsFor(rtn.id).filter((i) => i.confidenceBand !== 'high').length;
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -58,7 +62,7 @@ export default function ReturnLayout({ children }: { children: React.ReactNode }
         <div className="flex items-start justify-between gap-4 px-4 pt-3 pb-2">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <Link href="/firm" className="text-2xs text-ink-subtle hover:text-brand hover:underline">Dashboard</Link>
+              <Link href="/firm" className="text-2xs text-ink-subtle hover:text-brand hover:underline">Today</Link>
               <Icon name="chevronRight" size={10} className="text-ink-subtle" />
               <Meta>Returns</Meta>
             </div>
@@ -74,12 +78,12 @@ export default function ReturnLayout({ children }: { children: React.ReactNode }
           </div>
           <dl className="hidden shrink-0 grid-cols-3 gap-4 text-right lg:grid">
             {[
-              { k: 'Documents', v: docs.length },
-              { k: 'Conversations', v: threads.length },
-              { k: 'Need review', v: risky },
+              { k: 'Need you', v: summary.open.length, warn: summary.open.length > 0 },
+              { k: 'Cleared', v: summary.cleared.length, warn: false },
+              { k: 'Documents', v: docs.length, warn: false },
             ].map((s) => (
               <div key={s.k}>
-                <dd className="tnum text-lg font-semibold text-ink">{s.v}</dd>
+                <dd className={`tnum text-lg font-semibold ${s.warn ? 'text-brand' : 'text-ink'}`}>{s.v}</dd>
                 <dt className="text-2xs text-ink-subtle">{s.k}</dt>
               </div>
             ))}
@@ -88,8 +92,8 @@ export default function ReturnLayout({ children }: { children: React.ReactNode }
 
         <nav className="flex items-center gap-0.5 px-3">
           {TABS.map((t) => {
-            const href = `/firm/returns/${returnId}/${t.seg}`;
-            const active = pathname.startsWith(href);
+            const href = t.seg ? `/firm/returns/${returnId}/${t.seg}` : `/firm/returns/${returnId}`;
+            const active = t.seg ? pathname.startsWith(href) : pathname === href;
             return (
               <Link
                 key={t.seg}
