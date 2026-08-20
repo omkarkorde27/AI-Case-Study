@@ -5,6 +5,35 @@ backbone of the walkthrough video.
 
 ---
 
+## The decision underneath all of them
+
+The first build organised the product around **nouns** — Dashboard, Returns,
+Messages; Review, Documents, Questions, Status. Those are object types, so
+navigating them required already knowing the product. You landed on 33 form
+lines with nothing saying what you were there to do, and no state ever read
+"done". The demo page was the tell: it linked to states you could not reach by
+using the product.
+
+> **Navigation is the residue of work, not a prerequisite for it.**
+
+Verb-oriented at the top, noun-oriented underneath. Three structural moves
+follow, and they are what every challenge below now hangs off:
+
+- **Every session opens with a job.** "Today" replaces the dashboard, and every
+  row states an action and its size — *Clear 8 exceptions* — rather than a
+  status.
+- **Every return has a worklist with a finish line.** An exception queue with
+  progress, one decision at a time. The form is a toggle away, because browsing
+  a return is not the job; clearing it is.
+- **Every action needing someone else mints the object that tracks it.** Asking
+  a client happens from the number you are stuck on, and creates the thread, the
+  request and the blocking task.
+
+Challenges 02, 04 and 06 stopped being screens you visit and became consequences
+of working.
+
+---
+
 ## 01 · Source Document Traceability
 > *Evaluating: traceability, transparency, side-by-side review, and how defensible AI output feels.*
 
@@ -31,6 +60,28 @@ re-uploaded after extraction ran.
 **Side-by-side is literal.** Return on the left, source document on the right,
 derivation between them. Clicking a source jumps to *the box*, not the page.
 
+**Evidence is a pattern, not a document viewer.** A preparer cannot accept a
+figure whose basis they have not seen, so "here is the source" cannot appear for
+some lines and not others. But not every figure comes from a document — the
+child tax credit rests on the client's own answer, and inventing a form for it
+would be worse than showing the answer. So the evidence pane always answers
+*what am I looking at*, rendering a form, a questionnaire response, or the lines
+a figure was computed from.
+
+**A stale trace has to be actionable, not just flagged.** Line 8's source was
+replaced after extraction ran. Telling the preparer that and then offering only
+*Accept* or *Correct* leaves them stuck: they cannot judge a number they know is
+out of date, and they cannot correct it without seeing the new document. So the
+action is **Re-run extraction against the amended document** — it reads the
+replacement, shows `$44,200 → $45,550` with the substitution marked in the
+chain, flags everything else that read the same document, and only then hands
+back a decision that can actually be made.
+
+**The conversation about a number lives on the number.** It used to be reachable
+only by opening the source document and finding the thread attached to it —
+which hid the one fact that resolves the exception: the client has already
+replied.
+
 ---
 
 ## 02 · Client & CPA Collaboration
@@ -54,6 +105,12 @@ reach. That is the difference between a permission and a costume.
 
 **Ownership is derived.** Every thread header shows who holds the next
 unfulfilled request. It is computed, never hand-set, so it cannot go stale.
+
+**And crucially, threads are created by working.** *Ask Carla* sits on the
+exception card, pre-fills with the actual conflict, and on send mints the
+thread, the request and the blocking task at once. The return starts reading
+"waiting on Carla" everywhere because that is now true — not because someone
+remembered to update a field.
 
 ---
 
@@ -152,24 +209,52 @@ screen come from the same `deriveStatus()` call. The client sees
 this as a constraint, not a footnote. Surfacing firm-side blockers to a client
 creates anxiety without giving them an action.
 
+**The hand-off is gated, and that is a domain rule rather than a UI opinion.** A
+return does not go to a reviewer while client questions that bear on the figures
+are still open — reviewing an incomplete return burns the reviewer's pass and
+guarantees rework, so firms hold it in preparation until the open-items list is
+clear. The completion screen therefore says *"Not ready for review — 1 question
+is still with Carla. A reviewer cannot sign off on figures that may still
+change."* It is overridable in one click, with the reason recorded, because
+immaterial items genuinely do get waived and a system that cannot be overridden
+gets worked around instead.
+
 ---
 
 ## 07 · An Actionable Dashboard
 > *Evaluating: action-orientation, prioritisation logic, and dashboard information design.*
 
 **The landing page answers one question, so the top of it is one answer.** A
-single "Start here" card before any list. Then a ranked queue — not KPI tiles.
+single "Start here" card before any list, then up to three more for the day, then
+the whole book. Every row states an action and its size, not a status:
+*"Preparation · waiting on Priya"* describes a state, *"Clear 8 exceptions"* is
+something you can press.
+
+**"Today" is not "everything actionable".** The first build headlined *37 returns
+need you* — technically true and useless, since nobody works 37 returns in a day,
+and saying so contradicts the one thing the page is for. A return earns a place
+in today's focus by being both actionable and time-critical: inside the deadline
+window, or already late on something.
 
 **The ranking is real logic over the dataset**, weighted by deadline proximity
 (quadratic, not linear — a deadline four days out should dominate one four weeks
 out), whether the firm is the bottleneck, time in stage, review SLA, AI risk
 flags, and negative terms for snoozed and waiting-on-client.
 
-**Every row explains its own rank.** Open the score chip: *"Deadline in 4 days
-+40 · You are the bottleneck +25 · 2 low-confidence fields +16."* A ranked
-machine output that cannot explain itself is one people quietly stop trusting —
-which is challenge 10's problem wearing different clothes, so it uses the same
-disclosure pattern.
+**Every row explains its own rank.** Open the score chip: *"Deadline in 8 days
++27 · 8 exceptions to clear +48 · You are the bottleneck +25 · Large return, 412
+documents +13."* A ranked machine output that cannot explain itself is one people
+quietly stop trusting — which is challenge 10's problem wearing different
+clothes, so it uses the same disclosure pattern.
+
+**Two flaws the ranking had, found by using it.** A return was being penalised
+−20 as "waiting on the client" while the preparer had eight things she could do
+on it that morning; and the firm only counted as a bottleneck if it happened to
+hold the *earliest-due* blocking task. Both are now fixed: the firm is a
+bottleneck if it holds any blocking task, and work you can do beats work you are
+waiting on. **Size is a scheduling signal too** — a 412-document return with
+eight open questions is hours, a five-document one is minutes, and with a hard
+deadline eight days out you start the long job first or it does not fit.
 
 **"Your turn" instead of your own name, 22 times.** Small, but repeating the
 viewer's name down a column of their own queue is noise where an instruction

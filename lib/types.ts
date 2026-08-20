@@ -206,6 +206,14 @@ export type Derivation = {
   supersededBy?: string;
   /** For stale traces: source document changed after extraction. */
   staleSince?: string;
+  /** The document that superseded the source — what a re-run resolves against. */
+  supersedingDocumentId?: string;
+  /**
+   * Not every figure comes from a document. Rather than pretend one exists,
+   * evidence can point at the questionnaire answer that produced it — the
+   * evidence pane is a pattern, not a document viewer.
+   */
+  evidence?: { kind: 'questionnaire'; questionId: string };
 };
 
 /* ------------------------------------------------------------------ *

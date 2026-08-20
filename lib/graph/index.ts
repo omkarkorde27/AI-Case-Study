@@ -366,8 +366,15 @@ export function scoreReturn(rtn: TaxReturn): { score: number; terms: ScoreTerm[]
   // exceptions is never "not actionable today", even if a question is out with
   // the client — which is why the waiting penalty is an else, not an and.
   const open = openExceptionCount(rtn.id);
-  if (open > 0) push(`${open} exception${open > 1 ? 's' : ''} to clear`, 6 * Math.min(open, 5));
+  if (open > 0) push(`${open} exception${open > 1 ? 's' : ''} to clear`, 6 * Math.min(open, 8));
   else if (status.ownerSide === 'client') push('Nothing you can do until the client replies', -20);
+
+  // Size is a scheduling signal, not a vanity metric. A 412-document return with
+  // eight open questions is hours of work; a five-document one is minutes. With a
+  // hard deadline eight days out you start the long job first, or it does not fit.
+  if (rtn.documentCount >= 80 && rtn.stage !== 'filed') {
+    push(`Large return — ${rtn.documentCount} documents`, Math.min(16, Math.floor(rtn.documentCount / 30)));
+  }
 
   if (status.overdueBlockers.length) push(`${status.overdueBlockers.length} overdue request${status.overdueBlockers.length > 1 ? 's' : ''}`, 10 * status.overdueBlockers.length);
   if (rtn.snoozedUntil) push('Snoozed', -30);

@@ -54,7 +54,9 @@ export function StageRail({
   // status model.
   const CLIENT_PHASES = [
     { label: 'Documents', covers: ['intake', 'documents'] },
-    { label: 'Preparation', covers: ['preparation', 'internal-review'] },
+    // Clients do not need prep and internal review as separate ideas — but the
+    // label has to cover both, or the rail contradicts the headline.
+    { label: 'Preparation & review', covers: ['preparation', 'internal-review'] },
     { label: 'Your approval', covers: ['client-signoff'] },
     { label: 'Filed', covers: ['e-file', 'filed'] },
   ];

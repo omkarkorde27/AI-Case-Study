@@ -106,7 +106,17 @@ export const PINNED_VALUES: Record<string, string> = {
   'doc_0142_005::Box 1': '84,200.00',
   'doc_0142_005::Box 2': '14,880.00',
   'doc_0142_006::Box 1': '11,240.00',
-  'doc_0142_007::Box 2': '22,400.00',
+  'doc_0142_007::Box 2': '21,800.00',
+  'doc_0142_008::1d': '42,310.00',
+  'doc_0142_008::1e': '38,000.00',
+  'doc_0142_008::1a': 'Various — 148 lots',
+  'doc_0142_009::Box 1': '22,400.00',
+  'doc_0142_009::Box 4': '0.00',
+  // The amended K-1: Box 2 moved, which is the whole reason re-running matters.
+  'doc_0142_010::Box 1': '0.00',
+  'doc_0142_010::Box 2': '23,150.00',
+  'doc_0142_010::Box 5': '0.00',
+  'doc_0142_010::Box 13': '0.00',
 };
 
 export function regionId(documentId: string, box: string) {

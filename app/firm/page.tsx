@@ -163,16 +163,20 @@ export default function TodayPage() {
                 <Meta className="block pb-1">Then</Meta>
                 <div className="grid gap-1.5 sm:grid-cols-3">
                   {alsoToday.map((r) => (
-                    <button key={r.rtn.id}
-                      onClick={() => router.push(r.action.kind === 'work'
-                        ? `/firm/returns/${r.rtn.id}/review` : `/firm/returns/${r.rtn.id}`)}
+                    <div key={r.rtn.id}
                       className="rounded-sm border border-line bg-surface px-2.5 py-2 text-left transition-colors hover:border-brand-line">
-                      <span className="block truncate text-2xs font-medium text-ink">{getClient(r.rtn.clientId)?.name}</span>
-                      <span className="mt-0.5 flex items-center gap-1.5">
+                      <button
+                        onClick={() => router.push(r.action.kind === 'work'
+                          ? `/firm/returns/${r.rtn.id}/review` : `/firm/returns/${r.rtn.id}`)}
+                        className="block max-w-full truncate text-2xs font-medium text-ink hover:underline">
+                        {getClient(r.rtn.clientId)?.name}
+                      </button>
+                      <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
                         <Chip tone={ACTION_TONE[r.action.kind]}>{r.action.label}</Chip>
                         <Meta className={r.status.daysToDeadline <= 7 ? 'text-danger' : ''}>{relativeDays(r.rtn.deadline)}</Meta>
+                        <WhyPopover row={r} />
                       </span>
-                    </button>
+                    </div>
                   ))}
                 </div>
               </div>

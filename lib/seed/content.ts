@@ -142,7 +142,20 @@ const FLAGSHIP: Spec[] = [
     },
   },
   { line: '3b', value: 2580, state: 'ai-unverified', provenance: 'extracted',
-    derivation: { kind: 'extract', inputs: [ext(4, 'Box 1a', '1099-DIV (corrected) · Box 1a', 2580, 0.91)], appliedAt: daysFromToday(-6), appliedBy: 'system' } },
+    derivation: { kind: 'extract', inputs: [ext(4, 'Box 1a', '1099-DIV (corrected) · Box 1a', 2580, 0.91)], appliedAt: daysFromToday(-6), appliedBy: 'system' },
+    insight: {
+      kind: 'extraction',
+      claim: 'Ordinary dividends are $2,580',
+      action: 'Read Box 1a from the later of the two 1099-DIVs',
+      confidence: 0.91,
+      reasoning: 'Box 1a is consistent across both statements once the corrected figures are used.',
+      evidence: [ref('document', doc(4))],
+      evidenceLabels: ['1099-DIV (corrected) · Box 1a'],
+      uncertainty: 'Depends on the corrected form being the authoritative one — the same open question as line 3a.',
+      suggestedAction: 'Settle line 3a first; this follows from the same answer.',
+      alternatives: [{ value: '$2,340', confidence: 0.32, why: 'If the original statement turns out to be final' }],
+    },
+  },
   {
     line: '4b', value: 7500, state: 'editable', provenance: 'client-attested',
     derivation: {
@@ -153,90 +166,159 @@ const FLAGSHIP: Spec[] = [
     },
   },
   { line: '5b', value: 0, state: 'readonly', provenance: 'none' },
-  { line: '7', value: 4310, state: 'ai-unverified', provenance: 'extracted',
-    derivation: { kind: 'extract', note: 'Netted across 148 trade confirmations.', inputs: [lit('Schedule D · net short and long term', 4310)], appliedAt: daysFromToday(-5), appliedBy: 'system' } },
   {
-    line: '8', value: 22400, state: 'ai-unverified', provenance: 'extracted',
+    line: '7', value: 4310, state: 'ai-unverified', provenance: 'extracted',
     derivation: {
-      kind: 'extract',
-      inputs: [ext(7, 'Box 2', 'K-1 · Kestrel Property Group · Box 2', 22400, 0.9, 1)],
-      appliedAt: daysFromToday(-14), appliedBy: 'system',
+      kind: 'formula',
+      formula: '1099-B proceeds − cost basis, netted across 148 lots',
+      inputs: [
+        ext(8, '1d', '1099-B · Vantage Securities · Proceeds', 42310, 0.94),
+        ext(8, '1e', 'Less: cost or other basis', -38000, 0.9),
+      ],
+      appliedAt: daysFromToday(-5), appliedBy: 'system',
+    },
+    insight: {
+      kind: 'extraction',
+      claim: 'Net capital gain of $4,310 across 148 lots',
+      action: 'Summed proceeds and basis from the consolidated 1099-B',
+      confidence: 0.9,
+      reasoning: 'The broker reported basis for every lot, so the netting is arithmetic rather than an estimate.',
+      evidence: [ref('document', doc(8))],
+      evidenceLabels: ['1099-B · Vantage Securities'],
+      uncertainty: 'Six lots are marked as non-covered securities, where the broker is not required to report basis.',
+      suggestedAction: 'Spot-check the non-covered lots against the client’s own records before accepting.',
+      alternatives: [],
+    },
+  },
+  {
+    line: '8', value: 44200, state: 'ai-unverified', provenance: 'extracted',
+    derivation: {
+      kind: 'sum',
+      formula: 'Schedule E rental income + Schedule C consulting income',
+      inputs: [
+        ext(7, 'Box 2', 'K-1 · Kestrel Property Group · Box 2 (rental)', 21800, 0.9, 1),
+        ext(9, 'Box 1', '1099-NEC · Fairmount University · Box 1 (consulting)', 22400, 0.96),
+      ],
+      appliedAt: daysFromToday(-34), appliedBy: 'system',
       staleSince: daysFromToday(-2),
+      supersedingDocumentId: 'doc_0142_010',
     },
     insight: {
       kind: 'warning',
-      claim: 'The source document changed after this value was extracted',
+      claim: 'One of the two sources behind this figure has been replaced',
       action: 'Flagged the trace as stale instead of silently re-extracting',
       confidence: 0.7,
-      reasoning: 'An amended K-1 was uploaded two days ago; this figure came from the version before it.',
-      evidence: [ref('document', doc(7))],
-      evidenceLabels: ['K-1 · Kestrel Property Group LLC'],
-      uncertainty: 'Have not compared the two versions — the amendment may not touch Box 2 at all.',
+      reasoning: 'Carla uploaded an amended K-1 two days ago; the rental half of this figure came from the version before it.',
+      evidence: [ref('document', doc(10))],
+      evidenceLabels: ['K-1 (amended) · Kestrel Property Group'],
+      uncertainty: 'The two versions have not been compared — the amendment may not touch Box 2 at all.',
       suggestedAction: 'Re-run extraction against the amended K-1, then confirm the rental figure.',
       alternatives: [],
     },
   },
-  { line: '9', value: 134230, state: 'derived', provenance: 'derived',
+  { line: '9', value: 156030, state: 'derived', provenance: 'derived',
     derivation: { kind: 'formula', formula: 'Lines 1z + 2b + 3b + 4b + 5b + 7 + 8',
-      inputs: [fld('1z', 'Line 1z', 96600), fld('2b', 'Line 2b', 840), fld('3b', 'Line 3b', 2580), fld('4b', 'Line 4b', 7500), fld('5b', 'Line 5b', 0), fld('7', 'Line 7', 4310), fld('8', 'Line 8', 22400)],
+      inputs: [fld('1z', 'Line 1z', 96600), fld('2b', 'Line 2b', 840), fld('3b', 'Line 3b', 2580), fld('4b', 'Line 4b', 7500), fld('5b', 'Line 5b', 0), fld('7', 'Line 7', 4310), fld('8', 'Line 8', 44200)],
       appliedAt: daysFromToday(-5), appliedBy: 'system' } },
   { line: '10', value: 3500, state: 'ai-verified', provenance: 'extracted',
     derivation: { kind: 'extract', note: 'Self-employed health insurance premiums.', inputs: [lit('Schedule 1 · line 17', 3500)], appliedAt: daysFromToday(-5), appliedBy: 'system' } },
-  { line: '11', value: 130730, state: 'derived', provenance: 'derived',
-    derivation: { kind: 'formula', formula: 'Line 9 − line 10', inputs: [fld('9', 'Line 9 · Total income', 134230), fld('10', 'Line 10 · Adjustments', -3500)], appliedAt: daysFromToday(-5), appliedBy: 'system' } },
+  { line: '11', value: 152530, state: 'derived', provenance: 'derived',
+    derivation: { kind: 'formula', formula: 'Line 9 − line 10', inputs: [fld('9', 'Line 9 · Total income', 156030), fld('10', 'Line 10 · Adjustments', -3500)], appliedAt: daysFromToday(-5), appliedBy: 'system' } },
   {
     line: '12', value: 30000, state: 'locked', provenance: 'derived',
     lockedReason: 'Statutory amount — standard deduction for married filing jointly, tax year 2025. Change the filing status to alter this.',
     derivation: { kind: 'formula', formula: 'IRS standard deduction table, MFJ, TY2025', inputs: [lit('Standard deduction · MFJ · 2025', 30000)], appliedAt: daysFromToday(-5), appliedBy: 'system' },
   },
   {
-    line: '13', value: 4480, state: 'needs-approval', provenance: 'derived',
-    derivation: { kind: 'formula', formula: '20% × qualified business income from Schedule E', inputs: [lit('QBI from Kestrel Property Group', 22400), lit('× 20%', 0.2)], appliedAt: daysFromToday(-4), appliedBy: 'system' },
+    line: '13', value: 8840, state: 'needs-approval', provenance: 'derived',
+    derivation: {
+      kind: 'formula',
+      formula: '20% × qualified business income (rental + consulting)',
+      inputs: [
+        ext(7, 'Box 2', 'K-1 · Kestrel · Box 2 (rental)', 21800, 0.9, 1),
+        ext(9, 'Box 1', '1099-NEC · Fairmount University · Box 1', 22400, 0.96),
+        lit('× 20% under §199A', 0.2),
+      ],
+      appliedAt: daysFromToday(-4), appliedBy: 'system',
+    },
     insight: {
       kind: 'recommendation',
-      claim: 'A $4,480 qualified business income deduction applies',
-      action: 'Applied the 20% §199A deduction to the rental income',
+      claim: 'An $8,840 qualified business income deduction applies',
+      action: 'Applied the 20% §199A deduction to the rental and consulting income',
       confidence: 0.79,
-      reasoning: 'The rental activity meets the safe-harbour hours test recorded in last year’s file.',
-      evidence: [ref('document', doc(7))],
-      evidenceLabels: ['K-1 · Kestrel Property Group · Box 2'],
-      uncertainty: 'The 2025 hours log has not been provided, so the safe harbour is assumed to still hold.',
+      reasoning: 'Both activities qualify: the consulting is a trade or business, and the rental meets the safe-harbour hours test recorded last year.',
+      evidence: [ref('document', doc(7)), ref('document', doc(9))],
+      evidenceLabels: ['K-1 · Kestrel · Box 2', '1099-NEC · Fairmount University'],
+      uncertainty: 'The 2025 hours log for the rental has not been provided, so the safe harbour is assumed to still hold.',
       suggestedAction: 'Request the 2025 hours log before approving, or approve on the prior-year basis.',
-      alternatives: [{ value: '$0', confidence: 0.21, why: 'If the rental no longer qualifies as a trade or business' }],
+      alternatives: [{ value: '$4,480', confidence: 0.21, why: 'If the rental no longer qualifies and only the consulting counts' }],
     },
   },
-  { line: '14', value: 34480, state: 'derived', provenance: 'derived',
-    derivation: { kind: 'formula', formula: 'Line 12 + line 13', inputs: [fld('12', 'Line 12 · Standard deduction', 30000), fld('13', 'Line 13 · QBI deduction', 4480)], appliedAt: daysFromToday(-4), appliedBy: 'system' } },
-  { line: '15', value: 96250, state: 'derived', provenance: 'derived',
-    derivation: { kind: 'formula', formula: 'Line 11 − line 14', inputs: [fld('11', 'Line 11 · AGI', 130730), fld('14', 'Line 14 · Deductions', -34480)], appliedAt: daysFromToday(-4), appliedBy: 'system' } },
-  { line: '16', value: 12915, state: 'derived', provenance: 'derived',
-    derivation: { kind: 'formula', formula: 'IRS tax tables · MFJ · taxable income $96,250', inputs: [fld('15', 'Line 15 · Taxable income', 96250)], appliedAt: daysFromToday(-4), appliedBy: 'system' } },
+  { line: '14', value: 38840, state: 'derived', provenance: 'derived',
+    derivation: { kind: 'formula', formula: 'Line 12 + line 13', inputs: [fld('12', 'Line 12 · Standard deduction', 30000), fld('13', 'Line 13 · QBI deduction', 8840)], appliedAt: daysFromToday(-4), appliedBy: 'system' } },
+  { line: '15', value: 113690, state: 'derived', provenance: 'derived',
+    derivation: { kind: 'formula', formula: 'Line 11 − line 14', inputs: [fld('11', 'Line 11 · AGI', 152530), fld('14', 'Line 14 · Deductions', -38840)], appliedAt: daysFromToday(-4), appliedBy: 'system' } },
+  { line: '16', value: 14840, state: 'derived', provenance: 'derived',
+    derivation: { kind: 'formula', formula: 'IRS tax tables · MFJ · 10% / 12% / 22% brackets on $113,690',
+      inputs: [lit('10% on the first $23,850', 2385), lit('12% on $23,850–$96,950', 8772), lit('22% on the balance', 3683)],
+      appliedAt: daysFromToday(-4), appliedBy: 'system' } },
   { line: '17', value: 0, state: 'readonly', provenance: 'none' },
-  { line: '18', value: 12915, state: 'derived', provenance: 'derived',
-    derivation: { kind: 'formula', formula: 'Line 16 + line 17', inputs: [fld('16', 'Line 16 · Tax', 12915), fld('17', 'Line 17', 0)], appliedAt: daysFromToday(-4), appliedBy: 'system' } },
+  { line: '18', value: 14840, state: 'derived', provenance: 'derived',
+    derivation: { kind: 'formula', formula: 'Line 16 + line 17', inputs: [fld('16', 'Line 16 · Tax', 14840), fld('17', 'Line 17', 0)], appliedAt: daysFromToday(-4), appliedBy: 'system' } },
   {
     line: '19', value: 2000, state: 'needs-approval', provenance: 'derived',
-    derivation: { kind: 'formula', formula: '$2,000 × 1 qualifying child under 17', inputs: [lit('Qualifying children (from questionnaire)', 1), lit('× $2,000', 2000)], appliedAt: daysFromToday(-4), appliedBy: 'system' },
+    derivation: {
+      kind: 'formula',
+      formula: '$2,000 × 1 qualifying child under 17',
+      inputs: [lit('Qualifying children (from the questionnaire)', 1), lit('× $2,000 per child', 2000)],
+      appliedAt: daysFromToday(-4), appliedBy: 'system',
+      // No document exists for this. Rather than invent one, the evidence pane
+      // shows the client's own answer.
+      evidence: { kind: 'questionnaire', questionId: 'q_0142_05' },
+    },
     insight: {
       kind: 'recommendation',
       claim: 'One child qualifies for the $2,000 child tax credit',
       action: 'Matched the dependent’s date of birth against the under-17 test',
       confidence: 0.94,
       reasoning: 'The dependent turns 16 in November 2025, so they are under 17 at year end.',
-      evidence: [ref('return', FLAGSHIP_RETURN_ID)],
+      evidence: [ref('question', 'q_0142_05')],
       evidenceLabels: ['Client questionnaire · dependents'],
-      uncertainty: null,
-      suggestedAction: 'Approve — the date of birth is confirmed in the questionnaire.',
+      uncertainty: 'Nobody has seen documentation for the dependent — this rests entirely on the client’s answer.',
+      suggestedAction: 'Approve on the client’s attestation, which is normal for this credit.',
       alternatives: [],
     },
   },
   { line: '20', value: 0, state: 'readonly', provenance: 'none' },
-  { line: '22', value: 10915, state: 'derived', provenance: 'derived',
-    derivation: { kind: 'formula', formula: 'Line 18 − line 19', inputs: [fld('18', 'Line 18', 12915), fld('19', 'Line 19 · Child tax credit', -2000)], appliedAt: daysFromToday(-3), appliedBy: 'system' } },
-  { line: '23', value: 3164, state: 'ai-unverified', provenance: 'derived',
-    derivation: { kind: 'formula', formula: 'Self-employment tax from Schedule SE', inputs: [lit('Schedule SE · line 12', 3164)], appliedAt: daysFromToday(-3), appliedBy: 'system' } },
-  { line: '24', value: 14079, state: 'derived', provenance: 'derived',
-    derivation: { kind: 'formula', formula: 'Line 22 + line 23', inputs: [fld('22', 'Line 22', 10915), fld('23', 'Line 23 · Other taxes', 3164)], appliedAt: daysFromToday(-3), appliedBy: 'system' } },
+  { line: '22', value: 12840, state: 'derived', provenance: 'derived',
+    derivation: { kind: 'formula', formula: 'Line 18 − line 19', inputs: [fld('18', 'Line 18', 14840), fld('19', 'Line 19 · Child tax credit', -2000)], appliedAt: daysFromToday(-3), appliedBy: 'system' } },
+  {
+    line: '23', value: 3164, state: 'ai-unverified', provenance: 'derived',
+    derivation: {
+      kind: 'formula',
+      formula: 'Schedule SE · net consulting income × 92.35% × 15.3%',
+      inputs: [
+        ext(9, 'Box 1', '1099-NEC · Fairmount University · Box 1', 22400, 0.96),
+        lit('× 92.35% (net earnings)', 0.9235),
+        lit('× 15.3% (SE tax rate)', 0.153),
+      ],
+      appliedAt: daysFromToday(-3), appliedBy: 'system',
+    },
+    insight: {
+      kind: 'extraction',
+      claim: 'Self-employment tax of $3,164 on the consulting income',
+      action: 'Applied the Schedule SE calculation to the 1099-NEC amount',
+      confidence: 0.86,
+      reasoning: 'The consulting income is reported on a 1099-NEC, which is self-employment income by default.',
+      evidence: [ref('document', doc(9))],
+      evidenceLabels: ['1099-NEC · Fairmount University · Box 1'],
+      uncertainty: 'No business expenses have been claimed against this income, which would reduce the SE tax.',
+      suggestedAction: 'Confirm with Carla whether she has deductible expenses for the consulting work.',
+      alternatives: [],
+    },
+  },
+  { line: '24', value: 16004, state: 'derived', provenance: 'derived',
+    derivation: { kind: 'formula', formula: 'Line 22 + line 23', inputs: [fld('22', 'Line 22', 12840), fld('23', 'Line 23 · Self-employment tax', 3164)], appliedAt: daysFromToday(-3), appliedBy: 'system' } },
   {
     line: '25a', value: 16368, state: 'overridden', provenance: 'manual',
     derivation: {
@@ -270,10 +352,10 @@ const FLAGSHIP: Spec[] = [
   { line: '32', value: 0, state: 'readonly', provenance: 'none' },
   { line: '33', value: 22368, state: 'derived', provenance: 'derived',
     derivation: { kind: 'formula', formula: 'Lines 25a + 25b + 26 + 32', inputs: [fld('25a', 'Line 25a · W-2 withholding', 16368), fld('25b', 'Line 25b', 0), fld('26', 'Line 26 · Estimated payments', 6000), fld('32', 'Line 32', 0)], appliedAt: daysFromToday(-1), appliedBy: 'system' } },
-  { line: '34', value: 8289, state: 'derived', provenance: 'derived',
-    derivation: { kind: 'formula', formula: 'Line 33 − line 24', inputs: [fld('33', 'Line 33 · Total payments', 22368), fld('24', 'Line 24 · Total tax', -14079)], appliedAt: daysFromToday(-1), appliedBy: 'system' } },
-  { line: '35a', value: 8289, state: 'derived', provenance: 'derived',
-    derivation: { kind: 'formula', formula: 'Full overpayment refunded', inputs: [fld('34', 'Line 34 · Overpaid', 8289)], appliedAt: daysFromToday(-1), appliedBy: 'system' } },
+  { line: '34', value: 6364, state: 'derived', provenance: 'derived',
+    derivation: { kind: 'formula', formula: 'Line 33 − line 24', inputs: [fld('33', 'Line 33 · Total payments', 22368), fld('24', 'Line 24 · Total tax', -16004)], appliedAt: daysFromToday(-1), appliedBy: 'system' } },
+  { line: '35a', value: 6364, state: 'derived', provenance: 'derived',
+    derivation: { kind: 'formula', formula: 'Full overpayment refunded', inputs: [fld('34', 'Line 34 · Overpaid', 6364)], appliedAt: daysFromToday(-1), appliedBy: 'system' } },
   { line: '37', value: 0, state: 'readonly', provenance: 'none' },
 ];
 
@@ -358,9 +440,30 @@ function generateContent(returnId: string): ReturnContent {
   return { fields, derivations, questions: generateQuestions(returnId, rng), insights };
 }
 
+/**
+ * The flagship's answers are pinned where a screen depends on them — line 19's
+ * evidence is the dependants answer, so it cannot be randomly "unanswered".
+ */
+const FLAGSHIP_ANSWERS: Record<number, { state: Question['state']; answer?: string }> = {
+  5: { state: 'answered', answer: 'Yes — one child, born 14 November 2009' },
+  10: { state: 'answered', answer: 'Yes — one rental property via Kestrel Property Group' },
+  1: { state: 'answered', answer: 'Yes — brokerage account at Vantage Securities' },
+  0: { state: 'needs-followup', answer: 'Yes — some consulting work for Fairmount University' },
+};
+
 function generateQuestions(returnId: string, rng: Rng): Question[] {
   const digits = returnId.slice(2);
+  const pinned = returnId === FLAGSHIP_RETURN_ID ? FLAGSHIP_ANSWERS : {};
   return QUESTION_BANK.map((q, i) => {
+    const override = (pinned as Record<number, { state: Question['state']; answer?: string }>)[i];
+    if (override) {
+      return {
+        id: `q_${digits}_${String(i).padStart(2, '0')}`,
+        returnId, sectionKey: q.section, prompt: q.prompt,
+        helpText: 'help' in q ? (q as { help?: string }).help : undefined,
+        answer: override.answer, state: override.state,
+      };
+    }
     const state = rng.weighted([['answered', 5], ['unanswered', 3], ['needs-followup', 1]] as const);
     return {
       id: `q_${digits}_${String(i).padStart(2, '0')}`,

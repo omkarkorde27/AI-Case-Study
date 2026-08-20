@@ -3,7 +3,8 @@
 import { useMemo } from 'react';
 import { useParams } from 'next/navigation';
 import { DocumentKind, SourceDocument } from '@/lib/types';
-import { documentsFor, getUser, threadsFor } from '@/lib/graph';
+import { documentsFor, getDocument, getUser } from '@/lib/graph';
+import { useWork } from '@/lib/work/store';
 import { formatDay } from '@/lib/format';
 import { Button, Chip, cx, Empty, Meta } from '@/components/ds/primitives';
 import { Icon } from '@/components/ds/Icon';
@@ -28,8 +29,16 @@ const KINDS: DocumentKind[] = ['W-2', '1099-INT', '1099-DIV', '1099-NEC', '1099-
 export default function DocumentsPage() {
   const { id: returnId } = useParams<{ id: string }>();
   const { push, get, set } = useUrlState();
+  // Work-aware: threads created from the exception queue have to show up here,
+  // and a document that has been re-extracted against should say so.
+  const { threads: workThreads, work } = useWork();
   const docs = documentsFor(returnId);
-  const threads = threadsFor(returnId);
+  const threads = workThreads(returnId);
+  const rerunDocIds = new Set(
+    Object.values(work.resolutions)
+      .filter((r): r is Extract<typeof r, { kind: 'rerun' }> => r.kind === 'rerun')
+      .map((r) => r.documentId),
+  );
 
   const q = get('q') ?? '';
   const kind = get('kind') ?? 'all';
@@ -129,6 +138,7 @@ export default function DocumentsPage() {
             doc={doc}
             summary={density === 'summary'}
             threadCount={threads.filter((t) => t.anchor.type === 'document' && t.anchor.id === doc.id).length}
+            reExtracted={rerunDocIds.has(doc.id)}
             onOpen={() => push({ type: 'document', id: doc.id })}
           />
         )}
@@ -138,9 +148,10 @@ export default function DocumentsPage() {
 }
 
 function DocRow({
-  doc, summary, threadCount, onOpen,
-}: { doc: SourceDocument; summary: boolean; threadCount: number; onOpen: () => void }) {
+  doc, summary, threadCount, reExtracted, onOpen,
+}: { doc: SourceDocument; summary: boolean; threadCount: number; reExtracted?: boolean; onOpen: () => void }) {
   const flagged = doc.needsReview || doc.confidence === 'needs-review';
+  const supersedes = doc.supersededByDocumentId ? getDocument(doc.supersededByDocumentId) : null;
   return (
     <div
       onClick={onOpen}
@@ -159,7 +170,10 @@ function DocRow({
         )}
       </span>
       <span className="flex shrink-0 items-center gap-1.5">
-        {doc.supersededByDocumentId && <Chip tone="danger">Superseded</Chip>}
+        {reExtracted && <Chip tone="ok" icon="refresh">Re-extracted</Chip>}
+        {supersedes && (
+          <Chip tone="danger" title={`Replaced by ${supersedes.title}`}>Superseded</Chip>
+        )}
         {flagged && <Chip tone="danger" icon="alert">Needs review</Chip>}
         {threadCount > 0 && <Chip tone="brand" icon="message">{threadCount}</Chip>}
         {!summary && (

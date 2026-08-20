@@ -1,7 +1,8 @@
 'use client';
 
 import { useParams } from 'next/navigation';
-import { deriveStatus, eventsFor, getReturn, getUser, tasksFor, STAGE_LABELS } from '@/lib/graph';
+import { eventsFor, getReturn, getUser, STAGE_LABELS } from '@/lib/graph';
+import { useWork } from '@/lib/work/store';
 import { formatDate, relativeDays } from '@/lib/format';
 import { daysBetween } from '@/lib/seed/rng';
 import { Chip, cx, Meta, Panel, PanelHeader } from '@/components/ds/primitives';
@@ -23,12 +24,22 @@ import { useUrlState } from '@/components/shell/session';
 export default function StatusPage() {
   const { id: returnId } = useParams<{ id: string }>();
   const { push } = useUrlState();
+  // Work-aware throughout: a question asked ninety seconds ago in the exception
+  // queue has to change what this page says, or the tabs disagree with each other.
+  const { status: workStatus, tasks: workTasks, stageOf, exceptions, work } = useWork();
   const rtn = getReturn(returnId)!;
-  const status = deriveStatus(returnId)!;
-  const events = eventsFor(returnId);
-  const tasks = tasksFor(returnId);
+  const status = workStatus(returnId)!;
+  const stage = stageOf(returnId);
+  const summary = exceptions(returnId);
+  const tasks = workTasks(returnId);
   const open = tasks.filter((t) => t.status === 'open');
   const done = tasks.filter((t) => t.status === 'done');
+
+  const events = [
+    ...eventsFor(returnId).map((e) => ({ at: e.at, stage: e.stage, summary: e.summary, actorId: e.actorId })),
+    ...work.events.filter((e) => e.returnId === returnId)
+      .map((e) => ({ at: e.at, stage, summary: e.summary, actorId: e.actorId })),
+  ].sort((a, b) => +new Date(a.at) - +new Date(b.at));
 
   return (
     <div className="h-full min-h-0 overflow-y-auto px-4 py-4">
@@ -55,6 +66,7 @@ export default function StatusPage() {
               <StatusTriplet status={status} size="md" />
               <dl className="grid grid-cols-2 gap-2 text-xs">
                 {[
+                  ['Exceptions', summary.total === 0 ? 'none' : `${summary.cleared.length} of ${summary.total} cleared${summary.waiting.length ? `, ${summary.waiting.length} with the client` : ''}`],
                   ['Stage', `${STAGE_LABELS[status.stage]} · gate ${status.stageIndex + 1} of 7`],
                   ['Days in stage', `${status.daysInStage}d`],
                   ['Assigned', getUser(rtn.preparerId)?.name ?? '—'],
@@ -149,7 +161,7 @@ export default function StatusPage() {
             <PanelHeader icon="clock" title="What has happened" subtitle={`${events.length} recorded events`} />
             <ol className="px-3 py-2">
               {events.map((e, i) => (
-                <li key={e.id} className="flex gap-2.5 pb-3 last:pb-1">
+                <li key={`${e.at}-${i}`} className="flex gap-2.5 pb-3 last:pb-1">
                   <span className="flex flex-col items-center">
                     <span className={cx('mt-1 size-2 shrink-0 rounded-full',
                       i === events.length - 1 ? 'bg-brand ring-2 ring-brand-line' : 'bg-ok')} />

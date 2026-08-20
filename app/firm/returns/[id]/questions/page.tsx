@@ -1,7 +1,10 @@
 'use client';
 
 import { useParams } from 'next/navigation';
-import { questionsFor } from '@/lib/graph';
+import { getUser, questionsFor } from '@/lib/graph';
+import { relativeDays } from '@/lib/format';
+import { daysBetween } from '@/lib/seed/rng';
+import { useWork } from '@/lib/work/store';
 import { SECTIONS } from '@/lib/seed/fixtures';
 import { Chip, cx, Meta, Panel, PanelHeader } from '@/components/ds/primitives';
 import { Icon } from '@/components/ds/Icon';
@@ -15,11 +18,48 @@ import { useUrlState } from '@/components/shell/session';
 export default function QuestionsPage() {
   const { id: returnId } = useParams<{ id: string }>();
   const { push } = useUrlState();
+  const { threads } = useWork();
   const questions = questionsFor(returnId);
+
+  // Anything asked from the exception queue lands here too. The questionnaire is
+  // what we asked up front; these are what we asked because the work threw them
+  // up. Both are "things the client owes us", so both belong on this tab.
+  const openRequests = threads(returnId)
+    .flatMap((t) => t.requests.filter((r) => r.status === 'open').map((r) => ({ request: r, thread: t })));
 
   return (
     <div className="h-full min-h-0 overflow-y-auto px-4 py-4">
       <div className="mx-auto max-w-3xl space-y-3">
+        {openRequests.length > 0 && (
+          <Panel className="border-warn-line">
+            <PanelHeader
+              icon="clock"
+              title="Asked during review"
+              subtitle="Raised from a specific line while preparing the return"
+              actions={<Chip tone="warn">{openRequests.length} outstanding</Chip>}
+            />
+            <ul>
+              {openRequests.map(({ request, thread }) => {
+                const overdue = daysBetween(request.dueDate) < 0;
+                return (
+                  <li key={request.id} className="flex items-start gap-3 border-b border-line px-3 py-2.5 last:border-0">
+                    <Icon name="message" size={13} className={cx('mt-0.5 shrink-0', overdue ? 'text-danger' : 'text-warn')} />
+                    <span className="min-w-0 flex-1">
+                      <button onClick={() => push({ type: 'thread', id: thread.id })}
+                        className="block text-left text-xs font-medium text-ink hover:underline">
+                        {request.prompt}
+                      </button>
+                      <Meta className="block">{thread.subject}</Meta>
+                    </span>
+                    <Chip tone={overdue ? 'danger' : 'warn'} icon="clock">
+                      {getUser(request.ownerId)?.name.split(' ')[0]} · {relativeDays(request.dueDate)}
+                    </Chip>
+                  </li>
+                );
+              })}
+            </ul>
+          </Panel>
+        )}
         {SECTIONS.map((s) => {
           const items = questions.filter((q) => q.sectionKey === s.key);
           if (!items.length) return null;

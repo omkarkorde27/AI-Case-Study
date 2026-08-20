@@ -8,14 +8,16 @@ import {
   relativeDays, returnsForPreparer,
 } from '@/lib/graph';
 import { EXCEPTION_LABEL, Exception } from '@/lib/work/model';
+import { formatDay } from '@/lib/format';
 import { useWork } from '@/lib/work/store';
 import { Button, Chip, cx, Meta, Panel, PanelHeader } from '@/components/ds/primitives';
 import { Icon } from '@/components/ds/Icon';
 import { ConfidenceDot } from '@/components/ds/Value';
 import { AICard } from '@/components/ds/AICard';
-import { DocumentRender } from '@/components/docs/DocumentRender';
 import { useSession, useUrlState } from '@/components/shell/session';
 import { AskClientComposer } from './AskClientComposer';
+import { ExceptionEvidence } from './ExceptionEvidence';
+import { ExceptionConversation } from './ExceptionConversation';
 
 /* ==================================================================
    The exception queue.
@@ -29,7 +31,7 @@ import { AskClientComposer } from './AskClientComposer';
    ================================================================== */
 
 export function ExceptionQueue({ returnId }: { returnId: string }) {
-  const { exceptions, accept, correct, escalate, recompute, undo } = useWork();
+  const { exceptions, accept, correct, escalate, recompute, rerun, undo } = useWork();
   const { allows, why } = useSession();
   const { get, set, push } = useUrlState();
   const router = useRouter();
@@ -102,7 +104,6 @@ export function ExceptionQueue({ returnId }: { returnId: string }) {
 
   const { field, insight, trace, kind, resolution } = current;
   const sources = trace?.steps.filter((s) => s.input.kind === 'extraction' && s.region) ?? [];
-  const activeSource = sources[Math.min(sourceIdx, sources.length - 1)];
   const canApprove = allows('approve-field', { type: 'return', id: returnId });
 
   return (
@@ -143,9 +144,43 @@ export function ExceptionQueue({ returnId }: { returnId: string }) {
             </div>
 
             <h1 className="mt-2 text-xl leading-snug font-semibold text-ink">{field.label}</h1>
-            <p className={cx('tnum mt-2 text-3xl font-semibold', field.value === null ? 'text-danger' : 'text-ink')}>
-              {field.value === null ? 'No value' : formatMoney(field.value)}
+            <p className="mt-2 flex items-baseline gap-2.5">
+              {resolution?.kind === 'rerun' && (
+                <span className="tnum text-lg text-ink-subtle line-through">{formatMoney(resolution.from)}</span>
+              )}
+              <span className={cx('tnum text-3xl font-semibold', field.value === null ? 'text-danger' : 'text-ink')}>
+                {field.value === null ? 'No value' : formatMoney(field.value)}
+              </span>
             </p>
+
+            {/* The stale case, made actionable. Telling a preparer the source
+                changed and then offering only Accept or Correct leaves them
+                stuck: they cannot judge a figure they know is out of date. */}
+            {kind === 'stale' && (
+              <div className="mt-3 rounded-md border border-danger-line bg-danger-soft px-3 py-2.5">
+                <p className="flex items-start gap-1.5 text-xs text-danger">
+                  <Icon name="refresh" size={13} className="mt-px shrink-0" />
+                  <span>
+                    <span className="font-semibold">The source behind this figure was replaced. </span>
+                    {client?.name.split(' ')[0]} uploaded an amended copy after extraction ran, so this
+                    number came from the earlier version. Re-run extraction to see the current figure
+                    before deciding.
+                  </span>
+                </p>
+              </div>
+            )}
+            {resolution?.kind === 'rerun' && (
+              <div className="mt-3 rounded-md border border-ok-line bg-ok-soft px-3 py-2.5">
+                <p className="flex items-start gap-1.5 text-xs text-ok">
+                  <Icon name="check" size={13} className="mt-px shrink-0" />
+                  <span>
+                    Re-extracted against the amended document — {formatMoney(resolution.from)} became{' '}
+                    {formatMoney(resolution.to)}. Anything else reading that document has been flagged
+                    for recompute. It is yours to accept or correct now.
+                  </span>
+                </p>
+              </div>
+            )}
 
             {/* --- the chain --- */}
             {trace?.derivation && (
@@ -158,6 +193,11 @@ export function ExceptionQueue({ returnId }: { returnId: string }) {
                   {trace.steps.map((step, i) => {
                     const isSource = step.input.kind === 'extraction' && !!step.region;
                     const active = isSource && sources.indexOf(step) === Math.min(sourceIdx, sources.length - 1);
+                    // After a re-run the chain must show what actually changed,
+                    // or the trace and the total contradict each other.
+                    const sub = resolution?.kind === 'rerun' && step.input.kind === 'extraction'
+                      ? resolution.subs.find((x) => step.input.kind === 'extraction' && x.regionId === step.input.regionId)
+                      : undefined;
                     return (
                       <li key={i}>
                         <button
@@ -178,17 +218,26 @@ export function ExceptionQueue({ returnId }: { returnId: string }) {
                               </span>
                             )}
                           </span>
-                          <span className="tnum shrink-0 text-xs font-medium text-ink">{formatMoney(step.input.value)}</span>
+                          <span className="tnum flex shrink-0 items-baseline gap-1.5 text-xs font-medium text-ink">
+                            {sub && <span className="text-ink-subtle line-through">{formatMoney(sub.from)}</span>}
+                            <span className={sub ? 'text-ok' : undefined}>{formatMoney(sub ? sub.to : step.input.value)}</span>
+                          </span>
                           {isSource && <Icon name="arrowRight" size={12} className="shrink-0 text-brand" />}
                         </button>
                       </li>
                     );
                   })}
                 </ol>
-                {trace.isStale && (
+                {trace.isStale && resolution?.kind !== 'rerun' && (
                   <p className="flex items-start gap-1.5 border-t border-danger-line bg-danger-soft px-3 py-2 text-2xs text-danger">
                     <Icon name="refresh" size={12} className="mt-px shrink-0" />
                     The source document was re-uploaded after this value was extracted.
+                  </p>
+                )}
+                {resolution?.kind === 'rerun' && (
+                  <p className="flex items-start gap-1.5 border-t border-ok-line bg-ok-soft px-3 py-2 text-2xs text-ok">
+                    <Icon name="check" size={12} className="mt-px shrink-0" />
+                    Re-extracted {formatDay(resolution.at)} against the amended document.
                   </p>
                 )}
               </Panel>
@@ -201,6 +250,8 @@ export function ExceptionQueue({ returnId }: { returnId: string }) {
               </div>
             )}
 
+            <ExceptionConversation returnId={returnId} exception={current} onOpen={(r) => push(r)} />
+
             {field.lockedReason && (
               <p className="mt-3 flex items-start gap-1.5 rounded-sm border border-line bg-sunken px-3 py-2 text-xs text-ink-muted">
                 <Icon name="lock" size={13} className="mt-px shrink-0" />{field.lockedReason}
@@ -211,37 +262,14 @@ export function ExceptionQueue({ returnId }: { returnId: string }) {
 
         {/* ---------------------------------------------- the evidence */}
         <aside className="hidden w-[460px] shrink-0 flex-col border-l border-line bg-sunken lg:flex">
-          {activeSource?.document ? (
-            <>
-              <div className="flex shrink-0 items-center gap-2 border-b border-line px-3 py-2">
-                <Meta className="font-semibold tracking-wide uppercase">Source</Meta>
-                <span className="min-w-0 flex-1 truncate text-2xs text-ink">{activeSource.document.title}</span>
-                {sources.length > 1 && (
-                  <Meta>{Math.min(sourceIdx, sources.length - 1) + 1} of {sources.length}</Meta>
-                )}
-                <Button variant="ghost" iconRight="external" onClick={() => push({ type: 'document', id: activeSource.document!.id })}>
-                  Open
-                </Button>
-              </div>
-              <div className="min-h-0 flex-1 overflow-y-auto p-3">
-                <DocumentRender
-                  doc={activeSource.document}
-                  page={activeSource.input.kind === 'extraction' ? activeSource.input.page : 1}
-                  highlightRegionId={activeSource.region?.id}
-                />
-              </div>
-            </>
-          ) : (
-            <div className="grid flex-1 place-items-center px-6 text-center">
-              <div>
-                <Icon name="doc" size={20} className="mx-auto text-ink-subtle" />
-                <p className="mt-2 text-xs font-medium text-ink-muted">No source document</p>
-                <p className="mt-1 text-2xs text-ink-subtle">
-                  This figure came from the client, not from a document we hold.
-                </p>
-              </div>
-            </div>
-          )}
+          <ExceptionEvidence
+            exception={current}
+            returnId={returnId}
+            onOpenRef={(r) => push(r)}
+            amendedDocumentId={resolution?.kind === 'rerun' ? resolution.documentId : undefined}
+            sourceIdx={Math.min(sourceIdx, Math.max(0, sources.length - 1))}
+            onSourceChange={setSourceIdx}
+          />
         </aside>
       </div>
 
@@ -285,10 +313,17 @@ export function ExceptionQueue({ returnId }: { returnId: string }) {
             <Button variant="ghost" icon="arrowLeft" onClick={() => goTo(index - 1)} disabled={index === 0}>Previous</Button>
 
             <div className="flex flex-1 items-center justify-center gap-2">
-              {resolution ? (
+              {resolution && resolution.kind !== 'rerun' ? (
                 <>
                   <ResolutionChip exception={current} />
                   <Button icon="undo" onClick={() => undo(returnId, field.id)}>Undo</Button>
+                </>
+              ) : kind === 'stale' ? (
+                <>
+                  <Button variant="primary" icon="refresh" onClick={() => rerun(returnId, field.id)}>
+                    Re-run extraction against the amended document
+                  </Button>
+                  <Button icon="message" onClick={() => setMode('asking')}>Ask {client?.name.split(' ')[0]}</Button>
                 </>
               ) : kind === 'recompute' ? (
                 <Button variant="primary" icon="refresh" onClick={() => { recompute(field.id); advanceToNextOpen(field.id); }}>
@@ -329,10 +364,13 @@ export function ExceptionQueue({ returnId }: { returnId: string }) {
               ) : (
                 <>
                   <Button variant="primary" icon="check" onClick={() => { accept(returnId, field.id); advanceToNextOpen(field.id); }}>
-                    Accept as correct
+                    {resolution?.kind === 'rerun' ? `Accept ${formatMoney(field.value)}` : 'Accept as correct'}
                   </Button>
                   <Button icon="pencil" onClick={() => setMode('correcting')}>Correct</Button>
                   <Button icon="message" onClick={() => setMode('asking')}>Ask {client?.name.split(' ')[0]}</Button>
+                  {resolution?.kind === 'rerun' && (
+                    <Button variant="ghost" icon="undo" onClick={() => undo(returnId, field.id)}>Undo re-run</Button>
+                  )}
                 </>
               )}
             </div>
@@ -351,6 +389,7 @@ function ResolutionChip({ exception }: { exception: Exception }) {
   if (r.kind === 'accepted') return <Chip tone="ok" icon="check">Verified by {getUser(r.by)?.initials}</Chip>;
   if (r.kind === 'corrected') return <Chip tone="neutral" icon="undo">Corrected by {getUser(r.by)?.initials}</Chip>;
   if (r.kind === 'escalated') return <Chip tone="warn" icon="arrowRight">With {getUser(r.to)?.name.split(' ')[0]}</Chip>;
+  if (r.kind === 'rerun') return <Chip tone="ai" icon="refresh">Re-extracted</Chip>;
   return <Chip tone="warn" icon="clock">Asked · due {relativeDays(r.due)}</Chip>;
 }
 
@@ -359,7 +398,8 @@ function ResolutionChip({ exception }: { exception: Exception }) {
  * ------------------------------------------------------------------ */
 
 function QueueComplete({ returnId }: { returnId: string }) {
-  const { exceptions, advance, stageOf, nextAction } = useWork();
+  const { exceptions, advance, stageOf, nextAction, canSendToReview } = useWork();
+  const [override, setOverride] = useState(false);
   const { user } = useSession();
   const { set } = useUrlState();
   const router = useRouter();
@@ -377,6 +417,7 @@ function QueueComplete({ returnId }: { returnId: string }) {
   const client = clientContactFor(returnId);
   const stage = stageOf(returnId);
   const sent = stage === 'internal-review';
+  const gate = canSendToReview(returnId);
 
   return (
     <div className="grid h-full place-items-center px-6">
@@ -391,7 +432,7 @@ function QueueComplete({ returnId }: { returnId: string }) {
           {sent
             ? `This return is now in internal review. ${client?.name.split(' ')[0]} can see that it has moved on.`
             : summary.waiting.length > 0
-              ? `${summary.waiting.length} question${summary.waiting.length === 1 ? ' is' : 's are'} still with ${client?.name.split(' ')[0]}. You can send the rest for review now, or wait.`
+              ? `Every decision that was yours to make has been made. ${summary.waiting.length} question${summary.waiting.length === 1 ? ' is' : 's are'} still with ${client?.name.split(' ')[0]}.`
               : 'Everything on this return has been decided.'}
         </p>
 
@@ -408,12 +449,34 @@ function QueueComplete({ returnId }: { returnId: string }) {
         )}
 
         <div className="mt-5 flex flex-col items-stretch gap-2">
-          {!sent && (
+          {/*
+            Domain rule: a return does not go to a reviewer while client questions
+            that bear on the figures are still open. Reviewing an incomplete return
+            burns the reviewer's pass and guarantees rework, so firms hold it in
+            preparation until the open-items list is clear.
+
+            Blocked by default, overridable in one click — because immaterial items
+            genuinely do get waived, and a system that cannot be overridden gets
+            worked around instead.
+          */}
+          {!sent && !gate.allowed && !override && (
+            <div className="rounded-md border border-warn-line bg-warn-soft px-3 py-2.5 text-left">
+              <p className="flex items-start gap-1.5 text-xs text-warn">
+                <Icon name="lock" size={13} className="mt-px shrink-0" />
+                <span><span className="font-semibold">Not ready for review. </span>{gate.reason}</span>
+              </p>
+              <button onClick={() => setOverride(true)} className="mt-1.5 text-2xs text-warn underline hover:text-ink">
+                Send anyway — the open item does not affect the figures under review
+              </button>
+            </div>
+          )}
+          {!sent && (gate.allowed || override) && (
             <Button
               variant="primary" size="md" iconRight="arrowRight"
               onClick={() => advance(returnId, 'internal-review')}
             >
               Send to {reviewer?.name.split(' ')[0]} for review
+              {override ? ' anyway' : ''}
             </Button>
           )}
           <Button size="md" icon="arrowLeft" onClick={() => router.push(`/firm/returns/${returnId}`)}>

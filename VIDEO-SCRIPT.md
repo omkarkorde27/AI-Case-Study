@@ -1,163 +1,180 @@
 # Walkthrough script
 
-Target: **8–10 minutes.** A simple screen recording with narration is what the
-brief asks for — no editing required.
+Target: **8–10 minutes.** A screen recording with narration is what the brief
+asks for — no editing required.
 
-Set up before you hit record:
-- Browser at **1680 × 1000** or wider (the side-by-side rail needs ≥1280px)
-- Run `npm run build && npm start`, not `npm run dev` — the dev overlay badge
-  sits over the bottom-left nav
-- Open `/demo` in a second tab; every link below is one click from there
-- Persona: **Priya Raman**
+> **Status:** Role 1 (Priya, senior preparer) is built. Roles 2–6 are being
+> designed and built in sequence, and this script grows with them. Everything
+> below is current as of the Role 1 build.
 
-Say the numbers out loud where they appear — it is what makes the traceability
-land.
+Set up before you record:
+- Browser at **1680 × 1000** or wider (the side-by-side evidence pane needs ≥1024px, the form view ≥1280px)
+- Run `npm run build && npm start`, not `npm run dev` — the dev overlay badge sits over the bottom-left nav
+- Open a fresh tab: work is held per-tab, so a new tab is a clean slate
+- Persona: **Priya Raman** (the default)
+
+Say the numbers out loud where they appear. It is what makes the traceability land.
 
 ---
 
 ### 0:00 — What this is (30s)
 
 > "Meridian is a client-and-CPA tax platform built from scratch for this case
-> study. It covers all ten challenges as one product rather than ten demos,
-> because several of them — navigation between connected objects, one shell
-> across six roles — aren't provable unless the others exist to navigate
-> between.
+> study. It covers all ten challenges as one product rather than ten demos.
+>
+> The thing I'd point at first is how it's organised. A tax platform is easy to
+> build around nouns — returns, documents, messages, status — and then it needs
+> a manual. This one is organised around work: you open it with a job, you get a
+> worklist with a finish line, and navigation is what's left over.
 >
 > Everything you'll see is a working interface. The AI is a stub returning
 > pre-written JSON, there's no OCR, and the documents are rendered React
-> components, not parsed files. I'll be specific about that as we go."
+> components rather than parsed files. I'll be specific about that as we go."
 
 ---
 
-### 0:30 — Challenge 07 · The dashboard (60s)
+### 0:30 — Challenge 07 · Today (75s)
 **`/firm`**
 
-- "The landing page answers one question, so the top of it is one answer" —
-  point at **Start here**.
-- Open the **score chip** on the top row. *"Deadline in 4 days +40. You're the
-  bottleneck +25. Two low-confidence fields +16."*
-- > "That's real scoring logic over the mock dataset, and every row can explain
-  > its own rank. A ranked machine output that can't explain itself is one people
-  > quietly stop trusting."
-- Flick through the buckets. Note **320 returns**, virtualised.
-- Switch persona to **Marcus Webb** → *Whole firm* → *By assignee*. Point at a
-  bottleneck warning. *"Same data, different aggregation."*
+- > "It's 7 April. The filing deadline is eight days out. This doesn't open on a
+  > dashboard — it opens on a sentence: **four returns need you today**."
+- Point out that **Start here** names a client and an action — *Clear 8
+  exceptions* — and every row in the book below does the same.
+  - > "'Preparation, waiting on Priya' describes a state. 'Clear 8 exceptions' is
+    > something you can press."
+- Open the **score chip** on Ramirez. Read the terms aloud.
+  - > "That's real scoring logic over the mock dataset, and every row explains its
+    > own rank. I found two bugs in it just by using it — this return was being
+    > penalised as 'waiting on the client' while I had eight things I could do on
+    > it that morning."
+- Note **24 returns need your time overall** versus four today.
+  - > "An earlier version headlined thirty-seven. True, and useless — nobody works
+    > thirty-seven returns in a day."
 
 ---
 
-### 1:30 — Challenge 01 · Traceability (2m 30s) ← **the centrepiece, take your time**
-**`/firm/returns/r_0142/review`**
+### 1:45 — The return brief (30s)
+Click **Start here → Ramirez**, but first press **Overview**.
 
-1. **The two-source sum.** Click **line 1a, $96,600**.
-   - Trace panel: `W-2 Acme $84,200 + W-2 Beta $12,400`.
-   - Click the Acme source → *"It jumps to the box, not the page."*
-2. **A transformation, not a copy.** Click **line 2b, $840**.
-   - `1099-INT Box 1 $1,180 − §103 municipal exclusion $340`.
-   - > "It doesn't just say 'extracted'. It names the rule."
-3. **The conflict.** Click **line 3a**.
-   - > "Two 1099-DIVs from the same payer disagree. The field is empty. Picking
-     > one silently is the failure mode here — the moment the software guesses
-     > without saying so, the CPA has to re-derive everything anyway."
-4. **The broken chain.** Click **line 25a, $16,368**.
-   - `$15,468 → $16,368`, Priya Raman, corrected W-2c.
-   - > "An audit trail that hides human intervention is worse than none."
-5. **The stale trace.** Click **line 8**.
-   - > "An amended K-1 landed two days ago. Rather than silently re-extracting,
-     > it flags the trace as stale."
-6. **No source at all.** Click **line 4b** — client-attested, no document.
+- > "You used to land on thirty-three form lines. Now you land on an answer:
+  > twenty-five of thirty-three lines are settled, eight still carry a question,
+  > two things are blocking, one of them four days late. One button."
+- The 412 documents are a tile down here, not the opening move.
 
 ---
 
-### 4:00 — Challenge 10 · Trustworthy AI (90s)
-Still on **line 3a**.
+### 2:15 — Challenges 01, 08, 10 · The exception queue (3m 30s) ← **the centrepiece**
+Press **Clear 8 exceptions**.
 
-- > "Confidence shows as a band, not 0.42. A raw score asks the reader to invent
-  > a threshold; a band states the one the product already uses."
+**Exception 1 — line 2b, a transformation**
+- > "One decision at a time, with a progress bar and a finish line. The line, where
+  > the number came from, what the AI claims and what it couldn't check, and the
+  > source document beside it with the exact box ringed."
+- Note the derivation names the *rule*: `Box 1 − §103 municipal exclusion`.
 - Read the **Not verified** line aloud.
-  - > "This is the part almost nobody builds. A system that admits what it
-    > didn't check earns the benefit of the doubt on what it did."
-- Hit **Show score, model, alternatives** → exact score, model name, both
-  candidate values with reasoning.
-- Go to **line 13** (QBI, needs approval). Double-click the value, change it.
-  - No modal. Field becomes `overridden` with undo.
-  - Scroll to **line 14** → **Needs recompute**.
-  - > "Dependents flag rather than silently changing. A number moving on its own
-    > while you're reading somewhere else is the fastest way to lose trust."
+  - > "That's the part almost nobody builds. A system that admits what it didn't
+    > check earns the benefit of the doubt on what it did."
+- **Accept as correct** → counter moves, auto-advance.
+
+**Exception 2 — line 3a, the conflict** → **Ask Carla**
+- > "Two 1099-DIVs from the same payer disagree. The field is empty — picking one
+  > silently is the failure mode here."
+- Press **Ask Carla**. The composer is pre-filled with the actual conflict and
+  anchored to the document.
+  - > "This is the bit I'd most want you to see. I'm not going to an inbox to ask
+    > this. I'm asking it from the number I'm stuck on, and sending it creates the
+    > thread, the request and a blocking task at once. Collaboration is what
+    > happens when you can't finish something yourself."
+- Send. The exception leaves the queue; the return starts reading *waiting on Carla*.
+
+**Exception 5 — line 8, the stale source** ← **the most important thirty seconds**
+- > "This one told me the source had changed and then offered me Accept or
+  > Correct. Which is useless — I can't accept a number I know is out of date, and
+  > I can't correct it without seeing the new document."
+- Point at the **conversation panel** on the card: Carla already uploaded the amended K-1.
+- Press **Re-run extraction against the amended document**.
+  - Evidence pane switches to the amended K-1, Box 2 now `23,150`.
+  - Value reads `$44,200 → $45,550`, with the substitution marked in the chain.
+  - > "And everything else reading that document has been flagged for recompute.
+    > An amended form rarely touches only one line."
+- Now **Accept $45,550**.
+
+**Exception 7 — line 19, evidence with no document**
+- > "Uniformity matters here. A preparer can't accept a figure whose basis they
+  > haven't seen, so 'here's the source' can't be something that shows up for some
+  > lines and not others. But the child tax credit rests on the client's own
+  > answer — so rather than invent a document, the evidence pane shows the
+  > questionnaire response and says plainly that no document was requested."
+- Note the action: **Send to Marcus for approval**, not Approve.
+  - > "The capability layer is doing real work. A preparer can't approve, so the
+    > action becomes a hand-off, and it says why."
 
 ---
 
-### 5:30 — Challenge 08 · The affordance system (60s)
-**`/design-system`**
+### 5:45 — Challenge 06 · The finish line and the gate (60s)
+Clear the rest.
 
-- > "Every data point in the app renders through one component. Consistency is
-  > structural — you can't show a value in a way the system doesn't define."
-- Walk the **nine states**. Expand one to show where it appears.
-- > "Two axes, kept apart: state is what you can do with it, provenance is where
-  > it came from. Collapsing them into one enum is the usual mistake."
-- Scroll to **why the accent rule is always there** — the alignment demo.
-- Scroll to **one system, two densities**.
-
----
-
-### 6:30 — Challenge 04 · Not losing your place (60s)
-Back to **`/firm/returns/r_0142/review`**, line 1a.
-
-- Open the source document → then a thread from it. Watch the **breadcrumb**
-  build. **Escape** pops one level.
-- **Copy the URL. Open a new tab. Paste.**
-  - > "Same field selected, same document open, same region highlighted, same
-    > two overlays. That's what turns 'we preserve context' from a claim into
-    > something you can check in ten seconds."
-- Point at the **Context Rail** — the working set.     # Did not understand this part at all. 
+- > "Seven of eight cleared. One question still with Carla."
+- Read the gate aloud: *"Not ready for review — a reviewer cannot sign off on
+  figures that may still change."*
+  - > "That's a domain rule, not a UI opinion. Firms hold a return in preparation
+    > until the open-items list is clear, because reviewing an incomplete return
+    > burns the reviewer's pass and guarantees rework. It's overridable in one
+    > click with the reason recorded, because immaterial items do get waived — and
+    > a system that can't be overridden gets worked around instead."
+- Override, **Send to Marcus**. Then point at **Up next: Hollis, Rafael**.
+  - > "Finishing one return hands you the next. That's the seam where a day
+    > becomes a workflow instead of a series of separate visits."
 
 ---
 
-### 7:30 — Challenges 02 + 05 · Collaboration and roles (75s)
+### 6:45 — Everything stayed in sync (60s)
+Walk the tabs without narrating much — let them speak.
 
-- **`/messages`** — > "This isn't an inbox. Every thread is anchored to a
-  document, a line, or a question, and there's deliberately no compose button."
-- Open the **internal thread** (`th_0142_b`). Point at the hatching.
-- Hit **View as client** in the top bar.
-  - > "Those notes aren't blurred — they're gone from the DOM. That's the
-    > difference between a permission and a costume."
-- Persona → **Theo Lindqvist** (seasonal) → `/firm/returns`.
-  - > "Denied with a reason and who to ask, not a greyed-out door."  # comment - No reason given just says not available to you(Theo).
-- Persona → **Priya** → **My return**.
-  - > "She's a preparer who also has a personal return. The chrome band changes
-    > so the hat is never ambiguous — and her preparer powers stop at her own
-    > return. She can't self-review, and it says so by name."
-
----
-
-### 8:45 — Challenges 06 + 09 (60s)
-
-- **`/firm/returns/r_0142/status`**
+- **Status** — stage advanced to Internal review, *7 of 8 cleared, 1 with the
+  client*, the new blocking task, thirteen recorded events, and the client panel
+  beside it saying *"One thing we need from you"*.
   - > "Both panels come from the same function. Status is derived — stage, owner,
-    > blockers — never typed, so it can't drift. The client sees the same truth
-    > translated; internal blockers are withheld on purpose."                      #comment - Even priya is not able to see the returns screen it says not available to you
-- **`/firm/returns/r_0142/documents`** — scroll the **412** documents.
-  - Hit **Exceptions only** → ~19.
+    > blockers — never typed, so it can't drift."
+- **Questions** — the thing I asked from the queue is here under *Asked during review*.
+- **Documents** — the amended K-1 marked **Re-extracted**, the original **Superseded**.
+- **Overview** — progress bar, activity trail.
+
+---
+
+### 7:45 — Challenges 08 and 09 (75s)
+
+- **`/design-system`**
+  - > "Every data point in the app renders through one component. Consistency is
+    > structural — you can't show a value in a way the system doesn't define."
+  - Walk the nine states; note **two axes kept apart** — state is what you can do,
+    provenance is where it came from.
+- **Documents tab** → scroll the **412**. Hit **Exceptions only** → ~19.
   - > "The complexity is all still there. The job wasn't to reduce it, it was to
     > make it navigable."
 
 ---
 
-### 9:45 — Challenge 03 and close (45s)
+### 9:00 — Challenge 04 and close (60s)
 
-- `/demo` → **Replay client first run** → **`/client`** as Owen Hollis.
-  - > "One card, one action, one accent colour. Locked nav items say why rather
-    > than hiding — hidden items make people hunt."
-- Complete it → the shell morphs.
+- Back in the review form view: open a document, then a thread from it. Watch the
+  **breadcrumb** build; **Escape** pops one level.
+- **Copy the URL. New tab. Paste.**
+  - > "Same field, same document, same region highlighted, same two overlays. That
+    > turns 'we preserve context' from a claim into something you can check in ten
+    > seconds."
 - Close:
-  > "Under all of it is one seeded object graph and one typed pointer — threads,
-  > tasks, AI evidence and navigation all resolve the same way. That's why ten
+  > "Underneath it is one seeded object graph and one typed pointer — threads,
+  > tasks, AI evidence and navigation all resolve the same way, which is why ten
   > challenges cost far less than ten demos. What's real versus simulated is in
-  > the README, and `/demo` links straight to every edge case if you want to
-  > poke at it yourself."
+  > the README."
 
 ---
 
 ## If you only have four minutes
 
-0:00 intro → 1:30 traceability (all six cases) → 4:00 AI card + correction →
-5:30 the deep-link paste → close.
+Today (0:30) → the exception queue as far as **Ask Carla** (2:15) → the **stale
+K-1 re-run** (4:30) → the gate and **Up next** (5:45) → close.
+
+The re-run and the gate are the two moments that show this is a workflow rather
+than a set of screens. Do not cut them.

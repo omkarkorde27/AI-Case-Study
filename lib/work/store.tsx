@@ -3,9 +3,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { ReturnField, Stage, STAGES, Task, Thread, ValueState, ref } from '@/lib/types';
 import {
-  dependentsOf, deriveStatus, fieldsFor, getInsight, getReturn, tasksFor, threadsFor,
-  traceField, clientContactFor, getUser,
+  dependentsOf, derivationsFor, deriveStatus, fieldsFor, getDocument, getInsight,
+  getReturn, tasksFor, threadsFor, traceField, clientContactFor, getUser,
 } from '@/lib/graph';
+import { getDocumentPages } from '@/lib/seed/documents';
 import { daysFromToday, TODAY } from '@/lib/seed/rng';
 import {
   Exception, ExceptionSummary, NextAction, Resolution, WorkState,
@@ -21,6 +22,10 @@ type WorkContextValue = {
   accept: (returnId: string, fieldId: string, value?: number | null) => void;
   correct: (returnId: string, fieldId: string, next: number) => void;
   escalate: (returnId: string, fieldId: string, toUserId: string) => void;
+  /** Re-extract a stale figure against the document that superseded its source. */
+  rerun: (returnId: string, fieldId: string) => void;
+  /** Whether the return may be handed to a reviewer, and why not if it may not. */
+  canSendToReview: (returnId: string) => { allowed: boolean; reason: string };
   ask: (returnId: string, fieldId: string, question: string, dueInDays: number) => void;
   undo: (returnId: string, fieldId: string) => void;
   recompute: (fieldId: string) => void;
@@ -43,6 +48,7 @@ const WorkContext = createContext<WorkContextValue | null>(null);
 export function WorkProvider({ children }: { children: React.ReactNode }) {
   const { user } = useSession();
   const [work, setWork] = useState<WorkState>(emptyWork);
+  const [hydrated, setHydrated] = useState(false);
 
   // sessionStorage, not local: work survives a refresh (so a walkthrough keeps
   // its place) but does not leak into a fresh tab pretending to be a new user.
@@ -52,13 +58,18 @@ export function WorkProvider({ children }: { children: React.ReactNode }) {
         const raw = window.sessionStorage.getItem(STORAGE_KEY);
         if (raw) setWork({ ...emptyWork, ...JSON.parse(raw) });
       } catch { /* fine */ }
+      setHydrated(true);
     }, 0);
     return () => window.clearTimeout(id);
   }, []);
 
+  // Crucially gated on `hydrated`. Without it the save effect fires on mount with
+  // the empty initial state and wipes the stored work before the read happens —
+  // so every reload silently discarded the session.
   useEffect(() => {
+    if (!hydrated) return;
     try { window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(work)); } catch { /* fine */ }
-  }, [work]);
+  }, [work, hydrated]);
 
   const now = TODAY.toISOString();
 
@@ -88,6 +99,7 @@ export function WorkProvider({ children }: { children: React.ReactNode }) {
         if (!r) return needsRecompute ? { ...f, needsRecompute } : f;
         if (r.kind === 'accepted') return { ...f, state: 'ai-verified' as ValueState, needsRecompute };
         if (r.kind === 'corrected') return { ...f, value: r.value, state: 'overridden' as ValueState, needsRecompute };
+        if (r.kind === 'rerun') return { ...f, value: r.to, state: 'ai-unverified' as ValueState, needsRecompute };
         return { ...f, needsRecompute };
       });
 
@@ -119,13 +131,20 @@ export function WorkProvider({ children }: { children: React.ReactNode }) {
         // so "5 of 8 cleared" stays honest instead of the denominator shrinking.
         if (!isExceptionField(base, work) && !resolution) continue;
         if (!isExceptionField(base, work) && resolution) continue;
+        const trace = traceField(returnId, field.id);
+        const rerunDone = resolution?.kind === 'rerun';
+        // A stale source is its own kind of exception: you cannot judge the
+        // number until it has been re-extracted against the amended document.
+        const kind = trace?.derivation?.staleSince && !rerunDone
+          ? ('stale' as const)
+          : exceptionKind(base, work);
         all.push({
           field,
           insight: field.insightId ? getInsight(returnId, field.insightId) : null,
-          trace: traceField(returnId, field.id),
-          kind: exceptionKind(base, work),
+          trace,
+          kind,
           resolution,
-          open: !resolution,
+          open: !resolution || resolution.kind === 'rerun',
         });
       }
       const cleared = all.filter((e) => isCleared(e.resolution));
@@ -285,6 +304,91 @@ export function WorkProvider({ children }: { children: React.ReactNode }) {
           tasks: [...w.tasks, task],
           events: [...w.events, logEvent(returnId, `Asked ${client.name.split(' ')[0]} about line ${f?.line}`)],
         }));
+      },
+
+      /**
+       * Re-running extraction is the missing action.
+       *
+       * "The source changed" told the preparer something was wrong and then left
+       * them stuck: they could not accept a figure they knew was out of date, and
+       * they could not correct it without seeing the new document. Re-running
+       * reads the amended document, produces a new figure, and hands back a
+       * decision they can actually make.
+       *
+       * Everything else sourced from the replaced document is flagged too — an
+       * amended form rarely touches only one line.
+       */
+      rerun: (returnId, fieldId) => {
+        const trace = traceField(returnId, fieldId);
+        const derivation = trace?.derivation;
+        const amendedId = derivation?.supersedingDocumentId;
+        const field = fieldsFor(returnId).find((f) => f.id === fieldId);
+        if (!derivation || !amendedId || !field) return;
+        const amended = getDocument(amendedId);
+        if (!amended) return;
+
+        const regions = getDocumentPages(amended).flatMap((pg) => pg.regions);
+        const parse = (raw: string) => Number(raw.replace(/[^0-9.-]/g, ''));
+
+        // Linear substitution: replace each input drawn from the superseded
+        // document with the same box on its replacement, and carry the delta.
+        let delta = 0;
+        const staleDocIds = new Set<string>();
+        const subs: { regionId: string; label: string; from: number; to: number }[] = [];
+        for (const input of derivation.inputs) {
+          if (input.kind !== 'extraction') continue;
+          const src = getDocument(input.documentId);
+          if (!src || src.supersededByDocumentId !== amendedId) continue;
+          staleDocIds.add(input.documentId);
+          const slug = input.regionId.split('_').slice(3).join('_');
+          const match = regions.find((r) => r.id.endsWith(`_${slug}`));
+          if (match) {
+            const to = parse(match.rawValue);
+            delta += to - input.value;
+            subs.push({ regionId: input.regionId, label: input.label, from: input.value, to });
+          }
+        }
+        const next = Math.round((field.value ?? 0) + delta);
+
+        // Anything else reading the replaced document is now suspect too.
+        const alsoAffected = derivationsFor(returnId)
+          .filter((d) => d.fieldId !== fieldId
+            && d.inputs.some((i) => i.kind === 'extraction' && staleDocIds.has(i.documentId)))
+          .map((d) => d.fieldId);
+
+        setWork((w) => ({
+          ...w,
+          resolutions: {
+            ...w.resolutions,
+            [fieldId]: { kind: 'rerun', from: field.value, to: next, documentId: amendedId, by: user.id, at: now, subs },
+          },
+          recompute: [...new Set([...w.recompute, ...alsoAffected])],
+          events: [...w.events, logEvent(returnId, `Re-ran extraction on line ${field.line} against ${amended.title}`)],
+        }));
+      },
+
+      /**
+       * Domain rule: a return does not go to a reviewer with open client
+       * questions that bear on the numbers. Reviewing an incomplete return
+       * wastes the reviewer's pass and guarantees rework, so firms hold it in
+       * preparation until the open-items list is clear.
+       *
+       * Blocked by default, overridable in the UI with a recorded reason —
+       * because immaterial items genuinely do get waived.
+       */
+      canSendToReview: (returnId) => {
+        const ex = exceptions(returnId);
+        if (ex.open.length > 0) {
+          return { allowed: false, reason: `${ex.open.length} exception${ex.open.length === 1 ? '' : 's'} still need a decision.` };
+        }
+        if (ex.waiting.length > 0) {
+          const who = clientContactFor(returnId)?.name.split(' ')[0] ?? 'the client';
+          return {
+            allowed: false,
+            reason: `${ex.waiting.length} question${ex.waiting.length === 1 ? ' is' : 's are'} still with ${who}. A reviewer cannot sign off on figures that may still change.`,
+          };
+        }
+        return { allowed: true, reason: '' };
       },
 
       undo: (returnId, fieldId) => {

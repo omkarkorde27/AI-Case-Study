@@ -17,6 +17,9 @@ import { FieldTrace } from '@/lib/graph';
 
 export type Resolution =
   | { kind: 'accepted'; value: number | null; by: string; at: string }
+  | { kind: 'rerun'; from: number | null; to: number; documentId: string; by: string; at: string;
+      /** Which inputs the re-run replaced, so the trace can show the substitution. */
+      subs: { regionId: string; label: string; from: number; to: number }[] }
   | { kind: 'corrected'; value: number; from: number | null; by: string; at: string }
   | { kind: 'asked'; threadId: string; requestId: string; taskId: string; question: string; due: string; by: string; at: string }
   | { kind: 'escalated'; to: string; by: string; at: string };
@@ -43,7 +46,7 @@ export const emptyWork: WorkState = {
  * Exceptions — the unit of work inside a return.
  * ------------------------------------------------------------------ */
 
-export type ExceptionKind = 'unverified' | 'conflict' | 'approval' | 'recompute';
+export type ExceptionKind = 'unverified' | 'conflict' | 'approval' | 'recompute' | 'stale';
 
 export type Exception = {
   field: ReturnField;
@@ -74,6 +77,7 @@ export const EXCEPTION_LABEL: Record<ExceptionKind, string> = {
   conflict: 'Sources disagree',
   approval: 'Needs a reviewer',
   recompute: 'Needs recompute',
+  stale: 'Source has changed',
 };
 
 /**
@@ -81,8 +85,13 @@ export const EXCEPTION_LABEL: Record<ExceptionKind, string> = {
  * Asking the client does NOT clear it — it moves it off your plate onto theirs,
  * which is a different thing and the status model has to say so.
  */
+/**
+ * A re-run produces a fresh value but decides nothing — the preparer still has
+ * to accept or correct it. So it clears nothing; it changes the question from
+ * "I cannot judge this" into one that can be judged.
+ */
 export function isCleared(r: Resolution | null): boolean {
-  return !!r && r.kind !== 'asked';
+  return !!r && r.kind !== 'asked' && r.kind !== 'rerun';
 }
 export function isWaiting(r: Resolution | null): boolean {
   return r?.kind === 'asked';

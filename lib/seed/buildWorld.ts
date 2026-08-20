@@ -119,6 +119,11 @@ export const FLAGSHIP_PINNED: Array<Pick<SourceDocument, 'kind' | 'title' | 'iss
   { kind: 'W-2', title: 'W-2c (corrected) — Acme Robotics', issuer: 'Acme Robotics', pageCount: 1, needsReview: false, confidence: 'high' },
   { kind: '1098', title: '1098 — Harborline Savings Mortgage', issuer: 'Harborline Savings Mortgage', pageCount: 1, needsReview: false, confidence: 'high' },
   { kind: 'K-1', title: 'K-1 — Kestrel Property Group LLC', issuer: 'Kestrel Property Group LLC', pageCount: 2, needsReview: true, confidence: 'needs-review' },
+  { kind: '1099-B', title: '1099-B — Vantage Securities', issuer: 'Vantage Securities', pageCount: 3, needsReview: false, confidence: 'high' },
+  { kind: '1099-NEC', title: '1099-NEC — Fairmount University', issuer: 'Fairmount University', pageCount: 1, needsReview: false, confidence: 'high' },
+  // The amended K-1 Carla uploaded after extraction had already run. Its existence
+  // is what makes the stale trace actionable rather than merely flagged.
+  { kind: 'K-1', title: 'K-1 (amended) — Kestrel Property Group LLC', issuer: 'Kestrel Property Group LLC', pageCount: 2, needsReview: true, confidence: 'medium' },
 ];
 
 function buildDocumentsFor(
@@ -139,7 +144,7 @@ function buildDocumentsFor(
         kind: p.kind,
         title: p.title,
         issuer: p.issuer,
-        uploadedAt: daysFromToday(i === 7 ? -2 : -(60 - i * 4)),
+        uploadedAt: daysFromToday(i === 10 ? -2 : i === 7 ? -34 : -(60 - i * 4)),
         uploadedById: uploaderId,
         pageCount: p.pageCount,
         needsReview: p.needsReview,
@@ -566,8 +571,10 @@ export function buildWorld(seed = 42): World {
     if (isFlagship) {
       // The corrected W-2c supersedes the original W-2. That is what makes Line 25a's
       // override defensible rather than arbitrary.
-      // The K-1 was re-uploaded after extraction ran, which is what makes Line 8's trace stale.
       docs[0].supersededByDocumentId = docs[5].id;
+      // The amended K-1 supersedes the original, which is what Line 8's stale
+      // trace points at — and what re-running extraction resolves against.
+      docs[7].supersededByDocumentId = docs[10].id;
     }
     rtn.documentCount = docs.length;
     rtn.itemCount = docs.length + rng.int(20, 60) + (isFlagship ? 780 : 0);
