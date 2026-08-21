@@ -14,6 +14,88 @@ way it is; this file records *what happens next*.
 | 6 · Dana / Rosa — admin & business owner | Not started |
 | `/demo` → persona front door | Blocked until roles 2–6 exist |
 
+
+---
+
+# What Role 1 got wrong
+
+Written down because the same mistakes are available in every role that follows.
+Each one cost a round trip, and all of them were avoidable at design time.
+
+### 1. Built capabilities instead of a workflow
+The first cut was organised around nouns — Dashboard, Returns, Messages; Review,
+Documents, Status. Ten challenges were all covered and the product was unusable,
+because navigating it required already knowing it. **The `/demo` page was the
+tell**: I had built a map because the territory did not explain itself.
+
+### 2. Authored the data and the actions separately
+Line 3a had an overdue question out with Carla, and the queue offered *Ask
+Carla*. Both halves were individually sensible; nobody had written the timeline
+that connects them, so they contradicted each other on screen.
+
+### 3. Designed states without designing their exits
+The stale K-1 told the preparer something was wrong and then offered only Accept
+or Correct — neither of which she could honestly do. A state with no action that
+resolves it is a dead end wearing a status chip.
+
+### 4. Let uniformity lapse where generation took over
+Four of eight exceptions had no evidence at all, because I hand-authored the
+narrative-critical ones and let the rest fall out of generic generation without
+checking that the surface still held.
+
+### 5. Modelled session work as "additions" twice
+- `deriveStatus` took *extra* tasks and appended them, so it could never see a
+  seeded task **closed** — the header read "2 open · 1 overdue" forever.
+- Re-runs and decisions shared one slot, so accepting a re-extracted figure
+  **erased the fact that it had been re-extracted** and the stale warning
+  returned.
+
+Both are the same error: a session that can only add, when it can also close,
+supersede and withdraw.
+
+### 6. Made every button advance
+Re-run and recompute threw the user to the next exception. They are not
+decisions — they *produce* the figure the decision is made on.
+
+### 7. Shipped the affordance before the behaviour
+**Recompute did not recompute.** It cleared a flag. The button existed to satisfy
+the flag rather than to do the job.
+
+### 8. Treated fields as records rather than a computation graph
+After a re-run, line 8 changed and line 9 did not. The return displayed
+arithmetic that disagreed with itself.
+
+### 9. Let one number have two definitions
+The header said 7 exceptions; the priority score said 8. Two places counted the
+same thing with different rules.
+
+### 10. Tuned the data for volume without reading the story it told
+"37 returns need you today", nine open exceptions on every generated return, and
+a date in mid-March where an individual 1040 is correctly not urgent — so the
+richest return in the dataset sank to rank 40.
+
+### 11. Reported a fix as done without confirming the edit landed
+A string replacement silently did not match, and I checked that the label still
+existed rather than that the guard had appeared.
+
+---
+
+# Rules carried into Role 2
+
+| # | Rule | Guards against |
+|---|---|---|
+| R1 | **Timeline before screens.** Every seeded fact gets a date and a reason, written down first. | 2 |
+| R2 | **Every state names its exit.** No state ships without the action that resolves it. | 3 |
+| R3 | **Uniformity is checked per surface, item by item.** | 4 |
+| R4 | **Session work is a layer that can close and withdraw, not only add.** Functions take the merged result. | 5 |
+| R5 | **Facts accumulate; decisions replace.** Never one slot. | 5 |
+| R6 | **Only decisions advance.** Anything that produces a value stays put and acknowledges. | 6 |
+| R7 | **One number, one definition, one function.** | 9 |
+| R8 | **Cross-surface sync is in the definition of done**, enumerated per action before building. | 5, 8 |
+| R9 | **Read the story the seeded data tells**, not only its volume. | 10 |
+| R10 | **Assert that an edit landed**; re-verify in the browser after every fix. | 11 |
+| R11 | **Compute, do not restate.** If two figures are related, one derives from the other. | 8 |
+
 ---
 
 # Role 1 scenario — Ramirez, Tuesday 7 April, 09:00
@@ -159,4 +241,155 @@ line 13 moves the return exactly as specced.
 
 ## Next
 
-Role 2 — Carla Ramirez, individual client. Designed, awaiting go-ahead.
+Role 2 — the individual client. Specced below, awaiting go-ahead.
+---
+
+# Role 2 scenario — the individual client
+
+Two sittings of the same role, because "client" means two genuinely different
+people: one who has never seen the product, and one who has an overdue question.
+
+| | Who | Return | Challenge |
+|---|---|---|---|
+| **2a** | **Owen Hollis** — brand-new client | `r_0007`, Intake, 1 document | **03** Where to start |
+| **2b** | **Carla Ramirez** — returning, one thing outstanding | `r_0142`, Preparation | **04**, **06**, client side of **02** |
+
+---
+
+## R1 · The timeline, written first
+
+Everything Carla can see, dated, and each fact traceable to something that
+already exists in the seeded world.
+
+| When | What happened | Visible to her? |
+|---|---|---|
+| 22 Mar | Signed the engagement letter | yes |
+| 26 Mar | Priya asked for the 2025 K-1 | yes — thread |
+| 27 Mar | She uploaded the **2024** one by mistake; Priya explained | yes |
+| 29 Mar | Priya asked **which 1099-DIV is final**, due 3 Apr | yes — the open request |
+| 30 Mar | She replied *"Will do"* | yes |
+| **3 Apr** | **That question went overdue** | yes, softly |
+| 5 Apr | She uploaded the amended K-1 → that request fulfilled | yes |
+| 6 Apr | Priya and Marcus discussed re-running extraction | **no — internal** |
+| **7 Apr** | Priya chased her. **She opens Meridian.** | yes |
+
+**Her job:** answer the 1099-DIV question, and know she is not holding things up.
+
+She opens with **exactly one thing outstanding** (R9). Not five — a client with a
+list is a client who closes the tab.
+
+---
+
+## R2 · Every state, and the way out of it
+
+| State | What she sees | Exit |
+|---|---|---|
+| Open request | *"Your preparer is waiting on one answer"* | **Answer it** |
+| Overdue request | Same, acknowledged without scolding | **Answer it** |
+| Answered, nothing left | *"Nothing needed from you"* + where the return is | none — that is the point |
+| Wants to ask something | Reply on the thread it belongs to | **Send** |
+| Cannot answer yet | *"I need to check"* → nudges the due date | **Defer** |
+| First run *(2a)* | One card, one action | **Do it** |
+
+The last one matters: a client who cannot answer today currently has no honest
+move except silence, which is exactly what produces overdue requests.
+
+---
+
+## 2b · The flow
+
+**1 · Landing — one thing, not a dashboard**
+*"Kestrel and Vantage are sorted. Priya is waiting on one answer from you."*
+Plus, in plain language, where the return is. → **C06**
+
+**2 · The open item — the challenge 04 fix**
+Answering today means Messages → find the thread → open the document →
+questionnaire → back. Instead, **one view** holding the question, the evidence,
+the answer control, and the conversation. She never navigates to answer.
+
+The answer control is shaped by what is being asked (R3 — every request kind has
+one, no exceptions):
+
+| Request kind | Control |
+|---|---|
+| Choose between documents | **The two statements side by side, "This one is final"** |
+| Open question | Text, with Yes / No / Not sure shortcuts |
+| Upload | Drop zone (simulated) |
+| Approve | Approve / Query |
+
+The 1099-DIV case is the one worth building carefully. Priya sees a *conflict
+between two extractions*. Carla should see **two statements from her broker**,
+and pick the one that is final. Same underlying disagreement, expressed in the
+only terms she can act on.
+
+**3 · Answering closes the loop — R8, enumerated**
+
+| Surface | Changes to |
+|---|---|
+| Her home | "Nothing needed from you" |
+| Her messages | Her reply on the thread; request fulfilled |
+| Firm — Today row | Ramirez drops out of *Waiting on others* |
+| Firm — exception queue | Line 3a goes **waiting → open**, with her answer attached |
+| Firm — status | Blocker closes; "Waiting on Carla" clears |
+| Firm — questions tab | Request leaves *Asked during review* |
+
+**Her answer is a fact, not a decision (R5).** It does not clear Priya's
+exception — it hands it back with evidence attached, because entering the number
+is still Priya's call. That is also what makes the two roles feel like one
+product rather than two apps sharing a database.
+
+**4 · Her return, in her terms** — **C08/C10, client side**
+Almost nothing is editable, and the interface says *why* rather than grey-ing
+out. AI provenance reads *"checked by your preparer"* — a confidence score is
+information she cannot act on. → same `<Value>` primitive, client vocabulary.
+
+**5 · Nothing outstanding** — the four-phase rail, plain language, and an
+explicit *"we will message you when we need you"*. The correct end of a client's
+session is having nothing to do.
+
+---
+
+## 2a · Owen, first run
+
+Already partly built. What it needs to become real:
+
+- The one action **actually does something** (R7 — no affordance without
+  behaviour). Uploading marks the intake task complete, advances the return
+  from Intake to Documents, and appears on the firm's side.
+- Deferred nav unlocks **because a condition changed**, not because a flag flipped.
+- Ends on the same "nothing needed from you" state as 2b, so both sittings of the
+  role converge on one resting place.
+
+---
+
+## R7 · One definition per number
+
+`clientOpenItems(returnId, userId)` is the single source for: the count on her
+home, the wording of the status subhead, the badge in her nav, and the firm's
+"waiting on client". Nothing counts client work anywhere else.
+
+## R11 · Nothing restated
+
+Her progress rail, her headline and her subhead all derive from the same
+`deriveStatus` the firm reads. No parallel client status model.
+
+---
+
+## What gets built
+
+| | |
+|---|---|
+| Rework | `/client` → the "one thing" framing |
+| **New** | `/client/item/[requestId]` — the composite open-item view |
+| **New** | `answerRequest` / `deferRequest` in the work layer, with the full cross-surface propagation above |
+| Rework | Client return summary with client-vocabulary `<Value>` |
+| Rework | Owen's first run to a real transition |
+| Verify | The six-surface checklist, driven in the browser, before I call it done |
+
+## Deliberately out of scope
+
+Client sign-off and e-file. Those belong to a return in `client-signoff`, which
+is a later stage than Ramirez is in — pulling them forward would mean inventing a
+second scenario to hold them. They land with Role 3 (Marcus) when the return
+actually reaches that gate.
+
