@@ -139,6 +139,16 @@ line 13 moves the return exactly as specced.
 | 24 Total tax | $16,004 | $16,241 |
 | 35a **Refund** | $6,364 | **$6,127** |
 
+## Fixed after walking it through
+
+- The queue skipped exceptions already parked with the client, so accepting #1
+  jumped to #3. It now advances through everything unsettled.
+- Accepting a re-extracted figure brought the stale warning back, because
+  re-runs and decisions shared one slot. They are now separate: decisions
+  replace one another, facts accumulate.
+- "Not yet checked" no longer sits beside "Verified by PR", and a resolved card
+  no longer repeats reasoning about a problem already dealt with.
+
 ## Next
 
 Role 2 — Carla Ramirez, individual client. Designed, awaiting go-ahead.

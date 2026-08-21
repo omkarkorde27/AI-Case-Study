@@ -22,6 +22,10 @@ follow, and they are what every challenge below now hangs off:
 - **Every session opens with a job.** "Today" replaces the dashboard, and every
   row states an action and its size — *Clear 8 exceptions* — rather than a
   status.
+- **The queue walks everything unsettled, not just what needs a decision.** It
+  first skipped lines already out with the client, so a preparer never saw a
+  question they had asked and only found it by pressing Previous. Parked work is
+  still work you should lay eyes on before deciding the day is done.
 - **Every return has a worklist with a finish line.** An exception queue with
   progress, one decision at a time. The form is a toggle away, because browsing
   a return is not the job; clearing it is.
@@ -87,6 +91,15 @@ they *produce* the figure the decision will be made on. Auto-advancing after a
 re-run threw the preparer to the next exception and left them to discover the
 new number later — which was the bug that made the queue feel like it was
 running the work rather than the other way round.
+
+**A re-run is a fact about the figure, not a decision about it.** They are stored
+separately, and that distinction is load-bearing: the first cut kept both in one
+place, so accepting a re-extracted value overwrote the record of the
+re-extraction — and the stale warning reappeared the moment you agreed with the
+new number. Decisions replace one another; facts accumulate. Undo therefore
+peels one layer: it takes back the acceptance and leaves the re-extraction,
+because you disagreed with the decision, not with the fact that the document
+changed.
 
 **And the AI card has to resolve with them.** A card describes a condition. Once
 an action resolves that condition, leaving the original warning up teaches

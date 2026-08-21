@@ -93,8 +93,8 @@ export function WorkProvider({ children }: { children: React.ReactNode }) {
 
     const amendedFor = (returnId: string) => {
       const map = new Map<string, string>();
-      for (const r of Object.values(work.resolutions)) {
-        if (r.kind !== 'rerun') continue;
+      for (const r of Object.values(work.reruns)) {
+        if (r.kind !== 'rerun' || !r.documentId) continue;
         for (const d of documentsFor(returnId)) {
           if (d.supersededByDocumentId === r.documentId) map.set(d.id, r.documentId);
         }
@@ -149,14 +149,19 @@ export function WorkProvider({ children }: { children: React.ReactNode }) {
       const base = fieldsFor(returnId);
       const derivations = derivationsFor(returnId);
       const out = base.map((f) => {
-        const r = work.resolutions[f.id];
         const needsRecompute = work.recompute.includes(f.id);
-        if (!r) return { ...f, needsRecompute };
-        if (r.kind === 'accepted') return { ...f, value: r.value, state: 'ai-verified' as ValueState, needsRecompute };
-        if (r.kind === 'corrected') return { ...f, value: r.value, state: 'overridden' as ValueState, needsRecompute };
-        if (r.kind === 'rerun') return { ...f, value: r.to, state: 'ai-unverified' as ValueState, needsRecompute };
-        if (r.kind === 'recomputed') return { ...f, value: r.to, needsRecompute: false };
-        return { ...f, needsRecompute };
+        const rr = work.reruns[f.id];
+        // The re-extracted figure is the new baseline; a decision then sits on top.
+        let value = f.value;
+        let state = f.state;
+        if (rr) {
+          value = rr.to;
+          if (rr.kind === 'rerun') state = 'ai-unverified' as ValueState;
+        }
+        const r = work.resolutions[f.id];
+        if (r?.kind === 'accepted') { value = r.value ?? value; state = 'ai-verified' as ValueState; }
+        if (r?.kind === 'corrected') { value = r.value; state = 'overridden' as ValueState; }
+        return { ...f, value, state, needsRecompute };
       });
 
       // Single forward pass: FORM_1040 order is topological, so a line's inputs
@@ -247,8 +252,8 @@ export function WorkProvider({ children }: { children: React.ReactNode }) {
         }
 
         const trace = traceField(returnId, field.id);
-        const settled = resolution?.kind === 'rerun' || resolution?.kind === 'recomputed';
-        const kind = trace?.derivation?.staleSince && resolution?.kind !== 'rerun'
+        const rerun = work.reruns[field.id] ?? null;
+        const kind = trace?.derivation?.staleSince && !rerun
           ? ('stale' as const)
           : work.recompute.includes(field.id)
             ? ('recompute' as const)
@@ -260,14 +265,16 @@ export function WorkProvider({ children }: { children: React.ReactNode }) {
           trace,
           kind,
           resolution,
-          open: !resolution || settled,
+          rerun,
+          open: !resolution,
         });
       }
       const cleared = all.filter((e) => isCleared(e.resolution));
       const waiting = all.filter((e) => isWaiting(e.resolution));
       const open = all.filter((e) => e.open);
+      const pending = all.filter((e) => !isCleared(e.resolution));
       return {
-        all, open, waiting, cleared,
+        all, open, waiting, pending, cleared,
         total: all.length,
         linesTotal: list.length,
         linesCleared: list.length - open.length,
@@ -530,8 +537,8 @@ export function WorkProvider({ children }: { children: React.ReactNode }) {
 
         setWork((w) => ({
           ...w,
-          resolutions: {
-            ...w.resolutions,
+          reruns: {
+            ...w.reruns,
             [fieldId]: { kind: 'rerun', from: field.value, to: next, documentId: amendedId, by: user.id, at: now, subs },
           },
           recompute: [...new Set([...w.recompute, ...alsoAffected])],
@@ -570,31 +577,37 @@ export function WorkProvider({ children }: { children: React.ReactNode }) {
         }
         setWork((w) => ({
           ...w,
-          resolutions: {
-            ...w.resolutions,
-            [fieldId]: {
-              kind: 'recomputed', from: current?.value ?? null, to: next,
-              because: 'the amended document', by: user.id, at: now, subs,
-            },
+          reruns: {
+            ...w.reruns,
+            [fieldId]: { kind: 'recomputed', from: current?.value ?? null, to: next, by: user.id, at: now, subs },
           },
           recompute: w.recompute.filter((id) => id !== fieldId),
           events: [...w.events, logEvent(returnId, `Recomputed line ${line}`)],
         }));
       },
 
+      /**
+       * Undo peels one layer. If you have accepted a re-extracted figure, undo
+       * takes back the acceptance and leaves the re-extraction — you disagreed
+       * with the decision, not with the fact that the document changed.
+       */
       undo: (returnId, fieldId) => {
         const deps = dependentsOf(returnId, fieldId).map((d) => d.id);
         setWork((w) => {
           const prior = w.resolutions[fieldId];
-          const rest = { ...w.resolutions };
-          delete rest[fieldId];
-          return {
-            ...w,
-            resolutions: rest,
-            recompute: w.recompute.filter((id) => !deps.includes(id)),
-            threads: prior?.kind === 'asked' && prior.taskId ? w.threads.filter((t) => t.id !== prior.threadId) : w.threads,
-            tasks: prior?.kind === 'asked' && prior.taskId ? w.tasks.filter((t) => t.id !== prior.taskId) : w.tasks,
-          };
+          if (prior) {
+            const rest = { ...w.resolutions };
+            delete rest[fieldId];
+            return {
+              ...w,
+              resolutions: rest,
+              threads: prior.kind === 'asked' && prior.taskId ? w.threads.filter((t) => t.id !== prior.threadId) : w.threads,
+              tasks: prior.kind === 'asked' && prior.taskId ? w.tasks.filter((t) => t.id !== prior.taskId) : w.tasks,
+            };
+          }
+          const reruns = { ...w.reruns };
+          delete reruns[fieldId];
+          return { ...w, reruns, recompute: w.recompute.filter((id) => !deps.includes(id)) };
         });
       },
 

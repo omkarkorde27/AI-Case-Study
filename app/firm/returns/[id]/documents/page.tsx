@@ -35,9 +35,7 @@ export default function DocumentsPage() {
   const docs = documentsFor(returnId);
   const threads = workThreads(returnId);
   const rerunDocIds = new Set(
-    Object.values(work.resolutions)
-      .filter((r): r is Extract<typeof r, { kind: 'rerun' }> => r.kind === 'rerun')
-      .map((r) => r.documentId),
+    Object.values(work.reruns).map((r) => r.documentId).filter(Boolean) as string[],
   );
 
   const q = get('q') ?? '';

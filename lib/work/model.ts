@@ -15,20 +15,37 @@ import { FieldTrace } from '@/lib/graph';
    place changes what every other place says.
    ================================================================== */
 
+/**
+ * A *decision*. Decisions replace one another — accepting after correcting
+ * means you accepted.
+ */
 export type Resolution =
   | { kind: 'accepted'; value: number | null; by: string; at: string }
-  | { kind: 'recomputed'; from: number | null; to: number; because: string; by: string; at: string;
-      subs: { regionId: string; label: string; from: number; to: number }[] }
-  | { kind: 'rerun'; from: number | null; to: number; documentId: string; by: string; at: string;
-      /** Which inputs the re-run replaced, so the trace can show the substitution. */
-      subs: { regionId: string; label: string; from: number; to: number }[] }
   | { kind: 'corrected'; value: number; from: number | null; by: string; at: string }
   | { kind: 'asked'; threadId: string; requestId: string; taskId: string; question: string; due: string; by: string; at: string }
   | { kind: 'escalated'; to: string; by: string; at: string };
 
+/**
+ * A *fact about the figure* — it was re-extracted, or recalculated. Kept apart
+ * from decisions on purpose: accepting a re-extracted value must not erase the
+ * fact that it was re-extracted, or the stale warning comes back the moment you
+ * agree with the new number.
+ */
+export type RerunRecord = {
+  kind: 'rerun' | 'recomputed';
+  from: number | null;
+  to: number;
+  documentId?: string;
+  subs: { regionId: string; label: string; from: number; to: number }[];
+  by: string;
+  at: string;
+};
+
 export type WorkState = {
   /** fieldId → what the user decided about it */
   resolutions: Record<string, Resolution>;
+  /** fieldId → the figure having been re-extracted or recalculated */
+  reruns: Record<string, RerunRecord>;
   /** Messages appended to threads that came from the seeded world. */
   threadAppends: Record<string, ThreadAppend[]>;
   /** Requests the user withdrew by deciding without an answer. */
@@ -51,7 +68,7 @@ export type ThreadAppend = {
 };
 
 export const emptyWork: WorkState = {
-  resolutions: {}, threadAppends: {}, withdrawnRequests: [], completedTasks: [],
+  resolutions: {}, reruns: {}, threadAppends: {}, withdrawnRequests: [], completedTasks: [],
   recompute: [], stages: {}, threads: [], tasks: [], events: [],
 };
 
@@ -67,6 +84,7 @@ export type Exception = {
   trace: FieldTrace | null;
   kind: ExceptionKind;
   resolution: Resolution | null;
+  rerun: RerunRecord | null;
   /** Cleared exceptions stay in the list so progress is honest. */
   open: boolean;
 };
@@ -98,13 +116,8 @@ export const EXCEPTION_LABEL: Record<ExceptionKind, string> = {
  * Asking the client does NOT clear it — it moves it off your plate onto theirs,
  * which is a different thing and the status model has to say so.
  */
-/**
- * Re-running and recomputing produce a fresh figure but decide nothing — the
- * preparer still has to accept, correct or escalate it. So they clear nothing;
- * they turn "I cannot judge this" into something that can be judged.
- */
 export function isCleared(r: Resolution | null): boolean {
-  return !!r && r.kind !== 'asked' && r.kind !== 'rerun' && r.kind !== 'recomputed';
+  return !!r && r.kind !== 'asked';
 }
 export function isWaiting(r: Resolution | null): boolean {
   return r?.kind === 'asked';
@@ -114,6 +127,8 @@ export type ExceptionSummary = {
   all: Exception[];
   open: Exception[];       // still yours to decide
   waiting: Exception[];    // asked the client
+  /** Everything not yet cleared — what the queue walks you through. */
+  pending: Exception[];
   cleared: Exception[];
   total: number;
   linesTotal: number;

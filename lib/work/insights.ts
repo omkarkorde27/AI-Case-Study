@@ -13,22 +13,25 @@ import { Exception } from './model';
  * happened to the line since.
  */
 export function displayedInsight(exception: Exception, reviewerName?: string): AIInsight | null {
-  const { insight, resolution, field } = exception;
-  if (!resolution) return insight;
+  const { insight, resolution, rerun, field } = exception;
 
-  const at = resolution.at;
+  // A decision, if one has been made, is the most recent thing that happened.
+  if (resolution) return decided(exception, resolution);
+  if (!rerun) return insight;
 
-  if (resolution.kind === 'rerun') {
-    const doc = getDocument(resolution.documentId);
-    const moved = resolution.subs.map(
+  const at = rerun.at;
+
+  if (rerun.kind === 'rerun') {
+    const doc = rerun.documentId ? getDocument(rerun.documentId) : null;
+    const moved = rerun.subs.map(
       (s) => `${s.label.split('·').slice(-1)[0].trim()} moved from ${formatMoney(s.from)} to ${formatMoney(s.to)}`,
     );
-    const unchanged = (exception.trace?.steps.length ?? 0) - resolution.subs.length;
+    const unchanged = (exception.trace?.steps.length ?? 0) - rerun.subs.length;
     return {
       id: `${insight?.id ?? field.id}_rerun`,
       target: { type: 'field', id: field.id },
       kind: 'extraction',
-      claim: `Re-extracted — this line is now ${formatMoney(resolution.to)}`,
+      claim: `Re-extracted — this line is now ${formatMoney(rerun.to)}`,
       action: `Read the replaced boxes from ${doc?.title ?? 'the amended document'} and re-applied the calculation`,
       confidence: 0.97,
       confidenceBand: 'high',
@@ -46,17 +49,17 @@ export function displayedInsight(exception: Exception, reviewerName?: string): A
     };
   }
 
-  if (resolution.kind === 'recomputed') {
+  {
     const needsApproval = field.state === 'needs-approval';
     return {
       id: `${insight?.id ?? field.id}_recomputed`,
       target: { type: 'field', id: field.id },
       kind: 'recommendation',
-      claim: `Recomputed — this line is now ${formatMoney(resolution.to)}`,
-      action: `Recalculated from ${resolution.because} rather than the figures it was originally based on`,
+      claim: `Recomputed — this line is now ${formatMoney(rerun.to)}`,
+      action: 'Recalculated from the amended document rather than the figures it was originally based on',
       confidence: 0.95,
       confidenceBand: 'high',
-      reasoning: `${formatMoney(resolution.from)} became ${formatMoney(resolution.to)} once the replaced source was taken into account.`,
+      reasoning: `${formatMoney(rerun.from)} became ${formatMoney(rerun.to)} once the replaced source was taken into account.`,
       evidence: [],
       evidenceLabels: [],
       uncertainty: null,
@@ -69,31 +72,40 @@ export function displayedInsight(exception: Exception, reviewerName?: string): A
     };
   }
 
+}
+
+function decided(exception: Exception, resolution: NonNullable<Exception['resolution']>): AIInsight | null {
+  const { insight } = exception;
+
   if (resolution.kind === 'asked' && insight) {
     // The warning still stands — the question is still open. What has changed is
-    // that suggesting "ask the client" is no longer useful advice.
+    // that "ask the client" is no longer useful advice.
     return {
       ...insight,
       suggestedAction: `Already asked, and the answer is now due ${new Date(resolution.due) < new Date() ? 'back' : 'shortly'}. Chase it, or settle the line on the evidence you have.`,
     };
   }
 
-  if (resolution.kind === 'accepted' || resolution.kind === 'corrected' || resolution.kind === 'escalated') {
-    if (!insight) return null;
-    const who = getUser(resolution.by)?.name ?? 'A colleague';
-    return {
-      ...insight,
-      kind: 'correction',
-      claim: resolution.kind === 'escalated'
-        ? `Sent to ${getUser(resolution.to)?.name ?? 'a reviewer'} for approval`
-        : resolution.kind === 'corrected'
-          ? `${who} replaced this value`
-          : `${who} confirmed this figure`,
-      action: 'The original analysis is preserved in the trace below',
-      uncertainty: null,
-      suggestedAction: 'Nothing further on this line.',
-    };
-  }
-
-  return insight;
+  if (!insight) return null;
+  const who = getUser(resolution.by)?.name ?? 'A colleague';
+  return {
+    ...insight,
+    kind: 'correction',
+    claim: resolution.kind === 'escalated'
+      ? `Sent to ${getUser(resolution.to)?.name ?? 'a reviewer'} for approval`
+      : resolution.kind === 'corrected'
+        ? `${who} replaced this value`
+        : `${who} confirmed this figure`,
+    action: exception.rerun
+      ? 'Confirmed after the figure was re-extracted from the amended document'
+      : 'The original analysis is preserved in the trace below',
+    // The original reasoning described a problem that has since been dealt with.
+    reasoning: exception.rerun
+      ? `${formatMoney(exception.rerun.from)} became ${formatMoney(exception.rerun.to)} once the replacement was read, and that figure has been confirmed.`
+      : insight.reasoning,
+    confidence: 0.98,
+    confidenceBand: 'high',
+    uncertainty: null,
+    suggestedAction: 'Nothing further on this line.',
+  };
 }
