@@ -6,7 +6,7 @@ way it is; this file records *what happens next*.
 
 | Role | Status |
 |---|---|
-| 1 · Priya Raman — senior preparer | Built. Scenario being tightened (below). |
+| 1 · Priya Raman — senior preparer | **Built, scenario complete** |
 | 2 · Carla Ramirez — individual client | Designed, awaiting go-ahead |
 | 3 · Marcus Webb — review manager | Not started |
 | 4 · Theo Lindqvist — seasonal staff | Not started |
@@ -112,14 +112,33 @@ is no longer true.
 
 ---
 
-## To implement
+## Shipped
 
-1. Line 3a opens in **waiting**; the fresh-ask showcase moves to line 23
-2. Action bar reads open requests → **Chase** / **Decide anyway** replace **Ask**
-3. Re-run and recompute **stay put** and acknowledge
-4. **Recompute** becomes a real calculation, not just a flag-clear
-5. Post-action **AI cards** replace resolved ones
-6. **Silent cascade** for derived lines, including the bracket table
-7. Re-run closes the internal task Marcus and Priya agreed on
-8. Header counts split `need you` from `waiting`
-9. `DECISIONS.md` and `VIDEO-SCRIPT.md` updated once the above ships
+1. ✅ Line 3a opens in **waiting**, derived from the open client request rather than hard-coded; the fresh-ask showcase is line 23
+2. ✅ Action bar reads open requests → **Chase** / **Decide anyway** replace **Ask**
+3. ✅ Re-run and recompute **stay put** and acknowledge
+4. ✅ **Recompute** is a real calculation
+5. ✅ Post-action **AI cards** replace resolved ones
+6. ✅ **Silent cascade** for derived lines, with the real MFJ bracket table
+7. ✅ Re-run closes the internal task Marcus and Priya agreed on
+8. ✅ Header counts split `need you` from `waiting`
+9. ✅ `DECISIONS.md` and `VIDEO-SCRIPT.md` updated
+
+Verified end to end by driving the browser: the header opens at
+`7 need you · 1 waiting · 0 cleared`, and re-running line 8 then recomputing
+line 13 moves the return exactly as specced.
+
+| Line | Before | After |
+|---|---|---|
+| 8 Schedule 1 income | $44,200 | **$45,550** |
+| 9 Total income | $156,030 | $157,380 |
+| 11 AGI | $152,530 | $153,880 |
+| 13 QBI deduction | $8,840 | **$9,110** |
+| 15 Taxable income | $113,690 | $114,770 |
+| 16 Tax *(bracket table)* | $14,840 | $15,077 |
+| 24 Total tax | $16,004 | $16,241 |
+| 35a **Refund** | $6,364 | **$6,127** |
+
+## Next
+
+Role 2 — Carla Ramirez, individual client. Designed, awaiting go-ahead.

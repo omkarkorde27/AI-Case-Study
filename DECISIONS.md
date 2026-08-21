@@ -82,6 +82,19 @@ only by opening the source document and finding the thread attached to it —
 which hid the one fact that resolves the exception: the client has already
 replied.
 
+**Re-running and recomputing do not advance the queue.** They are not decisions;
+they *produce* the figure the decision will be made on. Auto-advancing after a
+re-run threw the preparer to the next exception and left them to discover the
+new number later — which was the bug that made the queue feel like it was
+running the work rather than the other way round.
+
+**And the AI card has to resolve with them.** A card describes a condition. Once
+an action resolves that condition, leaving the original warning up teaches
+people to ignore warnings. So line 8's *"one source has been replaced"* becomes
+*"re-extracted — Box 2 moved 21,800 → 23,150, the consulting half unchanged"*,
+and the trace shows the substitution struck through rather than the old figure
+sitting beside a new total.
+
 ---
 
 ## 02 · Client & CPA Collaboration
@@ -105,6 +118,16 @@ reach. That is the difference between a permission and a costume.
 
 **Ownership is derived.** Every thread header shows who holds the next
 unfulfilled request. It is computed, never hand-set, so it cannot go stale.
+
+**The action bar reads the history the card is already showing.** Line 3a had a
+question out with Carla that went overdue four days ago — and the queue still
+offered *Ask Carla*, which would have asked her twice and split the thread. An
+exception with an open client request now opens **waiting**, derived from the
+graph rather than hard-coded, and offers **Chase** (a reminder appended to the
+same thread, keeping the anchor) or **Decide anyway** (settle the line, withdraw
+the question with a note, close the task). Two client states exist on purpose:
+one question already out and late, one she raises herself on line 23. With only
+one, the product shows half the collaboration model.
 
 **And crucially, threads are created by working.** *Ask Carla* sits on the
 exception card, pre-fills with the actual conflict, and on send mints the
@@ -342,7 +365,17 @@ what it did. It is also the part almost nobody builds.
 mode, no navigation. The field becomes `overridden`, keeps the original in the
 trace, and offers undo.
 
-**Dependents flag for recompute rather than silently changing.** A number moving
-on its own while you are reading somewhere else is the fastest way to lose
-someone's trust. Correcting line 25a marks line 33 and line 34 as needing
-recompute, with a one-click action, rather than quietly updating them.
+**Dependents flag for recompute rather than silently changing — but only the ones
+that carry judgement.** A number moving on its own while you are reading
+somewhere else is the fastest way to lose someone's trust. But the opposite
+error is just as bad: making a preparer press *Recompute* on a subtotal that
+adds up its own inputs is busywork dressed as rigour, and leaving it unpressed
+means the return displays arithmetic that disagrees with itself.
+
+So the line is drawn at judgement. **Derived totals re-total silently** — lines
+9, 11, 14, 15, 18, 22, 24, 33, 34 and 35a, with line 16 running the real 2025
+MFJ bracket table. **Lines carrying a judgement are flagged and never moved**:
+line 13's QBI deduction is being held by a reviewer, so it must not change
+underneath him. Re-running line 8 takes it from $44,200 to $45,550, flags line
+13, and recomputing that takes QBI from $8,840 to $9,110 — after which every
+total below re-runs itself and the refund moves from $6,364 to $6,127.

@@ -156,7 +156,9 @@ export function TracePanel({
                           )}
                         </span>
                         <span className="tnum shrink-0 text-xs font-medium text-ink">
-                          {formatMoney(step.input.value, { sign: step.input.value > 0 && steps.length > 1 && derivation.kind === 'sum' })}
+                          {step.input.value !== 0 && Math.abs(step.input.value) < 1
+                            ? `× ${Number((step.input.value * 100).toFixed(2))}%`
+                            : formatMoney(step.input.value, { sign: step.input.value > 0 && steps.length > 1 && derivation.kind === 'sum' })}
                         </span>
                         {isExtraction && step.region && (
                           <Icon name="arrowRight" size={12} className="shrink-0 text-brand" />

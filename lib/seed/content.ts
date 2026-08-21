@@ -202,6 +202,7 @@ const FLAGSHIP: Spec[] = [
       appliedAt: daysFromToday(-34), appliedBy: 'system',
       staleSince: daysFromToday(-2),
       supersedingDocumentId: 'doc_0142_010',
+      recomputeRule: { kind: 'sum' },
     },
     insight: {
       kind: 'warning',
@@ -240,6 +241,7 @@ const FLAGSHIP: Spec[] = [
         lit('× 20% under §199A', 0.2),
       ],
       appliedAt: daysFromToday(-4), appliedBy: 'system',
+      recomputeRule: { kind: 'scale', factor: 0.2 },
     },
     insight: {
       kind: 'recommendation',
@@ -259,9 +261,10 @@ const FLAGSHIP: Spec[] = [
   { line: '15', value: 113690, state: 'derived', provenance: 'derived',
     derivation: { kind: 'formula', formula: 'Line 11 − line 14', inputs: [fld('11', 'Line 11 · AGI', 152530), fld('14', 'Line 14 · Deductions', -38840)], appliedAt: daysFromToday(-4), appliedBy: 'system' } },
   { line: '16', value: 14840, state: 'derived', provenance: 'derived',
-    derivation: { kind: 'formula', formula: 'IRS tax tables · MFJ · 10% / 12% / 22% brackets on $113,690',
+    derivation: { kind: 'formula', formula: 'IRS tax tables · MFJ · 10% / 12% / 22% brackets',
       inputs: [lit('10% on the first $23,850', 2385), lit('12% on $23,850–$96,950', 8772), lit('22% on the balance', 3683)],
-      appliedAt: daysFromToday(-4), appliedBy: 'system' } },
+      appliedAt: daysFromToday(-4), appliedBy: 'system',
+      recomputeRule: { kind: 'taxTable', fromFieldId: `f_${D}_15` } } },
   { line: '17', value: 0, state: 'readonly', provenance: 'none' },
   { line: '18', value: 14840, state: 'derived', provenance: 'derived',
     derivation: { kind: 'formula', formula: 'Line 16 + line 17', inputs: [fld('16', 'Line 16 · Tax', 14840), fld('17', 'Line 17', 0)], appliedAt: daysFromToday(-4), appliedBy: 'system' } },

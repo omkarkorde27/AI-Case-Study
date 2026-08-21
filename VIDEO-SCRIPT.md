@@ -63,7 +63,7 @@ Click **Start here → Ramirez**, but first press **Overview**.
 
 ---
 
-### 2:15 — Challenges 01, 08, 10 · The exception queue (3m 30s) ← **the centrepiece**
+### 2:15 — Challenges 01, 08, 10 · The exception queue (4m) ← **the centrepiece**
 Press **Clear 8 exceptions**.
 
 **Exception 1 — line 2b, a transformation**
@@ -76,38 +76,51 @@ Press **Clear 8 exceptions**.
     > check earns the benefit of the doubt on what it did."
 - **Accept as correct** → counter moves, auto-advance.
 
-**Exception 2 — line 3a, the conflict** → **Ask Carla**
-- > "Two 1099-DIVs from the same payer disagree. The field is empty — picking one
-  > silently is the failure mode here."
-- Press **Ask Carla**. The composer is pre-filled with the actual conflict and
-  anchored to the document.
-  - > "This is the bit I'd most want you to see. I'm not going to an inbox to ask
-    > this. I'm asking it from the number I'm stuck on, and sending it creates the
-    > thread, the request and a blocking task at once. Collaboration is what
-    > happens when you can't finish something yourself."
-- Send. The exception leaves the queue; the return starts reading *waiting on Carla*.
+**Exception 2 — line 3a, already out with the client**
+- > "This one I've already asked about. Nine days ago, and the answer went overdue
+  > four days back — you can see the whole thread right here on the card."
+- Point at the banner and the actions: **Chase Carla**, **Decide: use $2,100**,
+  **Decide: use $2,340**.
+  - > "There's no 'Ask' button, because asking again would split the thread. The
+    > action bar reads the history the card is already showing. I can chase her —
+    > which appends to the same conversation — or settle it on the corrected form
+    > and withdraw the question."
+- Press **Chase Carla**, send the reminder.
 
-**Exception 5 — line 8, the stale source** ← **the most important thirty seconds**
-- > "This one told me the source had changed and then offered me Accept or
-  > Correct. Which is useless — I can't accept a number I know is out of date, and
-  > I can't correct it without seeing the new document."
-- Point at the **conversation panel** on the card: Carla already uploaded the amended K-1.
+**Exception 5 — line 8, the stale source** ← **the most important minute**
+- > "This told me the source had changed and then offered me Accept or Correct.
+  > Useless — I can't accept a number I know is out of date, and I can't correct
+  > it without seeing the new document."
+- Point at the **conversation panel**: Carla already uploaded the amended K-1.
 - Press **Re-run extraction against the amended document**.
-  - Evidence pane switches to the amended K-1, Box 2 now `23,150`.
-  - Value reads `$44,200 → $45,550`, with the substitution marked in the chain.
-  - > "And everything else reading that document has been flagged for recompute.
-    > An amended form rarely touches only one line."
-- Now **Accept $45,550**.
+  - It stays put. Evidence swaps to the amended K-1, Box 2 now `23,150`.
+  - Value reads `$44,200 → $45,550`, with the substitution struck through in the chain.
+  - The AI warning is replaced by *"Re-extracted — Box 2 moved from $21,800 to
+    $23,150. The other source is unchanged."*
+  - > "It doesn't throw me to the next exception, because re-running isn't a
+    > decision — it produces the figure I'm about to decide on."
+- **Accept $45,550**.
 
-**Exception 7 — line 19, evidence with no document**
-- > "Uniformity matters here. A preparer can't accept a figure whose basis they
-  > haven't seen, so 'here's the source' can't be something that shows up for some
-  > lines and not others. But the child tax credit rests on the client's own
-  > answer — so rather than invent a document, the evidence pane shows the
-  > questionnaire response and says plainly that no document was requested."
-- Note the action: **Send to Marcus for approval**, not Approve.
-  - > "The capability layer is doing real work. A preparer can't approve, so the
-    > action becomes a hand-off, and it says why."
+**Exception 6 — line 13, the cascade**
+- > "Marcus asked to hold the QBI deduction until the K-1 settled. It just did, so
+  > this is flagged — not moved, because a reviewer is holding it."
+- Press **Recompute this line**. `$8,840 → $9,110`, and the card now reads
+  *"Marcus asked to hold this until the amended document settled. It has — send it to them."*
+- **Send to Marcus for approval.**
+
+**Exception 8 — line 23, a question I raise myself**
+- > "And here's the other half of the collaboration model — a question I'm raising,
+  > not one already out. The AI's own uncertainty is that no expenses have been
+  > claimed against this consulting income, which is exactly the thing to ask."
+- **Ask Carla** → the composer pre-fills, anchored to the 1099-NEC.
+  - > "Sending this creates the thread, the request and a blocking task at once.
+    > I'm not going to an inbox to do it — I'm asking from the number I'm stuck on."
+
+**Then switch to Form view for ten seconds.**
+- > "And because two figures moved, the whole return re-totalled itself. Total
+  > income, AGI, taxable income, the tax line off the real bracket table — and the
+  > refund went from $6,364 to $6,127. Totals that add up their own inputs don't
+  > need me to press a button; the ones carrying judgement never move without me."
 
 ---
 
@@ -173,8 +186,8 @@ Walk the tabs without narrating much — let them speak.
 
 ## If you only have four minutes
 
-Today (0:30) → the exception queue as far as **Ask Carla** (2:15) → the **stale
-K-1 re-run** (4:30) → the gate and **Up next** (5:45) → close.
+Today (0:30) → line 3a, **already asked** (2:15) → the **stale K-1 re-run** and
+the **cascade** (3:00) → the gate and **Up next** (5:45) → close.
 
-The re-run and the gate are the two moments that show this is a workflow rather
-than a set of screens. Do not cut them.
+The re-run, the cascade and the gate are the three moments that show this is a
+workflow rather than a set of screens. Do not cut them.

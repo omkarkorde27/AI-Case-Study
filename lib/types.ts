@@ -214,6 +214,17 @@ export type Derivation = {
    * evidence pane is a pattern, not a document viewer.
    */
   evidence?: { kind: 'questionnaire'; questionId: string };
+  /**
+   * How to recalculate this line when something upstream changes.
+   *
+   * Deliberately a small vocabulary rather than an expression engine: a
+   * prototype needs three rules, and an evaluator would be more machinery than
+   * the thing it evaluates.
+   */
+  recomputeRule?:
+    | { kind: 'sum' }                       // add the source values
+    | { kind: 'scale'; factor: number }     // add the sources, then scale
+    | { kind: 'taxTable'; fromFieldId: string }; // run the bracket table
 };
 
 /* ------------------------------------------------------------------ *

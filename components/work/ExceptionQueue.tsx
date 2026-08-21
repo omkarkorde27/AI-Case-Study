@@ -18,6 +18,7 @@ import { useSession, useUrlState } from '@/components/shell/session';
 import { AskClientComposer } from './AskClientComposer';
 import { ExceptionEvidence } from './ExceptionEvidence';
 import { ExceptionConversation } from './ExceptionConversation';
+import { displayedInsight } from '@/lib/work/insights';
 
 /* ==================================================================
    The exception queue.
@@ -30,8 +31,19 @@ import { ExceptionConversation } from './ExceptionConversation';
    default, because browsing a return is not the job. Clearing it is.
    ================================================================== */
 
+/** A multiplier is not money. `$0` for "× 20%" reads as a broken calculation. */
+function formatInput(value: number): string {
+  if (value !== 0 && Math.abs(value) < 1) {
+    return `× ${Number((value * 100).toFixed(2))}%`;
+  }
+  return formatMoney(value);
+}
+
 export function ExceptionQueue({ returnId }: { returnId: string }) {
-  const { exceptions, accept, correct, escalate, recompute, rerun, undo } = useWork();
+  const {
+    exceptions, accept, correct, escalate, recomputeLine, rerun, undo,
+    chase, decideAnyway, openRequestFor,
+  } = useWork();
   const { allows, why } = useSession();
   const { get, set, push } = useUrlState();
   const router = useRouter();
@@ -47,7 +59,7 @@ export function ExceptionQueue({ returnId }: { returnId: string }) {
   const index = Math.max(0, summary.all.findIndex((e) => e.field.id === currentId));
   const current: Exception | undefined = summary.all[index];
 
-  const [mode, setMode] = useState<'idle' | 'correcting' | 'asking'>('idle');
+  const [mode, setMode] = useState<'idle' | 'correcting' | 'asking' | 'chasing'>('idle');
   const [draft, setDraft] = useState('');
   const [sourceIdx, setSourceIdx] = useState(0);
 
@@ -102,7 +114,24 @@ export function ExceptionQueue({ returnId }: { returnId: string }) {
 
   if (currentId === 'done' || !current) return <QueueComplete returnId={returnId} />;
 
-  const { field, insight, trace, kind, resolution } = current;
+  const { field, trace, kind, resolution } = current;
+  // The card reflects what is true now, not what was true when extraction ran.
+  const shownInsight = displayedInsight(current, reviewer?.name.split(' ')[0]);
+  const outstanding = openRequestFor(returnId, field.id);
+  // After either a re-run or a recompute, the evidence should be the document
+  // the figure now rests on — not the one it has just moved away from.
+  const amendedEvidenceId = resolution?.kind === 'rerun'
+    ? resolution.documentId
+    : resolution?.kind === 'recomputed' && resolution.subs.length
+      ? (() => {
+          const step = trace?.steps.find(
+            (st) => st.input.kind === 'extraction' && st.input.regionId === resolution.subs[0].regionId,
+          );
+          return step?.document?.supersededByDocumentId;
+        })()
+      : undefined;
+  const waiting = resolution?.kind === 'asked';
+  const askedByUs = waiting && !!(resolution as { taskId?: string }).taskId;
   const sources = trace?.steps.filter((s) => s.input.kind === 'extraction' && s.region) ?? [];
   const canApprove = allows('approve-field', { type: 'return', id: returnId });
 
@@ -145,7 +174,7 @@ export function ExceptionQueue({ returnId }: { returnId: string }) {
 
             <h1 className="mt-2 text-xl leading-snug font-semibold text-ink">{field.label}</h1>
             <p className="mt-2 flex items-baseline gap-2.5">
-              {resolution?.kind === 'rerun' && (
+              {(resolution?.kind === 'rerun' || resolution?.kind === 'recomputed') && (
                 <span className="tnum text-lg text-ink-subtle line-through">{formatMoney(resolution.from)}</span>
               )}
               <span className={cx('tnum text-3xl font-semibold', field.value === null ? 'text-danger' : 'text-ink')}>
@@ -165,6 +194,30 @@ export function ExceptionQueue({ returnId }: { returnId: string }) {
                     {client?.name.split(' ')[0]} uploaded an amended copy after extraction ran, so this
                     number came from the earlier version. Re-run extraction to see the current figure
                     before deciding.
+                  </span>
+                </p>
+              </div>
+            )}
+            {resolution?.kind === 'recomputed' && (
+              <div className="mt-3 rounded-md border border-ok-line bg-ok-soft px-3 py-2.5">
+                <p className="flex items-start gap-1.5 text-xs text-ok">
+                  <Icon name="check" size={13} className="mt-px shrink-0" />
+                  <span>
+                    Recomputed from the amended figures — {formatMoney(resolution.from)} became{' '}
+                    {formatMoney(resolution.to)}. Every total below it on the return has re-run itself.
+                  </span>
+                </p>
+              </div>
+            )}
+            {/* A line already out with the client, before Priya arrived this morning. */}
+            {waiting && !askedByUs && outstanding && (
+              <div className="mt-3 rounded-md border border-warn-line bg-warn-soft px-3 py-2.5">
+                <p className="flex items-start gap-1.5 text-xs text-warn">
+                  <Icon name="clock" size={13} className="mt-px shrink-0" />
+                  <span>
+                    <span className="font-semibold">Already with {client?.name.split(' ')[0]}. </span>
+                    You asked about this on {formatDay(outstanding.thread.messages[0]?.createdAt ?? outstanding.due)} and it was
+                    due {relativeDays(outstanding.due)}. Chase it, or settle the line without the answer.
                   </span>
                 </p>
               </div>
@@ -195,7 +248,7 @@ export function ExceptionQueue({ returnId }: { returnId: string }) {
                     const active = isSource && sources.indexOf(step) === Math.min(sourceIdx, sources.length - 1);
                     // After a re-run the chain must show what actually changed,
                     // or the trace and the total contradict each other.
-                    const sub = resolution?.kind === 'rerun' && step.input.kind === 'extraction'
+                    const sub = (resolution?.kind === 'rerun' || resolution?.kind === 'recomputed') && step.input.kind === 'extraction'
                       ? resolution.subs.find((x) => step.input.kind === 'extraction' && x.regionId === step.input.regionId)
                       : undefined;
                     return (
@@ -220,7 +273,7 @@ export function ExceptionQueue({ returnId }: { returnId: string }) {
                           </span>
                           <span className="tnum flex shrink-0 items-baseline gap-1.5 text-xs font-medium text-ink">
                             {sub && <span className="text-ink-subtle line-through">{formatMoney(sub.from)}</span>}
-                            <span className={sub ? 'text-ok' : undefined}>{formatMoney(sub ? sub.to : step.input.value)}</span>
+                            <span className={sub ? 'text-ok' : undefined}>{formatInput(sub ? sub.to : step.input.value)}</span>
                           </span>
                           {isSource && <Icon name="arrowRight" size={12} className="shrink-0 text-brand" />}
                         </button>
@@ -234,19 +287,19 @@ export function ExceptionQueue({ returnId }: { returnId: string }) {
                     The source document was re-uploaded after this value was extracted.
                   </p>
                 )}
-                {resolution?.kind === 'rerun' && (
+                {(resolution?.kind === 'rerun' || resolution?.kind === 'recomputed') && (
                   <p className="flex items-start gap-1.5 border-t border-ok-line bg-ok-soft px-3 py-2 text-2xs text-ok">
                     <Icon name="check" size={12} className="mt-px shrink-0" />
-                    Re-extracted {formatDay(resolution.at)} against the amended document.
+                    {resolution.kind === 'rerun' ? 'Re-extracted' : 'Recomputed'} {formatDay(resolution.at)} against the amended document.
                   </p>
                 )}
               </Panel>
             )}
 
             {/* --- what the AI says --- */}
-            {insight && (
+            {shownInsight && (
               <div className="mt-3">
-                <AICard insight={insight} onOpenRef={(r: Ref) => push(r)} />
+                <AICard insight={shownInsight} onOpenRef={(r: Ref) => push(r)} />
               </div>
             )}
 
@@ -266,7 +319,7 @@ export function ExceptionQueue({ returnId }: { returnId: string }) {
             exception={current}
             returnId={returnId}
             onOpenRef={(r) => push(r)}
-            amendedDocumentId={resolution?.kind === 'rerun' ? resolution.documentId : undefined}
+            amendedDocumentId={amendedEvidenceId}
             sourceIdx={Math.min(sourceIdx, Math.max(0, sources.length - 1))}
             onSourceChange={setSourceIdx}
           />
@@ -281,6 +334,30 @@ export function ExceptionQueue({ returnId }: { returnId: string }) {
             onCancel={() => setMode('idle')}
             onSent={() => { setMode('idle'); advanceToNextOpen(field.id); }}
           />
+        ) : mode === 'chasing' ? (
+          <div className="flex items-end gap-2">
+            <label className="flex-1">
+              <span className="mb-1 block text-2xs font-medium text-ink">
+                Reminder on the existing thread — {outstanding?.thread.subject}
+              </span>
+              <input
+                autoFocus value={draft} onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Escape') { setMode('idle'); setDraft(''); } }}
+                placeholder={`Hi ${client?.name.split(' ')[0]} — just circling back on this one. We are eight days from the filing deadline, so it would help to settle it this week.`}
+                className="h-9 w-full rounded-sm border border-line bg-surface px-2 text-xs outline-none focus:border-brand"
+              />
+            </label>
+            <Button
+              variant="primary" icon="arrowRight"
+              onClick={() => {
+                chase(returnId, field.id, draft.trim() || `Hi ${client?.name.split(' ')[0]} — just circling back on this one. We are eight days from the filing deadline, so it would help to settle it this week.`);
+                setMode('idle'); setDraft(''); advanceToNextOpen(field.id);
+              }}
+            >
+              Send reminder
+            </Button>
+            <Button variant="ghost" onClick={() => { setMode('idle'); setDraft(''); }}>Cancel</Button>
+          </div>
         ) : mode === 'correcting' ? (
           <div className="flex items-center gap-2">
             <label className="text-xs text-ink-muted">Correct line {field.line} to</label>
@@ -312,8 +389,35 @@ export function ExceptionQueue({ returnId }: { returnId: string }) {
           <div className="flex items-center gap-2">
             <Button variant="ghost" icon="arrowLeft" onClick={() => goTo(index - 1)} disabled={index === 0}>Previous</Button>
 
-            <div className="flex flex-1 items-center justify-center gap-2">
-              {resolution && resolution.kind !== 'rerun' ? (
+            <div className="flex flex-1 flex-wrap items-center justify-center gap-2">
+              {/* The bar reads the conversation the card is already showing.
+                  Offering "Ask" on a line you asked about nine days ago was the
+                  product not listening to itself. */}
+              {waiting ? (
+                <>
+                  <Button icon="message" onClick={() => setMode('chasing')}>
+                    {askedByUs ? `Remind ${client?.name.split(' ')[0]}` : `Chase ${client?.name.split(' ')[0]}`}
+                  </Button>
+                  {kind === 'conflict' && sources.length >= 2
+                    ? sources.slice(0, 2).map((sr) => (
+                        <Button
+                          key={sr.input.label} variant="primary" icon="check"
+                          onClick={() => { decideAnyway(returnId, field.id, sr.input.value); advanceToNextOpen(field.id); }}
+                        >
+                          Decide: use {formatMoney(sr.input.value)}
+                        </Button>
+                      ))
+                    : (
+                      <Button
+                        variant="primary" icon="check"
+                        onClick={() => { decideAnyway(returnId, field.id, field.value); advanceToNextOpen(field.id); }}
+                      >
+                        Decide without the answer
+                      </Button>
+                    )}
+                  {askedByUs && <Button variant="ghost" icon="undo" onClick={() => undo(returnId, field.id)}>Undo</Button>}
+                </>
+              ) : resolution && resolution.kind !== 'rerun' && resolution.kind !== 'recomputed' ? (
                 <>
                   <ResolutionChip exception={current} />
                   <Button icon="undo" onClick={() => undo(returnId, field.id)}>Undo</Button>
@@ -326,17 +430,20 @@ export function ExceptionQueue({ returnId }: { returnId: string }) {
                   <Button icon="message" onClick={() => setMode('asking')}>Ask {client?.name.split(' ')[0]}</Button>
                 </>
               ) : kind === 'recompute' ? (
-                <Button variant="primary" icon="refresh" onClick={() => { recompute(field.id); advanceToNextOpen(field.id); }}>
-                  Recompute this line
-                </Button>
+                <>
+                  <Button variant="primary" icon="refresh" onClick={() => recomputeLine(returnId, field.id)}>
+                    Recompute this line
+                  </Button>
+                  <Button icon="pencil" onClick={() => setMode('correcting')}>Correct</Button>
+                </>
               ) : kind === 'conflict' ? (
                 <>
-                  {sources.slice(0, 2).map((s) => (
+                  {sources.slice(0, 2).map((sr) => (
                     <Button
-                      key={s.input.label} variant="primary" icon="check"
-                      onClick={() => { accept(returnId, field.id, s.input.value); advanceToNextOpen(field.id); }}
+                      key={sr.input.label} variant="primary" icon="check"
+                      onClick={() => { accept(returnId, field.id, sr.input.value); advanceToNextOpen(field.id); }}
                     >
-                      Use {formatMoney(s.input.value)}
+                      Use {formatMoney(sr.input.value)}
                     </Button>
                   ))}
                   <Button icon="message" onClick={() => setMode('asking')}>Ask {client?.name.split(' ')[0]}</Button>
@@ -349,8 +456,6 @@ export function ExceptionQueue({ returnId }: { returnId: string }) {
                   </>
                 ) : (
                   <>
-                    {/* The capability layer is doing real work here: a preparer
-                        cannot approve, so the action becomes a hand-off. */}
                     <Button
                       variant="primary" icon="arrowRight"
                       onClick={() => { escalate(returnId, field.id, rtn.reviewerId); advanceToNextOpen(field.id); }}
@@ -364,12 +469,12 @@ export function ExceptionQueue({ returnId }: { returnId: string }) {
               ) : (
                 <>
                   <Button variant="primary" icon="check" onClick={() => { accept(returnId, field.id); advanceToNextOpen(field.id); }}>
-                    {resolution?.kind === 'rerun' ? `Accept ${formatMoney(field.value)}` : 'Accept as correct'}
+                    {resolution?.kind === 'rerun' || resolution?.kind === 'recomputed' ? `Accept ${formatMoney(field.value)}` : 'Accept as correct'}
                   </Button>
                   <Button icon="pencil" onClick={() => setMode('correcting')}>Correct</Button>
                   <Button icon="message" onClick={() => setMode('asking')}>Ask {client?.name.split(' ')[0]}</Button>
-                  {resolution?.kind === 'rerun' && (
-                    <Button variant="ghost" icon="undo" onClick={() => undo(returnId, field.id)}>Undo re-run</Button>
+                  {(resolution?.kind === 'rerun' || resolution?.kind === 'recomputed') && (
+                    <Button variant="ghost" icon="undo" onClick={() => undo(returnId, field.id)}>Undo</Button>
                   )}
                 </>
               )}
@@ -390,6 +495,7 @@ function ResolutionChip({ exception }: { exception: Exception }) {
   if (r.kind === 'corrected') return <Chip tone="neutral" icon="undo">Corrected by {getUser(r.by)?.initials}</Chip>;
   if (r.kind === 'escalated') return <Chip tone="warn" icon="arrowRight">With {getUser(r.to)?.name.split(' ')[0]}</Chip>;
   if (r.kind === 'rerun') return <Chip tone="ai" icon="refresh">Re-extracted</Chip>;
+  if (r.kind === 'recomputed') return <Chip tone="ai" icon="refresh">Recomputed</Chip>;
   return <Chip tone="warn" icon="clock">Asked · due {relativeDays(r.due)}</Chip>;
 }
 

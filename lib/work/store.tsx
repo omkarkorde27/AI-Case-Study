@@ -1,46 +1,51 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { ReturnField, Stage, STAGES, Task, Thread, ValueState, ref } from '@/lib/types';
 import {
-  dependentsOf, derivationsFor, deriveStatus, fieldsFor, getDocument, getInsight,
-  getReturn, tasksFor, threadsFor, traceField, clientContactFor, getUser,
+  Derivation, DerivationInput, ReturnField, Stage, STAGES, Task, Thread, ValueState, ref,
+} from '@/lib/types';
+import {
+  clientContactFor, dependentsOf, derivationsFor, deriveStatus, documentsFor, fieldsFor,
+  getDocument, getInsight, getReturn, getUser, rankQueue, returnsForPreparer, tasksFor,
+  threadsFor, traceField,
 } from '@/lib/graph';
 import { getDocumentPages } from '@/lib/seed/documents';
 import { daysFromToday, TODAY } from '@/lib/seed/rng';
 import {
   Exception, ExceptionSummary, NextAction, Resolution, WorkState,
-  emptyWork, exceptionKind, isCleared, isExceptionField, isWaiting,
+  emptyWork, exceptionKind, isCleared, isExceptionField, isWaiting, taxMFJ,
 } from './model';
 import { useSession } from '@/components/shell/session';
 
-const STORAGE_KEY = 'meridian.work.v1';
+const STORAGE_KEY = 'meridian.work.v2';
+const parseMoney = (raw: string) => Number(raw.replace(/[^0-9.-]/g, '')) || 0;
 
 type WorkContextValue = {
   work: WorkState;
-  /** Field-level decisions */
   accept: (returnId: string, fieldId: string, value?: number | null) => void;
   correct: (returnId: string, fieldId: string, next: number) => void;
   escalate: (returnId: string, fieldId: string, toUserId: string) => void;
-  /** Re-extract a stale figure against the document that superseded its source. */
-  rerun: (returnId: string, fieldId: string) => void;
-  /** Whether the return may be handed to a reviewer, and why not if it may not. */
-  canSendToReview: (returnId: string) => { allowed: boolean; reason: string };
   ask: (returnId: string, fieldId: string, question: string, dueInDays: number) => void;
+  /** Bump an existing question rather than raising a second one. */
+  chase: (returnId: string, fieldId: string, note: string) => void;
+  /** Settle a line without the client's answer, withdrawing the question. */
+  decideAnyway: (returnId: string, fieldId: string, value: number | null) => void;
+  rerun: (returnId: string, fieldId: string) => void;
+  recomputeLine: (returnId: string, fieldId: string) => void;
   undo: (returnId: string, fieldId: string) => void;
-  recompute: (fieldId: string) => void;
-  /** Stage transitions */
   advance: (returnId: string, to: Stage) => void;
   resetWork: () => void;
-  /** Derived views that merge the seeded world with live work */
+  canSendToReview: (returnId: string) => { allowed: boolean; reason: string };
   fields: (returnId: string) => ReturnField[];
   exceptions: (returnId: string) => ExceptionSummary;
   exceptionCounts: (returnId: string) => { open: number; waiting: number; cleared: number; total: number };
+  openRequestFor: (returnId: string, fieldId: string) => { thread: Thread; requestId: string; due: string } | null;
   threads: (returnId: string) => Thread[];
   tasks: (returnId: string) => Task[];
   stageOf: (returnId: string) => Stage;
   status: (returnId: string) => ReturnType<typeof deriveStatus>;
   nextAction: (returnId: string) => NextAction;
+  upNextFor: (userId: string, excludeReturnId: string) => ReturnType<typeof rankQueue>[number] | null;
 };
 
 const WorkContext = createContext<WorkContextValue | null>(null);
@@ -50,8 +55,6 @@ export function WorkProvider({ children }: { children: React.ReactNode }) {
   const [work, setWork] = useState<WorkState>(emptyWork);
   const [hydrated, setHydrated] = useState(false);
 
-  // sessionStorage, not local: work survives a refresh (so a walkthrough keeps
-  // its place) but does not leak into a fresh tab pretending to be a new user.
   useEffect(() => {
     const id = window.setTimeout(() => {
       try {
@@ -63,62 +66,159 @@ export function WorkProvider({ children }: { children: React.ReactNode }) {
     return () => window.clearTimeout(id);
   }, []);
 
-  // Crucially gated on `hydrated`. Without it the save effect fires on mount with
-  // the empty initial state and wipes the stored work before the read happens —
-  // so every reload silently discarded the session.
+  // Gated on `hydrated`: without it the save fires on mount with the empty
+  // initial state and wipes the stored session before the read happens.
   useEffect(() => {
     if (!hydrated) return;
     try { window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(work)); } catch { /* fine */ }
   }, [work, hydrated]);
 
   const now = TODAY.toISOString();
-
   const logEvent = useCallback((returnId: string, summary: string) => ({
     id: `ev_${returnId}_${Math.random().toString(36).slice(2, 8)}`,
     returnId, at: TODAY.toISOString(), summary, actorId: user.id,
   }), [user.id]);
 
-  const resolve = useCallback((returnId: string, fieldId: string, resolution: Resolution, summary: string) => {
-    setWork((w) => ({
-      ...w,
-      resolutions: { ...w.resolutions, [fieldId]: resolution },
-      events: [...w.events, { ...logEvent(returnId, summary), at: TODAY.toISOString() }],
-    }));
-  }, [logEvent]);
-
   const value = useMemo<WorkContextValue>(() => {
-    /* ---------------- derived reads ---------------- */
-
     const stageOf = (returnId: string): Stage =>
       work.stages[returnId] ?? getReturn(returnId)?.stage ?? 'intake';
 
-    const fields = (returnId: string): ReturnField[] =>
-      fieldsFor(returnId).map((f) => {
+    /* ============================================================ *
+     * Amended sources
+     *
+     * Once a document has been re-extracted anywhere on the return, every
+     * figure drawn from the document it replaced should read the new value —
+     * otherwise two lines cite the same box and disagree.
+     * ============================================================ */
+
+    const amendedFor = (returnId: string) => {
+      const map = new Map<string, string>();
+      for (const r of Object.values(work.resolutions)) {
+        if (r.kind !== 'rerun') continue;
+        for (const d of documentsFor(returnId)) {
+          if (d.supersededByDocumentId === r.documentId) map.set(d.id, r.documentId);
+        }
+      }
+      return map;
+    };
+
+    const currentExtractionValue = (input: DerivationInput, amended: Map<string, string>): number => {
+      if (input.kind !== 'extraction') return input.value;
+      const amendedId = amended.get(input.documentId);
+      if (!amendedId) return input.value;
+      const doc = getDocument(amendedId);
+      if (!doc) return input.value;
+      const slug = input.regionId.split('_').slice(3).join('_');
+      const region = getDocumentPages(doc).flatMap((p) => p.regions).find((r) => r.id.endsWith(`_${slug}`));
+      return region ? parseMoney(region.rawValue) : input.value;
+    };
+
+    const recomputeValue = (returnId: string, fieldId: string, valueOf: (id: string) => number): number | null => {
+      const d = derivationsFor(returnId).find((x) => x.fieldId === fieldId);
+      if (!d?.recomputeRule) return null;
+      if (d.recomputeRule.kind === 'taxTable') return taxMFJ(valueOf(d.recomputeRule.fromFieldId));
+      const amended = amendedFor(returnId);
+      const base = d.inputs
+        .filter((i) => i.kind === 'extraction')
+        .reduce((sum, i) => sum + currentExtractionValue(i, amended), 0);
+      return d.recomputeRule.kind === 'scale'
+        ? Math.round(base * d.recomputeRule.factor)
+        : Math.round(base);
+    };
+
+    /* ============================================================ *
+     * Fields — resolutions applied, then derived lines re-totalled.
+     *
+     * A total that adds up its own inputs needs no human to press a button, so
+     * derived lines cascade silently. Anything carrying judgement is flagged
+     * instead, never moved: line 13 is held by a reviewer, and it must not
+     * change underneath him.
+     * ============================================================ */
+
+    const derivedValue = (d: Derivation, valueOf: (id: string) => number): number | null => {
+      if (d.recomputeRule?.kind === 'taxTable') return taxMFJ(valueOf(d.recomputeRule.fromFieldId));
+      if (!d.inputs.length || !d.inputs.every((i) => i.kind === 'field')) return null;
+      return Math.round(d.inputs.reduce((sum, i) => {
+        if (i.kind !== 'field') return sum;
+        // The authored value carries the sign; the live field carries the magnitude.
+        return sum + (i.value < 0 ? -1 : 1) * valueOf(i.fieldId);
+      }, 0));
+    };
+
+    const fields = (returnId: string): ReturnField[] => {
+      const base = fieldsFor(returnId);
+      const derivations = derivationsFor(returnId);
+      const out = base.map((f) => {
         const r = work.resolutions[f.id];
         const needsRecompute = work.recompute.includes(f.id);
-        if (!r) return needsRecompute ? { ...f, needsRecompute } : f;
-        if (r.kind === 'accepted') return { ...f, state: 'ai-verified' as ValueState, needsRecompute };
+        if (!r) return { ...f, needsRecompute };
+        if (r.kind === 'accepted') return { ...f, value: r.value, state: 'ai-verified' as ValueState, needsRecompute };
         if (r.kind === 'corrected') return { ...f, value: r.value, state: 'overridden' as ValueState, needsRecompute };
         if (r.kind === 'rerun') return { ...f, value: r.to, state: 'ai-unverified' as ValueState, needsRecompute };
+        if (r.kind === 'recomputed') return { ...f, value: r.to, needsRecompute: false };
         return { ...f, needsRecompute };
       });
 
-    /**
-     * Counts only — no trace or document resolution. The dashboard needs this
-     * for 320 returns; resolving every derivation chain to answer "how many"
-     * would be orders of magnitude more work than the answer is worth.
-     */
-    const exceptionCounts = (returnId: string) => {
-      let open = 0, waiting = 0, cleared = 0, total = 0;
-      for (const base of fieldsFor(returnId)) {
-        const resolution = work.resolutions[base.id] ?? null;
-        if (!isExceptionField(base, work)) continue;
-        total++;
-        if (!resolution) open++;
-        else if (isWaiting(resolution)) waiting++;
-        else cleared++;
+      // Single forward pass: FORM_1040 order is topological, so a line's inputs
+      // are always settled before it is reached.
+      const byId = new Map(out.map((f) => [f.id, f]));
+      const valueOf = (id: string) => byId.get(id)?.value ?? 0;
+      for (const f of out) {
+        if (f.state !== 'derived') continue;
+        const d = derivations.find((x) => x.fieldId === f.id);
+        if (!d) continue;
+        const next = derivedValue(d, valueOf);
+        if (next !== null && next !== f.value) byId.set(f.id, { ...f, value: next });
       }
-      return { open, waiting, cleared, total };
+      return out.map((f) => byId.get(f.id) ?? f);
+    };
+
+    /* ============================================================ *
+     * Threads and tasks — seeded world plus this session's work.
+     * ============================================================ */
+
+    const mergeThread = (t: Thread): Thread => {
+      const appends = work.threadAppends[t.id] ?? [];
+      const hasWithdrawn = t.requests.some((r) => work.withdrawnRequests.includes(r.id));
+      if (!appends.length && !hasWithdrawn) return t;
+      return {
+        ...t,
+        messages: [...t.messages, ...appends.map((a) => ({ ...a, threadId: t.id }))],
+        requests: t.requests.map((r) => work.withdrawnRequests.includes(r.id)
+          ? { ...r, status: 'rejected' as const, fulfilledNote: 'Withdrawn — the line was decided without an answer' }
+          : r),
+        updatedAt: appends.length ? appends[appends.length - 1].createdAt : t.updatedAt,
+      };
+    };
+
+    const threads = (returnId: string): Thread[] =>
+      [...threadsFor(returnId), ...work.threads.filter((t) => t.returnId === returnId)]
+        .map(mergeThread)
+        .sort((a, b) => +new Date(b.updatedAt) - +new Date(a.updatedAt));
+
+    const tasks = (returnId: string): Task[] =>
+      [...tasksFor(returnId), ...work.tasks.filter((t) => t.returnId === returnId)]
+        .map((t) => work.completedTasks.includes(t.id) ? { ...t, status: 'done' as const } : t);
+
+    /* ============================================================ *
+     * An exception can already be out with the client before you arrive.
+     *
+     * The seeded world has a question about line 3a that went overdue four days
+     * ago. Offering "Ask Carla" there would be asking twice; the queue has to
+     * read the history it is already showing.
+     * ============================================================ */
+
+    const openRequestFor = (returnId: string, fieldId: string) => {
+      const trace = traceField(returnId, fieldId);
+      const docIds = new Set((trace?.steps ?? []).map((s) => s.document?.id).filter(Boolean) as string[]);
+      for (const t of threads(returnId)) {
+        const anchored = (t.anchor.type === 'field' && t.anchor.id === fieldId)
+          || (t.anchor.type === 'document' && docIds.has(t.anchor.id));
+        if (!anchored) continue;
+        const req = t.requests.find((r) => r.status === 'open' && getUser(r.ownerId)?.side === 'client');
+        if (req) return { thread: t, requestId: req.id, due: req.dueDate };
+      }
+      return null;
     };
 
     const exceptions = (returnId: string): ExceptionSummary => {
@@ -126,25 +226,41 @@ export function WorkProvider({ children }: { children: React.ReactNode }) {
       const list = fields(returnId);
       for (const field of list) {
         const base = fieldsFor(returnId).find((f) => f.id === field.id)!;
-        const resolution = work.resolutions[field.id] ?? null;
-        // A field that started as an exception stays in the list once resolved,
-        // so "5 of 8 cleared" stays honest instead of the denominator shrinking.
+        let resolution = work.resolutions[field.id] ?? null;
         if (!isExceptionField(base, work) && !resolution) continue;
-        if (!isExceptionField(base, work) && resolution) continue;
+
+        // Derived, not stored: a pre-existing client question parks the line.
+        if (!resolution) {
+          const outstanding = openRequestFor(returnId, field.id);
+          if (outstanding) {
+            resolution = {
+              kind: 'asked',
+              threadId: outstanding.thread.id,
+              requestId: outstanding.requestId,
+              taskId: '',
+              question: outstanding.thread.subject,
+              due: outstanding.due,
+              by: getReturn(returnId)?.preparerId ?? user.id,
+              at: outstanding.thread.messages[0]?.createdAt ?? now,
+            };
+          }
+        }
+
         const trace = traceField(returnId, field.id);
-        const rerunDone = resolution?.kind === 'rerun';
-        // A stale source is its own kind of exception: you cannot judge the
-        // number until it has been re-extracted against the amended document.
-        const kind = trace?.derivation?.staleSince && !rerunDone
+        const settled = resolution?.kind === 'rerun' || resolution?.kind === 'recomputed';
+        const kind = trace?.derivation?.staleSince && resolution?.kind !== 'rerun'
           ? ('stale' as const)
-          : exceptionKind(base, work);
+          : work.recompute.includes(field.id)
+            ? ('recompute' as const)
+            : exceptionKind(base, work);
+
         all.push({
           field,
           insight: field.insightId ? getInsight(returnId, field.insightId) : null,
           trace,
           kind,
           resolution,
-          open: !resolution || resolution.kind === 'rerun',
+          open: !resolution || settled,
         });
       }
       const cleared = all.filter((e) => isCleared(e.resolution));
@@ -158,12 +274,10 @@ export function WorkProvider({ children }: { children: React.ReactNode }) {
       };
     };
 
-    const threads = (returnId: string): Thread[] =>
-      [...threadsFor(returnId), ...work.threads.filter((t) => t.returnId === returnId)]
-        .sort((a, b) => +new Date(b.updatedAt) - +new Date(a.updatedAt));
-
-    const tasks = (returnId: string): Task[] =>
-      [...tasksFor(returnId), ...work.tasks.filter((t) => t.returnId === returnId)];
+    const exceptionCounts = (returnId: string) => {
+      const s = exceptions(returnId);
+      return { open: s.open.length, waiting: s.waiting.length, cleared: s.cleared.length, total: s.total };
+    };
 
     const status = (returnId: string) =>
       deriveStatus(returnId, {
@@ -191,7 +305,7 @@ export function WorkProvider({ children }: { children: React.ReactNode }) {
           size: ex.open,
         };
       }
-      if (ex.waiting > 0 && stage === 'preparation') {
+      if (ex.waiting > 0) {
         return {
           label: `Waiting on ${clientContactFor(returnId)?.name.split(' ')[0] ?? 'the client'}`,
           detail: `${ex.waiting} question${ex.waiting === 1 ? '' : 's'} outstanding`,
@@ -206,52 +320,73 @@ export function WorkProvider({ children }: { children: React.ReactNode }) {
           kind: 'blocked',
         };
       }
-      if (stage === 'intake' || stage === 'documents') {
-        return { label: 'Collecting documents', kind: 'blocked' };
-      }
+      if (stage === 'intake' || stage === 'documents') return { label: 'Collecting documents', kind: 'blocked' };
       return { label: 'Ready to send to review', kind: 'ready' };
     };
 
-    /* ---------------- actions ---------------- */
+    const resolve = (returnId: string, fieldId: string, resolution: Resolution, summary: string) =>
+      setWork((w) => ({
+        ...w,
+        resolutions: { ...w.resolutions, [fieldId]: resolution },
+        events: [...w.events, logEvent(returnId, summary)],
+      }));
+
+    const lineOf = (returnId: string, fieldId: string) =>
+      fieldsFor(returnId).find((f) => f.id === fieldId)?.line ?? fieldId;
 
     return {
       work,
-      stageOf, fields, exceptions, exceptionCounts, threads, tasks, status, nextAction,
+      stageOf, fields, exceptions, exceptionCounts, openRequestFor, threads, tasks, status, nextAction,
+      canSendToReview: (returnId) => {
+        const ex = exceptions(returnId);
+        if (ex.open.length > 0) {
+          return { allowed: false, reason: `${ex.open.length} exception${ex.open.length === 1 ? '' : 's'} still need a decision.` };
+        }
+        if (ex.waiting.length > 0) {
+          const who = clientContactFor(returnId)?.name.split(' ')[0] ?? 'the client';
+          return {
+            allowed: false,
+            reason: `${ex.waiting.length} question${ex.waiting.length === 1 ? ' is' : 's are'} still with ${who}. A reviewer cannot sign off on figures that may still change.`,
+          };
+        }
+        return { allowed: true, reason: '' };
+      },
+
+      upNextFor: (userId, excludeReturnId) => {
+        const mine = rankQueue(returnsForPreparer(userId).filter((r) => r.id !== excludeReturnId));
+        return mine.find((r) => nextAction(r.rtn.id).kind === 'work') ?? null;
+      },
 
       accept: (returnId, fieldId, value) => {
-        const f = fieldsFor(returnId).find((x) => x.id === fieldId);
+        const current = fields(returnId).find((f) => f.id === fieldId);
         resolve(returnId, fieldId,
-          { kind: 'accepted', value: value ?? f?.value ?? null, by: user.id, at: now },
-          `Verified line ${f?.line ?? fieldId}`);
+          { kind: 'accepted', value: value ?? current?.value ?? null, by: user.id, at: now },
+          `Verified line ${lineOf(returnId, fieldId)}`);
       },
 
       correct: (returnId, fieldId, next) => {
-        const f = fieldsFor(returnId).find((x) => x.id === fieldId);
-        const deps = dependentsOf(returnId, fieldId).map((d) => d.id);
+        const current = fields(returnId).find((f) => f.id === fieldId);
+        // Only judgement-bearing dependents are flagged. Derived totals re-run
+        // themselves, so flagging them would be busywork dressed as rigour.
+        const deps = dependentsOf(returnId, fieldId)
+          .filter((d) => d.state === 'ai-unverified' || d.state === 'needs-approval' || d.state === 'conflict')
+          .map((d) => d.id);
         setWork((w) => ({
           ...w,
           resolutions: {
             ...w.resolutions,
-            [fieldId]: { kind: 'corrected', value: next, from: f?.value ?? null, by: user.id, at: now },
+            [fieldId]: { kind: 'corrected', value: next, from: current?.value ?? null, by: user.id, at: now },
           },
-          // Dependents are flagged, never silently recalculated.
           recompute: [...new Set([...w.recompute, ...deps])],
-          events: [...w.events, logEvent(returnId, `Corrected line ${f?.line ?? fieldId}`)],
+          events: [...w.events, logEvent(returnId, `Corrected line ${lineOf(returnId, fieldId)}`)],
         }));
       },
 
-      escalate: (returnId, fieldId, toUserId) => {
-        const f = fieldsFor(returnId).find((x) => x.id === fieldId);
+      escalate: (returnId, fieldId, toUserId) =>
         resolve(returnId, fieldId,
           { kind: 'escalated', to: toUserId, by: user.id, at: now },
-          `Sent line ${f?.line ?? fieldId} to ${getUser(toUserId)?.name} for approval`);
-      },
+          `Sent line ${lineOf(returnId, fieldId)} to ${getUser(toUserId)?.name} for approval`),
 
-      /**
-       * The structural fix for challenge 02: asking a question is an action you
-       * take on a number you are stuck on, and it mints the objects that track
-       * it. Collaboration is the residue of work, not a separate inbox.
-       */
       ask: (returnId, fieldId, question, dueInDays) => {
         const f = fieldsFor(returnId).find((x) => x.id === fieldId);
         const trace = traceField(returnId, fieldId);
@@ -266,26 +401,19 @@ export function WorkProvider({ children }: { children: React.ReactNode }) {
         const due = daysFromToday(dueInDays);
 
         const thread: Thread = {
-          id: threadId,
-          returnId,
-          // Anchored to the document where possible, otherwise to the line itself.
+          id: threadId, returnId,
           anchor: sourceDoc ? ref('document', sourceDoc.id) : ref('field', fieldId),
           subject: `Line ${f?.line}: ${f?.label ?? 'question'}`,
           visibility: 'shared',
           participantIds: [user.id, client.id],
-          messages: [{
-            id: `${threadId}_m0`, threadId, authorId: user.id,
-            body: question, createdAt: now, visibility: 'shared',
-          }],
+          messages: [{ id: `${threadId}_m0`, threadId, authorId: user.id, body: question, createdAt: now, visibility: 'shared' }],
           requests: [{
             id: requestId, threadId, kind: 'answer',
             prompt: question.split('\n')[0].slice(0, 90),
             ownerId: client.id, dueDate: due, status: 'open',
           }],
-          updatedAt: now,
-          resolved: false,
+          updatedAt: now, resolved: false,
         };
-
         const task: Task = {
           id: taskId, returnId,
           title: `Answer: line ${f?.line} — ${f?.label ?? ''}`.slice(0, 80),
@@ -306,32 +434,67 @@ export function WorkProvider({ children }: { children: React.ReactNode }) {
         }));
       },
 
+      /** A second question would fragment the thread. A reminder keeps it whole. */
+      chase: (returnId, fieldId, note) => {
+        const outstanding = openRequestFor(returnId, fieldId);
+        if (!outstanding) return;
+        const append = {
+          id: `app_${Math.random().toString(36).slice(2, 8)}`,
+          authorId: user.id, body: note, createdAt: now, visibility: 'shared' as const,
+        };
+        setWork((w) => ({
+          ...w,
+          threadAppends: {
+            ...w.threadAppends,
+            [outstanding.thread.id]: [...(w.threadAppends[outstanding.thread.id] ?? []), append],
+          },
+          events: [...w.events, logEvent(returnId, `Chased the open question on line ${lineOf(returnId, fieldId)}`)],
+        }));
+      },
+
+      decideAnyway: (returnId, fieldId, value) => {
+        const outstanding = openRequestFor(returnId, fieldId);
+        const line = lineOf(returnId, fieldId);
+        const note = {
+          id: `app_${Math.random().toString(36).slice(2, 8)}`,
+          authorId: user.id,
+          body: `Line ${line} has been settled without waiting for this answer, so it is no longer holding the return up. Still worth confirming when you get a chance.`,
+          createdAt: now, visibility: 'shared' as const,
+        };
+        setWork((w) => ({
+          ...w,
+          resolutions: { ...w.resolutions, [fieldId]: { kind: 'accepted', value, by: user.id, at: now } },
+          withdrawnRequests: outstanding ? [...w.withdrawnRequests, outstanding.requestId] : w.withdrawnRequests,
+          threadAppends: outstanding
+            ? { ...w.threadAppends, [outstanding.thread.id]: [...(w.threadAppends[outstanding.thread.id] ?? []), note] }
+            : w.threadAppends,
+          completedTasks: outstanding
+            ? [...w.completedTasks, ...tasks(returnId)
+                .filter((t) => t.status === 'open' && t.ownerSide === 'client'
+                  && ((t.anchor.type === 'thread' && t.anchor.id === outstanding.thread.id)
+                    || (t.anchor.type === 'document' && outstanding.thread.anchor.type === 'document' && t.anchor.id === outstanding.thread.anchor.id)))
+                .map((t) => t.id)]
+            : w.completedTasks,
+          events: [...w.events, logEvent(returnId, `Decided line ${line} without waiting for the client`)],
+        }));
+      },
+
       /**
-       * Re-running extraction is the missing action.
-       *
-       * "The source changed" told the preparer something was wrong and then left
-       * them stuck: they could not accept a figure they knew was out of date, and
-       * they could not correct it without seeing the new document. Re-running
-       * reads the amended document, produces a new figure, and hands back a
-       * decision they can actually make.
-       *
-       * Everything else sourced from the replaced document is flagged too — an
-       * amended form rarely touches only one line.
+       * Re-running is the missing action on a stale trace. Telling a preparer the
+       * source changed and then offering only Accept or Correct leaves them stuck:
+       * they cannot judge a figure they know is out of date, and cannot correct it
+       * without seeing the replacement.
        */
       rerun: (returnId, fieldId) => {
         const trace = traceField(returnId, fieldId);
         const derivation = trace?.derivation;
         const amendedId = derivation?.supersedingDocumentId;
-        const field = fieldsFor(returnId).find((f) => f.id === fieldId);
+        const field = fields(returnId).find((f) => f.id === fieldId);
         if (!derivation || !amendedId || !field) return;
         const amended = getDocument(amendedId);
         if (!amended) return;
 
         const regions = getDocumentPages(amended).flatMap((pg) => pg.regions);
-        const parse = (raw: string) => Number(raw.replace(/[^0-9.-]/g, ''));
-
-        // Linear substitution: replace each input drawn from the superseded
-        // document with the same box on its replacement, and carry the delta.
         let delta = 0;
         const staleDocIds = new Set<string>();
         const subs: { regionId: string; label: string; from: number; to: number }[] = [];
@@ -343,18 +506,27 @@ export function WorkProvider({ children }: { children: React.ReactNode }) {
           const slug = input.regionId.split('_').slice(3).join('_');
           const match = regions.find((r) => r.id.endsWith(`_${slug}`));
           if (match) {
-            const to = parse(match.rawValue);
+            const to = parseMoney(match.rawValue);
             delta += to - input.value;
             subs.push({ regionId: input.regionId, label: input.label, from: input.value, to });
           }
         }
         const next = Math.round((field.value ?? 0) + delta);
 
-        // Anything else reading the replaced document is now suspect too.
+        // Anything else reading the replaced document is suspect too — but only
+        // lines carrying judgement get flagged. Totals re-run themselves.
+        const judgement: ValueState[] = ['ai-unverified', 'needs-approval', 'conflict'];
         const alsoAffected = derivationsFor(returnId)
           .filter((d) => d.fieldId !== fieldId
             && d.inputs.some((i) => i.kind === 'extraction' && staleDocIds.has(i.documentId)))
-          .map((d) => d.fieldId);
+          .map((d) => d.fieldId)
+          .filter((id) => judgement.includes(fieldsFor(returnId).find((f) => f.id === id)?.state as ValueState));
+
+        // The internal note Priya and Marcus agreed on is now done.
+        const closing = tasks(returnId)
+          .filter((t) => t.status === 'open' && t.ownerSide === 'firm'
+            && t.anchor.type === 'field' && t.anchor.id === fieldId)
+          .map((t) => t.id);
 
         setWork((w) => ({
           ...w,
@@ -363,32 +535,51 @@ export function WorkProvider({ children }: { children: React.ReactNode }) {
             [fieldId]: { kind: 'rerun', from: field.value, to: next, documentId: amendedId, by: user.id, at: now, subs },
           },
           recompute: [...new Set([...w.recompute, ...alsoAffected])],
+          completedTasks: [...new Set([...w.completedTasks, ...closing])],
           events: [...w.events, logEvent(returnId, `Re-ran extraction on line ${field.line} against ${amended.title}`)],
         }));
       },
 
       /**
-       * Domain rule: a return does not go to a reviewer with open client
-       * questions that bear on the numbers. Reviewing an incomplete return
-       * wastes the reviewer's pass and guarantees rework, so firms hold it in
-       * preparation until the open-items list is clear.
-       *
-       * Blocked by default, overridable in the UI with a recorded reason —
-       * because immaterial items genuinely do get waived.
+       * Recompute recalculates — it used to only clear the flag, which meant the
+       * preparer pressed a button, was thrown to the next exception, and came
+       * back to find the old figure and the old recommendation still sitting
+       * there.
        */
-      canSendToReview: (returnId) => {
-        const ex = exceptions(returnId);
-        if (ex.open.length > 0) {
-          return { allowed: false, reason: `${ex.open.length} exception${ex.open.length === 1 ? '' : 's'} still need a decision.` };
+      recomputeLine: (returnId, fieldId) => {
+        const current = fields(returnId).find((f) => f.id === fieldId);
+        const valueOf = (id: string) => fields(returnId).find((f) => f.id === id)?.value ?? 0;
+        const next = recomputeValue(returnId, fieldId, valueOf);
+        const line = lineOf(returnId, fieldId);
+        // Record what changed underneath, or the chain will still show the old
+        // figures beside the new total.
+        const amended = amendedFor(returnId);
+        const d = derivationsFor(returnId).find((x) => x.fieldId === fieldId);
+        const subs = (d?.inputs ?? [])
+          .filter((i) => i.kind === 'extraction' && amended.has(i.documentId))
+          .map((i) => ({
+            regionId: i.kind === 'extraction' ? i.regionId : '',
+            label: i.label,
+            from: i.value,
+            to: currentExtractionValue(i, amended),
+          }))
+          .filter((x) => x.from !== x.to);
+        if (next === null) {
+          setWork((w) => ({ ...w, recompute: w.recompute.filter((id) => id !== fieldId) }));
+          return;
         }
-        if (ex.waiting.length > 0) {
-          const who = clientContactFor(returnId)?.name.split(' ')[0] ?? 'the client';
-          return {
-            allowed: false,
-            reason: `${ex.waiting.length} question${ex.waiting.length === 1 ? ' is' : 's are'} still with ${who}. A reviewer cannot sign off on figures that may still change.`,
-          };
-        }
-        return { allowed: true, reason: '' };
+        setWork((w) => ({
+          ...w,
+          resolutions: {
+            ...w.resolutions,
+            [fieldId]: {
+              kind: 'recomputed', from: current?.value ?? null, to: next,
+              because: 'the amended document', by: user.id, at: now, subs,
+            },
+          },
+          recompute: w.recompute.filter((id) => id !== fieldId),
+          events: [...w.events, logEvent(returnId, `Recomputed line ${line}`)],
+        }));
       },
 
       undo: (returnId, fieldId) => {
@@ -401,14 +592,11 @@ export function WorkProvider({ children }: { children: React.ReactNode }) {
             ...w,
             resolutions: rest,
             recompute: w.recompute.filter((id) => !deps.includes(id)),
-            threads: prior?.kind === 'asked' ? w.threads.filter((t) => t.id !== prior.threadId) : w.threads,
-            tasks: prior?.kind === 'asked' ? w.tasks.filter((t) => t.id !== prior.taskId) : w.tasks,
+            threads: prior?.kind === 'asked' && prior.taskId ? w.threads.filter((t) => t.id !== prior.threadId) : w.threads,
+            tasks: prior?.kind === 'asked' && prior.taskId ? w.tasks.filter((t) => t.id !== prior.taskId) : w.tasks,
           };
         });
       },
-
-      recompute: (fieldId) =>
-        setWork((w) => ({ ...w, recompute: w.recompute.filter((id) => id !== fieldId) })),
 
       advance: (returnId, to) =>
         setWork((w) => ({
@@ -419,7 +607,7 @@ export function WorkProvider({ children }: { children: React.ReactNode }) {
 
       resetWork: () => setWork(emptyWork),
     };
-  }, [work, user.id, now, resolve, logEvent]);
+  }, [work, user.id, now, logEvent]);
 
   return <WorkContext.Provider value={value}>{children}</WorkContext.Provider>;
 }

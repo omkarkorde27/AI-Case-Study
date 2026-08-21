@@ -76,9 +76,10 @@ export default function ReturnLayout({ children }: { children: React.ReactNode }
               </Chip>
             </div>
           </div>
-          <dl className="hidden shrink-0 grid-cols-3 gap-4 text-right lg:grid">
+          <dl className="hidden shrink-0 grid-cols-4 gap-4 text-right lg:grid">
             {[
               { k: 'Need you', v: summary.open.length, warn: summary.open.length > 0 },
+              { k: 'Waiting', v: summary.waiting.length, warn: false },
               { k: 'Cleared', v: summary.cleared.length, warn: false },
               { k: 'Documents', v: docs.length, warn: false },
             ].map((s) => (

@@ -37,7 +37,7 @@ export default function ReviewPage() {
 function FormView({ returnId }: { returnId: string }) {
   const { get, set, push } = useUrlState();
   const { user } = useSession();
-  const { fields: workFields, exceptions, correct, accept, recompute, undo, work } = useWork();
+  const { fields: workFields, exceptions, correct, accept, recomputeLine, undo, work } = useWork();
 
 
   const fields = workFields(returnId);
@@ -157,7 +157,7 @@ function FormView({ returnId }: { returnId: string }) {
                         )}>
                           <span className="tnum w-9 shrink-0 text-2xs text-ink-subtle">{f.line}</span>
                           <span className="min-w-0 flex-1 truncate text-xs text-ink" title={f.label}>{f.label}</span>
-                          {f.needsRecompute && <Button variant="ghost" icon="refresh" onClick={() => recompute(f.id)}>Recompute</Button>}
+                          {f.needsRecompute && <Button variant="ghost" icon="refresh" onClick={() => recomputeLine(returnId, f.id)}>Recompute</Button>}
                           {resolution && <Button variant="ghost" icon="undo" onClick={() => undo(returnId, f.id)}>Undo</Button>}
                           <span className="w-44 shrink-0">
                             <Value

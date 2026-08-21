@@ -17,6 +17,8 @@ import { FieldTrace } from '@/lib/graph';
 
 export type Resolution =
   | { kind: 'accepted'; value: number | null; by: string; at: string }
+  | { kind: 'recomputed'; from: number | null; to: number; because: string; by: string; at: string;
+      subs: { regionId: string; label: string; from: number; to: number }[] }
   | { kind: 'rerun'; from: number | null; to: number; documentId: string; by: string; at: string;
       /** Which inputs the re-run replaced, so the trace can show the substitution. */
       subs: { regionId: string; label: string; from: number; to: number }[] }
@@ -27,6 +29,12 @@ export type Resolution =
 export type WorkState = {
   /** fieldId → what the user decided about it */
   resolutions: Record<string, Resolution>;
+  /** Messages appended to threads that came from the seeded world. */
+  threadAppends: Record<string, ThreadAppend[]>;
+  /** Requests the user withdrew by deciding without an answer. */
+  withdrawnRequests: string[];
+  /** Seeded tasks the user's actions have completed. */
+  completedTasks: string[];
   /** fieldIds flagged for recompute because something upstream was corrected */
   recompute: string[];
   /** returnId → stage the user advanced it to */
@@ -38,8 +46,13 @@ export type WorkState = {
   events: { id: string; returnId: string; at: string; summary: string; actorId: string }[];
 };
 
+export type ThreadAppend = {
+  id: string; authorId: string; body: string; createdAt: string; visibility: 'internal' | 'shared';
+};
+
 export const emptyWork: WorkState = {
-  resolutions: {}, recompute: [], stages: {}, threads: [], tasks: [], events: [],
+  resolutions: {}, threadAppends: {}, withdrawnRequests: [], completedTasks: [],
+  recompute: [], stages: {}, threads: [], tasks: [], events: [],
 };
 
 /* ------------------------------------------------------------------ *
@@ -86,12 +99,12 @@ export const EXCEPTION_LABEL: Record<ExceptionKind, string> = {
  * which is a different thing and the status model has to say so.
  */
 /**
- * A re-run produces a fresh value but decides nothing — the preparer still has
- * to accept or correct it. So it clears nothing; it changes the question from
- * "I cannot judge this" into one that can be judged.
+ * Re-running and recomputing produce a fresh figure but decide nothing — the
+ * preparer still has to accept, correct or escalate it. So they clear nothing;
+ * they turn "I cannot judge this" into something that can be judged.
  */
 export function isCleared(r: Resolution | null): boolean {
-  return !!r && r.kind !== 'asked' && r.kind !== 'rerun';
+  return !!r && r.kind !== 'asked' && r.kind !== 'rerun' && r.kind !== 'recomputed';
 }
 export function isWaiting(r: Resolution | null): boolean {
   return r?.kind === 'asked';
@@ -120,3 +133,34 @@ export type NextAction = {
   kind: 'work' | 'blocked' | 'ready' | 'done' | 'snoozed';
   size?: number;
 };
+
+/* ------------------------------------------------------------------ *
+ * The 2025 married-filing-jointly bracket table.
+ *
+ * Real brackets rather than a fudge factor: once the return re-totals itself
+ * after an amendment, the tax line has to move for a defensible reason.
+ * ------------------------------------------------------------------ */
+
+const MFJ_BRACKETS: [number, number][] = [
+  [23850, 0.10],
+  [96950, 0.12],
+  [206700, 0.22],
+  [394600, 0.24],
+  [501050, 0.32],
+  [751600, 0.35],
+  [Infinity, 0.37],
+];
+
+export function taxMFJ(taxableIncome: number): number {
+  let remaining = Math.max(0, taxableIncome);
+  let last = 0;
+  let tax = 0;
+  for (const [ceiling, rate] of MFJ_BRACKETS) {
+    const band = Math.min(remaining, ceiling - last);
+    if (band <= 0) break;
+    tax += band * rate;
+    remaining -= band;
+    last = ceiling;
+  }
+  return Math.round(tax);
+}

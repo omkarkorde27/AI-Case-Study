@@ -399,9 +399,9 @@ function flagshipThreads(rtn: TaxReturn): Thread[] {
       visibility: 'shared',
       participantIds: ['u_priya', 'u_carla'],
       messages: [
-        m('th_0142_c_m0', 'th_0142_c', 'u_priya', 'Could you send the 2025 K-1 from Kestrel when it arrives? We have last year’s on file but not this one.', -18),
-        m('th_0142_c_m1', 'th_0142_c', 'u_carla', 'Attached — I think this is the right one?', -16),
-        m('th_0142_c_m2', 'th_0142_c', 'u_priya', 'That one is the 2024 statement — same form, prior year. No problem at all, the 2025 one should say “2025” in the top right. Kestrel usually issues in early March.', -16),
+        m('th_0142_c_m0', 'th_0142_c', 'u_priya', 'Could you send the 2025 K-1 from Kestrel when it arrives? We have last year’s on file but not this one.', -12),
+        m('th_0142_c_m1', 'th_0142_c', 'u_carla', 'Attached — I think this is the right one?', -11),
+        m('th_0142_c_m2', 'th_0142_c', 'u_priya', 'That one is the 2024 statement — same form, prior year. No problem at all, the 2025 one should say “2025” in the top right. Kestrel usually issues in early March.', -11),
         m('th_0142_c_m3', 'th_0142_c', 'u_carla', 'Got it, found the right one. Uploaded just now.', -2),
       ],
       requests: [{
@@ -557,7 +557,7 @@ export function buildWorld(seed = 42): World {
       preparerId: isFlagship ? 'u_priya' : isPriyaPersonal ? 'u_naomi' : rng.pick(PREPARER_IDS),
       reviewerId: isFlagship || isPriyaPersonal ? 'u_marcus' : rng.pick(REVIEWER_IDS),
       deadline,
-      stageEnteredAt: daysFromToday(-rng.int(1, 26)),
+      stageEnteredAt: daysFromToday(isFlagship ? -1 : -rng.int(1, 26)),
       snoozedUntil: !isFlagship && rng.bool(0.06) ? daysFromToday(rng.int(2, 10)) : undefined,
       filedAt: stage === 'filed' ? daysFromToday(-rng.int(3, 30)) : undefined,
       documentCount: 0,
