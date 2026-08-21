@@ -148,6 +148,14 @@ line 13 moves the return exactly as specced.
   replace one another, facts accumulate.
 - "Not yet checked" no longer sits beside "Verified by PR", and a resolved card
   no longer repeats reasoning about a problem already dealt with.
+- Finishing the last exception wrapped back to the first unsettled line instead
+  of the finish line. The walk is forward-only now.
+- The header's blocker chip never changed, because `deriveStatus` could only add
+  tasks to the seeded set, never see them completed. It takes the live list now:
+  `2 open · 1 overdue` becomes `1 open · 1 overdue` once the re-run closes the
+  K-1 task.
+- The opening count read 7, not 8. A line parked with the client is still an
+  exception — you can chase it — and 8 is what the priority score is built on.
 
 ## Next
 

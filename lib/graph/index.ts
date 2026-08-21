@@ -280,19 +280,20 @@ const CLIENT_STAGE_COPY: Record<Stage, { headline: string; subhead: string }> = 
 };
 
 /**
- * `extra` carries whatever the current session has created or changed — tasks
- * minted by asking a client something, and a stage the user advanced. Passing
- * them in keeps this function pure while letting live work show up everywhere
- * status is rendered.
+ * `live.tasks` REPLACES the seeded task list rather than adding to it.
+ *
+ * That distinction matters: the session can complete a seeded task as well as
+ * create new ones, and an "extra tasks" signature could only ever add. It meant
+ * the header still read "2 open · 1 overdue" after the work that closed them.
  */
 export function deriveStatus(
   returnId: string,
-  extra: { tasks?: Task[]; stage?: Stage } = {},
+  live: { tasks?: Task[]; stage?: Stage } = {},
 ): DerivedStatus | null {
   const base = getReturn(returnId);
   if (!base) return null;
-  const rtn = extra.stage ? { ...base, stage: extra.stage } : base;
-  const tasks = [...tasksFor(returnId), ...(extra.tasks ?? [])];
+  const rtn = live.stage ? { ...base, stage: live.stage } : base;
+  const tasks = live.tasks ?? tasksFor(returnId);
   const blockers = tasks.filter((t) => t.status === 'open' && t.blocking);
   const overdueBlockers = blockers.filter((t) => daysBetween(t.dueDate) < 0);
 

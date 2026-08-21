@@ -38,7 +38,7 @@ type WorkContextValue = {
   canSendToReview: (returnId: string) => { allowed: boolean; reason: string };
   fields: (returnId: string) => ReturnField[];
   exceptions: (returnId: string) => ExceptionSummary;
-  exceptionCounts: (returnId: string) => { open: number; waiting: number; cleared: number; total: number };
+  exceptionCounts: (returnId: string) => { open: number; waiting: number; pending: number; cleared: number; total: number };
   openRequestFor: (returnId: string, fieldId: string) => { thread: Thread; requestId: string; due: string } | null;
   threads: (returnId: string) => Thread[];
   tasks: (returnId: string) => Task[];
@@ -283,14 +283,14 @@ export function WorkProvider({ children }: { children: React.ReactNode }) {
 
     const exceptionCounts = (returnId: string) => {
       const s = exceptions(returnId);
-      return { open: s.open.length, waiting: s.waiting.length, cleared: s.cleared.length, total: s.total };
+      return {
+        open: s.open.length, waiting: s.waiting.length,
+        pending: s.pending.length, cleared: s.cleared.length, total: s.total,
+      };
     };
 
     const status = (returnId: string) =>
-      deriveStatus(returnId, {
-        tasks: work.tasks.filter((t) => t.returnId === returnId),
-        stage: work.stages[returnId],
-      });
+      deriveStatus(returnId, { tasks: tasks(returnId), stage: work.stages[returnId] });
 
     const nextAction = (returnId: string): NextAction => {
       const stage = stageOf(returnId);
@@ -304,12 +304,15 @@ export function WorkProvider({ children }: { children: React.ReactNode }) {
       if (stage === 'client-signoff') return { label: 'Waiting on client sign-off', kind: 'blocked' };
       if (stage === 'e-file') return { label: 'Queued for e-file', kind: 'blocked' };
 
-      if (ex.open > 0) {
+      // Everything unsettled counts, including lines parked with the client —
+      // chasing one is still an action, and it keeps this number in step with
+      // the "8 exceptions to clear" the priority score is built on.
+      if (ex.pending > 0) {
         return {
-          label: `Clear ${ex.open} exception${ex.open === 1 ? '' : 's'}`,
+          label: `Clear ${ex.pending} exception${ex.pending === 1 ? '' : 's'}`,
           detail: ex.cleared ? `${ex.cleared} already cleared` : undefined,
           kind: 'work',
-          size: ex.open,
+          size: ex.pending,
         };
       }
       if (ex.waiting > 0) {

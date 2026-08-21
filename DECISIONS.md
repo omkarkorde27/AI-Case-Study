@@ -25,7 +25,10 @@ follow, and they are what every challenge below now hangs off:
 - **The queue walks everything unsettled, not just what needs a decision.** It
   first skipped lines already out with the client, so a preparer never saw a
   question they had asked and only found it by pressing Previous. Parked work is
-  still work you should lay eyes on before deciding the day is done.
+  still work you should lay eyes on before deciding the day is done — and it
+  counts in "clear 8 exceptions" for the same reason: chasing one is an action.
+  It also walks strictly forward, so finishing the last exception lands on the
+  finish line rather than wrapping back to something already passed.
 - **Every return has a worklist with a finish line.** An exception queue with
   progress, one decision at a time. The form is a toggle away, because browsing
   a return is not the job; clearing it is.
@@ -223,8 +226,14 @@ so by name.
 ## 06 · Return Status & Progress
 > *Evaluating: shared mental models, status legibility, and appropriate detail by audience.*
 
-**Status is derived, never typed.** A free-text status field is precisely what
-causes "In Progress" to mean six different things. Here it is computed:
+**Status is derived, never typed — from the *live* task list, not the seeded
+one.** `deriveStatus` originally took "extra tasks" and added them to the seeded
+set, which could only ever add. But a session closes seeded tasks as well as
+creating them, so the header went on reading *"2 open · 1 overdue"* after the
+work that closed them. It now takes the merged list outright.
+
+A free-text status field is precisely what causes "In Progress" to mean six
+different things. Here it is computed:
 
 ```
 stage    — furthest completed gate in a fixed 7-stage pipeline

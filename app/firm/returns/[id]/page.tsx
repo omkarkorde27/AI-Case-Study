@@ -74,7 +74,7 @@ export default function ReturnOverview() {
 
             {action.kind === 'work' && (
               <Button variant="primary" size="md" iconRight="arrowRight" onClick={() => router.push(`/firm/returns/${returnId}/review`)}>
-                Clear {summary.open.length} exception{summary.open.length === 1 ? '' : 's'}
+                Clear {summary.pending.length} exception{summary.pending.length === 1 ? '' : 's'}
               </Button>
             )}
             {action.kind === 'ready' && stage === 'preparation' && (
@@ -98,7 +98,7 @@ export default function ReturnOverview() {
                 <Meta className="tnum shrink-0">{summary.cleared.length} of {summary.total} cleared</Meta>
               </div>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
-                {summary.open.length > 0 && <Chip tone="ai" icon="sparkle">{summary.open.length} need you</Chip>}
+                {summary.open.length > 0 && <Chip tone="ai" icon="sparkle">{summary.open.length} need a decision</Chip>}
                 {summary.waiting.length > 0 && <Chip tone="warn" icon="clock">{summary.waiting.length} waiting on {contact?.name.split(' ')[0]}</Chip>}
                 {summary.cleared.length > 0 && <Chip tone="ok" icon="check">{summary.cleared.length} cleared</Chip>}
               </div>

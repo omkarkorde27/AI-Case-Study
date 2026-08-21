@@ -38,7 +38,7 @@ type Row = RankedReturn & { action: NextAction };
 
 export default function TodayPage() {
   const { user, allows } = useSession();
-  const { nextAction } = useWork();
+  const { nextAction, status: workStatus } = useWork();
   const router = useRouter();
   const canSeeAll = allows('view-all-returns');
   const [scope, setScope] = useState<'mine' | 'firm'>('mine');
@@ -58,9 +58,16 @@ export default function TodayPage() {
 
   // Next actions are recomputed whenever work changes, so clearing a return's
   // exceptions moves it out of "Needs you now" without a reload.
+  // Ranking runs off the seeded baseline, but what a row *says* has to reflect
+  // this session's work — otherwise a return still reads "1 late" after the
+  // thing that was late has been dealt with.
   const rows: Row[] | null = useMemo(
-    () => ranked?.map((r) => ({ ...r, action: nextAction(r.rtn.id) })) ?? null,
-    [ranked, nextAction],
+    () => ranked?.map((r) => ({
+      ...r,
+      action: nextAction(r.rtn.id),
+      status: workStatus(r.rtn.id) ?? r.status,
+    })) ?? null,
+    [ranked, nextAction, workStatus],
   );
 
   const counts = useMemo(() => {

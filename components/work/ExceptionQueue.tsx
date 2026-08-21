@@ -82,9 +82,11 @@ export function ExceptionQueue({ returnId }: { returnId: string }) {
    */
   const advanceToNextOpen = (justHandledId: string) => {
     const rest = summary.pending.filter((e) => e.field.id !== justHandledId);
-    if (rest.length === 0) { navigate('done'); return; }
-    const after = rest.find((e) => summary.all.indexOf(e) > index) ?? rest[0];
-    navigate(after.field.id);
+    // Forward only. Wrapping round to the first unsettled line meant finishing
+    // the last exception threw you back to one you had already walked past,
+    // instead of to the finish line that summarises what is left.
+    const after = rest.find((e) => summary.all.indexOf(e) > index);
+    navigate(after ? after.field.id : 'done');
   };
 
   useEffect(() => {
@@ -155,7 +157,7 @@ export function ExceptionQueue({ returnId }: { returnId: string }) {
           <Meta>
             {summary.cleared.length} cleared
             {summary.waiting.length > 0 && ` · ${summary.waiting.length} waiting on ${client?.name.split(' ')[0]}`}
-            {summary.open.length > 0 && ` · ${summary.open.length} left`}
+            {summary.pending.length > 0 && ` · ${summary.pending.length} left`}
           </Meta>
           <Button variant="ghost" icon="list" onClick={() => set({ mode: 'form', ex: null })}>
             Form view
