@@ -28,8 +28,12 @@ type SessionState = {
   /** Objects touched this session. A working set, not a history log. */
   workingSet: string[];
   pinned: string[];
-  /** Challenge 03 — resettable so the first-run flow can be replayed. */
-  onboarded: boolean;
+  /**
+   * Challenge 03 — an override only. Whether a client is new is normally
+   * derived from their return still sitting in Intake; this exists so the
+   * first-run flow can be replayed on demand.
+   */
+  replayFirstRun: boolean;
 };
 
 const initialState: SessionState = {
@@ -38,7 +42,7 @@ const initialState: SessionState = {
   viewAsClient: false,
   workingSet: [],
   pinned: [],
-  onboarded: false,
+  replayFirstRun: false,
 };
 
 type SessionContextValue = SessionState & {
@@ -53,7 +57,7 @@ type SessionContextValue = SessionState & {
   pin: (r: Ref) => void;
   unpin: (r: Ref) => void;
   clearWorkingSet: () => void;
-  setOnboarded: (v: boolean) => void;
+  setReplayFirstRun: (v: boolean) => void;
   resetSession: () => void;
   allows: (action: Action, target?: Ref) => boolean;
   why: (action: Action, target?: Ref) => string;
@@ -63,31 +67,45 @@ const SessionContext = createContext<SessionContextValue | null>(null);
 
 export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<SessionState>(initialState);
+  const [hydrated, setHydrated] = useState(false);
   const search = useSearchParams();
 
   // Hydrate from storage after mount so server and client first paint agree.
-  // Deferred a tick so it is a follow-up update rather than a synchronous
-  // cascade out of the first effect pass.
   useEffect(() => {
     const id = window.setTimeout(() => {
       try {
         const raw = window.localStorage.getItem(STORAGE_KEY);
         if (raw) setState((s) => ({ ...s, ...JSON.parse(raw) }));
       } catch { /* storage unavailable — defaults are fine */ }
+      setHydrated(true);
     }, 0);
     return () => window.clearTimeout(id);
   }, []);
 
+  // Gated on `hydrated` — without it the save fires on mount with the default
+  // state, the deferred read then loads that default back, and anything applied
+  // in between is lost. The same race bit the work store; fixing it there and
+  // not here is why a `?as=` persona reverted on the first click.
   useEffect(() => {
+    if (!hydrated) return;
     try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch { /* ignore */ }
-  }, [state]);
+  }, [state, hydrated]);
 
   // `?as=u_carla` lets a deep link carry its own viewer, which is what makes
   // "here is exactly what the client sees" shareable rather than describable.
-  // Derived rather than synced into state: the URL is already the source of
-  // truth, and copying it into state only creates a second one to keep aligned.
+  //
+  // It has to stick, not just apply to the page it arrived on: landing as Carla
+  // and then clicking anything used to silently revert to the stored persona,
+  // which made every client deep link a one-screen trip. Syncing an external
+  // system (the URL) into state is what effects are for.
   const asParam = search.get('as');
   const overrideUser = asParam ? getUser(asParam) : null;
+  useEffect(() => {
+    if (!hydrated || !overrideUser) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setState((s) => (s.userId === overrideUser.id ? s : { ...s, userId: overrideUser.id }));
+  }, [overrideUser, hydrated]);
+
   const user = overrideUser ?? getUser(state.userId) ?? getUser(DEFAULT_USER)!;
   const effectiveSide: 'firm' | 'client' =
     state.viewAsClient || user.side === 'client' || state.workspace === 'personal' ? 'client' : 'firm';
@@ -112,7 +130,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     pin: (r) => setState((s) => ({ ...s, pinned: [...new Set([refKey(r), ...s.pinned])].slice(0, 8) })),
     unpin: (r) => setState((s) => ({ ...s, pinned: s.pinned.filter((k) => k !== refKey(r)) })),
     clearWorkingSet: () => setState((s) => ({ ...s, workingSet: [] })),
-    setOnboarded: (onboarded) => setState((s) => ({ ...s, onboarded })),
+    setReplayFirstRun: (replayFirstRun) => setState((s) => ({ ...s, replayFirstRun })),
     resetSession: () => setState(initialState),
     allows: (action, target) => can(user, action, target).allowed,
     why: (action, target) => can(user, action, target).reason,

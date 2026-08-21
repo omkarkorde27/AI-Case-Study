@@ -13,8 +13,9 @@ import { getDocumentPages } from '@/lib/seed/documents';
 import { daysFromToday, TODAY } from '@/lib/seed/rng';
 import {
   Exception, ExceptionSummary, NextAction, Resolution, WorkState,
-  emptyWork, exceptionKind, isCleared, isExceptionField, isWaiting, taxMFJ,
+  ClientAnswer, emptyWork, exceptionKind, isCleared, isExceptionField, isWaiting, taxMFJ,
 } from './model';
+import { ClientItem, clientOpenItems } from './client';
 import { useSession } from '@/components/shell/session';
 
 const STORAGE_KEY = 'meridian.work.v2';
@@ -40,6 +41,14 @@ type WorkContextValue = {
   exceptions: (returnId: string) => ExceptionSummary;
   exceptionCounts: (returnId: string) => { open: number; waiting: number; pending: number; cleared: number; total: number };
   openRequestFor: (returnId: string, fieldId: string) => { thread: Thread; requestId: string; due: string } | null;
+  /** The single definition of what a client owes us. */
+  clientItems: (returnId: string, clientUserId: string) => ClientItem[];
+  /** What the client said about this line, once they have said it. */
+  clientAnswerFor: (returnId: string, fieldId: string) => { answer: ClientAnswer; thread: Thread } | null;
+  /** The client's answer — a fact she contributes, not a decision about the line. */
+  answerRequest: (returnId: string, item: ClientItem, answer: { text: string; documentId?: string }) => void;
+  /** "I need to check" — an honest move that is not silence. */
+  deferRequest: (returnId: string, item: ClientItem, note: string, days: number) => void;
   threads: (returnId: string) => Thread[];
   tasks: (returnId: string) => Task[];
   stageOf: (returnId: string) => Stage;
@@ -184,14 +193,23 @@ export function WorkProvider({ children }: { children: React.ReactNode }) {
 
     const mergeThread = (t: Thread): Thread => {
       const appends = work.threadAppends[t.id] ?? [];
-      const hasWithdrawn = t.requests.some((r) => work.withdrawnRequests.includes(r.id));
-      if (!appends.length && !hasWithdrawn) return t;
+      const touched = t.requests.some((r) =>
+        work.withdrawnRequests.includes(r.id) || work.clientAnswers[r.id] || work.dueOverrides[r.id]);
+      if (!appends.length && !touched) return t;
       return {
         ...t,
         messages: [...t.messages, ...appends.map((a) => ({ ...a, threadId: t.id }))],
-        requests: t.requests.map((r) => work.withdrawnRequests.includes(r.id)
-          ? { ...r, status: 'rejected' as const, fulfilledNote: 'Withdrawn — the line was decided without an answer' }
-          : r),
+        requests: t.requests.map((r) => {
+          if (work.withdrawnRequests.includes(r.id)) {
+            return { ...r, status: 'rejected' as const, fulfilledNote: 'Withdrawn — the line was decided without an answer' };
+          }
+          const answer = work.clientAnswers[r.id];
+          if (answer) {
+            return { ...r, status: 'fulfilled' as const, fulfilledNote: answer.text.slice(0, 120) };
+          }
+          const due = work.dueOverrides[r.id];
+          return due ? { ...r, dueDate: due } : r;
+        }),
         updatedAt: appends.length ? appends[appends.length - 1].createdAt : t.updatedAt,
       };
     };
@@ -347,6 +365,87 @@ export function WorkProvider({ children }: { children: React.ReactNode }) {
     return {
       work,
       stageOf, fields, exceptions, exceptionCounts, openRequestFor, threads, tasks, status, nextAction,
+
+      clientItems: (returnId, clientUserId) =>
+        clientOpenItems(returnId, clientUserId, threads(returnId), tasks(returnId), work.dueOverrides),
+
+      /**
+       * The answer comes back as evidence attached to the line, not as a
+       * decision about it. The preparer still enters the number — which is
+       * exactly why the exception re-opens rather than clearing itself.
+       */
+      clientAnswerFor: (returnId, fieldId) => {
+        const trace = traceField(returnId, fieldId);
+        const docIds = new Set((trace?.steps ?? []).map((s) => s.document?.id).filter(Boolean) as string[]);
+        for (const t of threads(returnId)) {
+          const anchored = (t.anchor.type === 'field' && t.anchor.id === fieldId)
+            || (t.anchor.type === 'document' && docIds.has(t.anchor.id));
+          if (!anchored) continue;
+          for (const r of t.requests) {
+            const answer = work.clientAnswers[r.id];
+            if (answer) return { answer, thread: t };
+          }
+        }
+        return null;
+      },
+
+      /**
+       * Answering fulfils the request — and because a preparer's exception is
+       * *derived* from having an open client request, the line un-parks itself
+       * on the firm's side with no second piece of state to keep in step.
+       *
+       * It does not clear the exception. Her answer is evidence; entering the
+       * number is still the preparer's call.
+       */
+      answerRequest: (returnId, item, answer) => {
+        const reply = {
+          id: `ans_${Math.random().toString(36).slice(2, 8)}`,
+          authorId: user.id, body: answer.text, createdAt: now, visibility: 'shared' as const,
+        };
+        const closing = tasks(returnId)
+          .filter((t) => t.status === 'open' && t.ownerSide === 'client'
+            && (t.id === item.id
+              || (item.threadId && t.anchor.type === 'thread' && t.anchor.id === item.threadId)
+              || (item.anchor?.type === 'document' && t.anchor.type === 'document' && t.anchor.id === item.anchor.id)))
+          .map((t) => t.id);
+
+        // A first upload is what actually moves a return out of Intake. Owen's
+        // first run used to end by flipping a flag; now it ends by changing the
+        // return, which is what the firm's side is reading anyway.
+        const leavingIntake = stageOf(returnId) === 'intake';
+
+        setWork((w) => ({
+          ...w,
+          stages: leavingIntake ? { ...w.stages, [returnId]: 'documents' as Stage } : w.stages,
+          clientAnswers: item.kind === 'request'
+            ? { ...w.clientAnswers, [item.id]: { requestId: item.id, text: answer.text, documentId: answer.documentId, by: user.id, at: now } }
+            : w.clientAnswers,
+          threadAppends: item.threadId
+            ? { ...w.threadAppends, [item.threadId]: [...(w.threadAppends[item.threadId] ?? []), reply] }
+            : w.threadAppends,
+          completedTasks: [...new Set([...w.completedTasks, ...closing])],
+          events: [
+            ...w.events,
+            logEvent(returnId, `${getUser(user.id)?.name.split(' ')[0]} answered: ${item.title}`),
+            ...(leavingIntake ? [logEvent(returnId, 'Document collection started')] : []),
+          ],
+        }));
+      },
+
+      deferRequest: (returnId, item, note, days) => {
+        const reply = {
+          id: `def_${Math.random().toString(36).slice(2, 8)}`,
+          authorId: user.id, body: note, createdAt: now, visibility: 'shared' as const,
+        };
+        setWork((w) => ({
+          ...w,
+          dueOverrides: { ...w.dueOverrides, [item.id]: daysFromToday(days) },
+          threadAppends: item.threadId
+            ? { ...w.threadAppends, [item.threadId]: [...(w.threadAppends[item.threadId] ?? []), reply] }
+            : w.threadAppends,
+          events: [...w.events, logEvent(returnId, `${getUser(user.id)?.name.split(' ')[0]} asked for more time on: ${item.title}`)],
+        }));
+      },
       canSendToReview: (returnId) => {
         const ex = exceptions(returnId);
         if (ex.open.length > 0) {

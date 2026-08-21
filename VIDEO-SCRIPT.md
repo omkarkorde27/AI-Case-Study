@@ -3,9 +3,8 @@
 Target: **8–10 minutes.** A screen recording with narration is what the brief
 asks for — no editing required.
 
-> **Status:** Role 1 (Priya, senior preparer) is built. Roles 2–6 are being
-> designed and built in sequence, and this script grows with them. Everything
-> below is current as of the Role 1 build.
+> **Status:** Roles 1 (Priya, preparer) and 2 (Owen and Carla, clients) are
+> built. Roles 3–6 follow, and this script grows with them.
 
 Set up before you record:
 - Browser at **1680 × 1000** or wider (the side-by-side evidence pane needs ≥1024px, the form view ≥1280px)
@@ -168,7 +167,44 @@ Walk the tabs without narrating much — let them speak.
 
 ---
 
-### 9:00 — Challenge 04 and close (60s)
+### 8:45 — Challenges 03, 04, 02 · the client's side (2m)
+
+**Owen — first login.** `/demo` → *Replay client first run* → switch to **Owen Hollis**.
+- > "A brand-new client. One card, one action, one accent colour on the page. The
+  > menu isn't hidden — every locked item says why it's locked, because hiding
+  > things makes people hunt for what they half-remember seeing."
+- Press **Upload it** → **Choose a file** → **Send to Priya**. Go back to Home.
+  - > "And it's over, because the return left Intake. 'New' isn't a flag here —
+    > it's derived from where the return actually is, so the screen and the state
+    > can't disagree."
+
+**Carla — one thing outstanding.** Switch persona to **Carla Ramirez**.
+- > "*Priya is waiting on one answer from you.* Not a dashboard — a client doesn't
+  > have the question a dashboard answers."
+- Open it. Pause on this screen.
+  - > "This is the challenge-four fix. Answering used to mean messages, then the
+    > document, then the questionnaire, then back. Four surfaces for one question.
+    > Here it's the question, the evidence, the answer and the conversation on one
+    > screen. She never navigates to answer."
+  - > "And look at how the disagreement is put. Priya sees a conflict between two
+    > extractions. Carla sees two statements from her broker with the figure that
+    > differs ringed on both, and picks the one that's final. Same data, the only
+    > framing she can act on."
+- Pick **the corrected statement** → **Send to Priya**. Back to home:
+  *"We're preparing your return."*
+
+**Now switch back to Priya** and open line 3a.
+- > "It's back on her plate — not cleared. Carla's answer is evidence; entering
+  > the number is still the preparer's call. Her choice is quoted at the top and
+  > promoted to the primary button."
+- Point at the header: blocking has dropped from two to one.
+  - > "That's the loop closing. One action on the client's side moved her home
+    > page, this queue, the status screen, the questions tab and the messages list
+    > — because they all read the same graph."
+
+---
+
+### 10:45 — Challenge 04 and close (60s)
 
 - Back in the review form view: open a document, then a thread from it. Watch the
   **breadcrumb** build; **Escape** pops one level.
@@ -187,7 +223,8 @@ Walk the tabs without narrating much — let them speak.
 ## If you only have four minutes
 
 Today (0:30) → line 3a, **already asked** (2:15) → the **stale K-1 re-run** and
-the **cascade** (3:00) → the gate and **Up next** (5:45) → close.
+the **cascade** (3:00) → **Carla answering and it landing back on Priya** (8:45)
+→ close.
 
-The re-run, the cascade and the gate are the three moments that show this is a
-workflow rather than a set of screens. Do not cut them.
+The re-run, the cascade and the client loop closing are the three moments that
+show this is a workflow rather than a set of screens. Do not cut them.

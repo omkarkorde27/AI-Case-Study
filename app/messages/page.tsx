@@ -3,7 +3,8 @@
 import { useMemo, useState } from 'react';
 import { AppShell } from '@/components/shell/AppShell';
 import { Thread } from '@/lib/types';
-import { allReturns, getClient, resolveRef, threadsFor } from '@/lib/graph';
+import { allReturns, getClient, resolveRef, returnForClientUser, returnsForPreparer } from '@/lib/graph';
+import { useWork } from '@/lib/work/store';
 import { formatDay } from '@/lib/format';
 import { daysBetween } from '@/lib/seed/rng';
 import { Chip, cx, Empty, Meta } from '@/components/ds/primitives';
@@ -41,18 +42,26 @@ export default function MessagesPage() {
 }
 
 function MessagesInner() {
-  const { viewAsClient, allows } = useSession();
+  const { user, viewAsClient, allows } = useSession();
+  const { threads: workThreads } = useWork();
   const canSeeInternal = allows('view-internal-notes') && !viewAsClient;
   const [filter, setFilter] = useState<(typeof FILTERS)[number]['key']>('all');
   const [selected, setSelected] = useState<string | null>(null);
 
+  // Your own book, not an arbitrary slice of the return table. Sampling the
+  // first sixty returns by id meant a preparer's most active client could be
+  // absent from their own inbox — which is how the flagship return had no
+  // conversations here at all.
   const all = useMemo(() => {
+    const scope = user.side === 'firm'
+      ? returnsForPreparer(user.id)
+      : [returnForClientUser(user.id)].filter(Boolean) as ReturnType<typeof allReturns>;
     const rows: { thread: Thread; returnId: string }[] = [];
-    for (const r of allReturns().slice(0, 60)) {
-      for (const t of threadsFor(r.id)) rows.push({ thread: t, returnId: r.id });
+    for (const r of scope) {
+      for (const t of workThreads(r.id)) rows.push({ thread: t, returnId: r.id });
     }
     return rows.sort((a, b) => +new Date(b.thread.updatedAt) - +new Date(a.thread.updatedAt));
-  }, []);
+  }, [user.id, user.side, workThreads]);
 
   const visible = useMemo(() => all.filter(({ thread }) => {
     if (thread.visibility === 'internal' && !canSeeInternal) return false;
@@ -104,7 +113,7 @@ function MessagesInner() {
       <div className="w-[340px] shrink-0 overflow-y-auto border-r border-line">
         {visible.length === 0 && <Empty icon="message" title="Nothing here" hint="Try another view." />}
         {visible.map(({ thread, returnId }) => {
-          const client = getClient(allReturns().find((r) => r.id === returnId)!.clientId);
+          const client = getClient(allReturns().find((r) => r.id === returnId)?.clientId ?? '');
           const anchor = resolveRef(thread.anchor, returnId);
           const active = current?.thread.id === thread.id;
           return (

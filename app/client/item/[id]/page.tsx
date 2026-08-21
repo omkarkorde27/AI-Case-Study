@@ -1,0 +1,290 @@
+'use client';
+
+import { useState } from 'react';
+import { useParams, useRouter } from 'next/navigation';
+import { getUser, returnForClientUser, formatDate, relativeDays } from '@/lib/graph';
+import { ClientItem, documentLabel } from '@/lib/work/client';
+import { useWork } from '@/lib/work/store';
+import { Avatar, Button, Chip, cx, Empty, Meta, Panel, PanelHeader } from '@/components/ds/primitives';
+import { Icon } from '@/components/ds/Icon';
+import { DocumentRender } from '@/components/docs/DocumentRender';
+import { useSession } from '@/components/shell/session';
+
+/* ==================================================================
+   Challenge 04 · one place to answer.
+
+   Answering used to mean: messages → find the thread → open the document →
+   questionnaire → task list → back. Four surfaces to settle one question, and
+   the exact "getting lost" the brief describes.
+
+   This is one view holding the question, the evidence, the answer, and the
+   conversation. She never navigates to answer — which is the only version of
+   "preserving context" that a client will ever notice.
+   ================================================================== */
+
+export default function ClientItemPage() {
+  const { id } = useParams<{ id: string }>();
+  const router = useRouter();
+  const { user, setReplayFirstRun } = useSession();
+  const { clientItems, answerRequest, deferRequest } = useWork();
+  const rtn = returnForClientUser(user.id);
+
+  const [text, setText] = useState('');
+  const [chosen, setChosen] = useState<string | null>(null);
+  const [deferring, setDeferring] = useState(false);
+  const [done, setDone] = useState(false);
+
+  if (!rtn) return <Empty icon="info" title="No return for this persona" />;
+  const items = clientItems(rtn.id, user.id);
+  const item = items.find((i) => i.id === id);
+  const preparer = getUser(rtn.preparerId);
+
+  // A missing item used to render the "thanks, that's sent" screen, which told
+  // the client they had done something they had not.
+  if (!item && !done) {
+    return (
+      <div className="grid h-full place-items-center px-6">
+        <div className="max-w-sm text-center">
+          <Icon name="check" size={20} className="mx-auto text-ink-subtle" />
+          <h2 className="mt-2 text-lg font-semibold text-ink">Nothing needed here</h2>
+          <p className="mt-1 text-sm text-ink-muted">
+            This has already been dealt with, or it was never yours to answer.
+          </p>
+          <Button size="md" className="mt-4" icon="arrowLeft" onClick={() => router.push('/client')}>
+            Back to your return
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  if (done || !item) {
+    return (
+      <div className="grid h-full place-items-center px-6">
+        <div className="max-w-sm text-center">
+          <span className="mx-auto grid size-11 place-items-center rounded-full bg-ok-soft text-ok">
+            <Icon name="check" size={22} />
+          </span>
+          <h2 className="mt-3 text-xl font-semibold text-ink">Thanks — that’s sent.</h2>
+          <p className="mt-1.5 text-sm text-ink-muted">
+            {preparer?.name.split(' ')[0]} has it. You will hear from us if anything else comes up.
+          </p>
+          <Button variant="primary" size="md" className="mt-5" icon="arrowLeft" onClick={() => router.push('/client')}>
+            Back to your return
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  const canSend = item.answerKind === 'choose-document' ? !!chosen : text.trim().length > 0;
+
+  function send() {
+    const answer = item!.answerKind === 'choose-document' && chosen
+      ? {
+          text: text.trim()
+            || `I checked with them — ${documentLabel(item!.candidates.find((c) => c.id === chosen)!).toLowerCase()} is the final one.`,
+          documentId: chosen,
+        }
+      : { text: text.trim() };
+    answerRequest(rtn!.id, item!, answer);
+    setReplayFirstRun(false);
+    setDone(true);
+  }
+
+  return (
+    <div className="h-full overflow-y-auto">
+      <div className="mx-auto max-w-3xl space-y-4 px-6 py-6">
+        <button onClick={() => router.push('/client')} className="flex items-center gap-1.5 text-xs text-ink-subtle hover:text-brand">
+          <Icon name="arrowLeft" size={13} /> Back to your return
+        </button>
+
+        {/* ---------------------------------------------- the question */}
+        <header>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Chip tone={item.overdue ? 'warn' : 'neutral'} icon="clock">
+              {item.overdue ? `Was due ${relativeDays(item.due)}` : `Due ${relativeDays(item.due)}`}
+            </Chip>
+            {item.fieldLabel && <Chip tone="neutral" icon="link">{item.fieldLabel}</Chip>}
+          </div>
+          <h1 className="mt-2 text-2xl font-semibold tracking-tight text-ink">{item.title}</h1>
+        </header>
+
+        {item.detail && (
+          <Panel>
+            <div className="flex gap-3 px-4 py-3.5">
+              <Avatar initials={getUser(item.askedBy)?.initials ?? 'PR'} size={26} tone="brand" />
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-semibold text-ink">
+                  {getUser(item.askedBy)?.name}
+                  <Meta className="ml-1.5 font-normal">{formatDate(item.askedAt)}</Meta>
+                </p>
+                <p className="mt-1 text-sm leading-relaxed whitespace-pre-line text-ink">{item.detail}</p>
+              </div>
+            </div>
+          </Panel>
+        )}
+
+        {/* ------------------------------------- the answer, in her terms */}
+        {item.answerKind === 'choose-document' ? (
+          <section>
+            <h2 className="text-sm font-semibold text-ink">Which of these is the final one?</h2>
+            <p className="mt-1 text-xs text-ink-muted">
+              Both came from the same payer. The highlighted figure is the one that differs.
+            </p>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              {item.candidates.map((doc) => {
+                const picked = chosen === doc.id;
+                return (
+                  <button
+                    key={doc.id}
+                    onClick={() => setChosen(doc.id)}
+                    className={cx(
+                      'rounded-md border-2 p-3 text-left transition-colors',
+                      picked ? 'border-brand bg-brand-soft' : 'border-line bg-surface hover:border-brand-line',
+                    )}
+                  >
+                    <span className="mb-2 flex items-center gap-2">
+                      <span className={cx(
+                        'grid size-4 place-items-center rounded-full border-2',
+                        picked ? 'border-brand bg-brand text-white' : 'border-line-strong',
+                      )}>
+                        {picked && <Icon name="check" size={10} />}
+                      </span>
+                      <span className="text-xs font-semibold text-ink">{documentLabel(doc)}</span>
+                      <Meta className="ml-auto">Received {formatDate(doc.uploadedAt)}</Meta>
+                    </span>
+                    <DocumentRender
+                      doc={doc}
+                      page={1}
+                      highlightRegionId={item.candidateRegions[doc.id]}
+                      interactive={false}
+                    />
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        ) : item.answerKind === 'upload' ? (
+          <Panel className="border-dashed">
+            <div className="px-4 py-8 text-center">
+              <Icon name="plus" size={22} className="mx-auto text-ink-subtle" />
+              <p className="mt-2 text-sm font-medium text-ink">Drop the document here</p>
+              <p className="mt-1 text-xs text-ink-subtle">PDF or a photo is fine — we will read it either way.</p>
+              <Button
+                variant="primary" size="md" className="mt-4" icon="plus"
+                onClick={() => { setText('Uploaded just now.'); }}
+              >
+                Choose a file
+              </Button>
+              {text && <p className="mt-2 text-xs text-ok">Ready to send.</p>}
+              <Meta className="mt-3 block">Simulated — no file actually leaves your machine.</Meta>
+            </div>
+          </Panel>
+        ) : null}
+
+        {/* ------------------------------------- her words */}
+        <section>
+          <label className="block">
+            <span className="text-sm font-semibold text-ink">
+              {item.answerKind === 'choose-document' ? 'Anything to add?' : 'Your answer'}
+            </span>
+            {item.answerKind !== 'choose-document' && (
+              <span className="mt-1.5 mb-2 flex gap-1.5">
+                {['Yes', 'No', 'I’m not sure'].map((quick) => (
+                  <button
+                    key={quick}
+                    onClick={() => setText(quick)}
+                    className={cx(
+                      'rounded-sm border px-3 py-1.5 text-xs transition-colors',
+                      text === quick ? 'border-brand bg-brand text-white' : 'border-line bg-surface text-ink-muted hover:border-brand-line',
+                    )}
+                  >
+                    {quick}
+                  </button>
+                ))}
+              </span>
+            )}
+            <textarea
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              rows={3}
+              placeholder={item.answerKind === 'choose-document' ? 'Optional' : 'Type your answer…'}
+              className="mt-1.5 w-full resize-none rounded-sm border border-line bg-surface px-3 py-2.5 text-sm outline-none focus:border-brand"
+            />
+          </label>
+
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <Button variant="primary" size="md" icon="arrowRight" disabled={!canSend} onClick={send}>
+              Send to {preparer?.name.split(' ')[0]}
+            </Button>
+            {/* The honest alternative to silence — which is what actually
+                produces overdue requests. */}
+            <Button size="md" icon="clock" onClick={() => setDeferring((v) => !v)}>
+              I need to check
+            </Button>
+          </div>
+
+          {deferring && (
+            <Panel className="mt-3 border-warn-line">
+              <div className="px-4 py-3">
+                <p className="text-xs text-ink">
+                  We will tell {preparer?.name.split(' ')[0]} you are on it and move the date, so this
+                  stops showing as late.
+                </p>
+                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  {[3, 7].map((d) => (
+                    <Button
+                      key={d}
+                      onClick={() => {
+                        deferRequest(rtn.id, item, `I need to check on this — can I come back to you within ${d} days?`, d);
+                        setReplayFirstRun(false);
+                        setDone(true);
+                      }}
+                    >
+                      Give me {d} days
+                    </Button>
+                  ))}
+                  <Button variant="ghost" onClick={() => setDeferring(false)}>Cancel</Button>
+                </div>
+              </div>
+            </Panel>
+          )}
+        </section>
+
+        <ItemConversation item={item} returnId={rtn.id} />
+      </div>
+    </div>
+  );
+}
+
+/** The history, on the same screen. Not a tab, not a different place. */
+function ItemConversation({ item, returnId }: { item: ClientItem; returnId: string }) {
+  const { threads } = useWork();
+  if (!item.threadId) return null;
+  const thread = threads(returnId).find((t) => t.id === item.threadId);
+  if (!thread || thread.messages.length <= 1) return null;
+
+  return (
+    <Panel>
+      <PanelHeader icon="message" title="Everything said about this" subtitle={thread.subject} />
+      <div className="space-y-2 px-4 py-3">
+        {thread.messages.map((m) => {
+          const author = getUser(m.authorId);
+          return (
+            <div key={m.id} className="flex gap-2.5">
+              <Avatar initials={author?.initials ?? '??'} size={22} tone={author?.side === 'client' ? 'client' : 'brand'} />
+              <div className="min-w-0 flex-1 rounded-sm border border-line bg-raised px-2.5 py-2">
+                <p className="flex items-center gap-1.5">
+                  <span className="text-2xs font-semibold text-ink">{author?.name}</span>
+                  <Meta className="ml-auto">{formatDate(m.createdAt)}</Meta>
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-ink">{m.body}</p>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </Panel>
+  );
+}

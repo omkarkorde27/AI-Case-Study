@@ -420,6 +420,47 @@ function flagshipThreads(rtn: TaxReturn): Thread[] {
   ];
 }
 
+/**
+ * Owen's first sitting, pinned.
+ *
+ * A first-run flow that depends on random generation is a first-run flow that
+ * sometimes has nothing to do. He gets exactly one open item and one short
+ * welcome, so the ten-second claim is testable rather than lucky.
+ */
+function newClientTasks(rtn: TaxReturn): Task[] {
+  return [{
+    id: 't_0007_00',
+    returnId: rtn.id,
+    title: 'Upload your 2025 W-2',
+    ownerId: 'u_owen',
+    ownerSide: 'client',
+    dueDate: daysFromToday(7),
+    status: 'open',
+    blocking: true,
+    anchor: ref('return', rtn.id),
+    createdAt: daysFromToday(-1),
+  }];
+}
+
+function newClientThreads(rtn: TaxReturn): Thread[] {
+  return [{
+    id: 'th_0007_a',
+    returnId: rtn.id,
+    anchor: ref('return', rtn.id),
+    subject: 'Welcome to Meridian',
+    visibility: 'shared',
+    participantIds: ['u_priya', 'u_owen'],
+    messages: [{
+      id: 'th_0007_a_m0', threadId: 'th_0007_a', authorId: 'u_priya',
+      body: 'Hi Owen — welcome aboard. I will handle your 2025 return. To get started I just need your W-2; everything else I will ask for as it comes up, one thing at a time.',
+      createdAt: daysFromToday(-1), visibility: 'shared',
+    }],
+    requests: [],
+    updatedAt: daysFromToday(-1),
+    resolved: false,
+  }];
+}
+
 function flagshipTasks(rtn: TaxReturn): Task[] {
   const t = (
     id: string, title: string, ownerId: string, ownerSide: 'firm' | 'client',
@@ -583,6 +624,9 @@ export function buildWorld(seed = 42): World {
     if (isFlagship) {
       tasks.push(...flagshipTasks(rtn));
       threads.push(...flagshipThreads(rtn));
+    } else if (isNewClient) {
+      tasks.push(...newClientTasks(rtn));
+      threads.push(...newClientThreads(rtn));
     } else {
       tasks.push(...buildTasksFor(rtn, rng, contactId));
       threads.push(...buildThreadsFor(rtn, docs.slice(0, 30), rng, contactId));

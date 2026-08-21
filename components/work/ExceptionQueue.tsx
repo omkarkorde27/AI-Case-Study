@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Ref } from '@/lib/types';
 import {
-  clientContactFor, getClient, getReturn, getUser, formatMoney, rankQueue,
+  clientContactFor, getClient, getDocument, getReturn, getUser, formatMoney, rankQueue,
   relativeDays, returnsForPreparer,
 } from '@/lib/graph';
 import { EXCEPTION_LABEL, Exception } from '@/lib/work/model';
@@ -42,7 +42,7 @@ function formatInput(value: number): string {
 export function ExceptionQueue({ returnId }: { returnId: string }) {
   const {
     exceptions, accept, correct, escalate, recomputeLine, rerun, undo,
-    chase, decideAnyway, openRequestFor,
+    chase, decideAnyway, openRequestFor, clientAnswerFor,
   } = useWork();
   const { allows, why } = useSession();
   const { get, set, push } = useUrlState();
@@ -121,8 +121,9 @@ export function ExceptionQueue({ returnId }: { returnId: string }) {
   if (currentId === 'done' || !current) return <QueueComplete returnId={returnId} />;
 
   const { field, trace, kind, resolution, rerun: rerunRecord } = current;
+  const clientReply = clientAnswerFor(returnId, field.id);
   // The card reflects what is true now, not what was true when extraction ran.
-  const shownInsight = displayedInsight(current, reviewer?.name.split(' ')[0]);
+  const shownInsight = displayedInsight(current, reviewer?.name.split(' ')[0], clientReply?.answer);
   const outstanding = openRequestFor(returnId, field.id);
   // After either a re-run or a recompute, the evidence should be the document
   // the figure now rests on — not the one it has just moved away from.
@@ -217,6 +218,24 @@ export function ExceptionQueue({ returnId }: { returnId: string }) {
                   <span>
                     Recomputed from the amended figures — {formatMoney(rerunRecord.from)} became{' '}
                     {formatMoney(rerunRecord.to)}. Every total below it on the return has re-run itself.
+                  </span>
+                </p>
+              </div>
+            )}
+            {/* The answer landed. It is evidence, not a decision — the line is
+                back on the preparer's plate, now with something to go on. */}
+            {clientReply && !resolution && (
+              <div className="mt-3 rounded-md border border-ok-line bg-ok-soft px-3 py-2.5">
+                <p className="flex items-start gap-1.5 text-xs text-ok">
+                  <Icon name="message" size={13} className="mt-px shrink-0" />
+                  <span>
+                    <span className="font-semibold">{client?.name.split(' ')[0]} answered. </span>
+                    “{clientReply.answer.text}”
+                    {clientReply.answer.documentId && (
+                      <span className="mt-0.5 block text-ok/80">
+                        Her answer points at {getDocument(clientReply.answer.documentId)?.title}.
+                      </span>
+                    )}
                   </span>
                 </p>
               </div>
@@ -450,14 +469,21 @@ export function ExceptionQueue({ returnId }: { returnId: string }) {
                 </>
               ) : kind === 'conflict' ? (
                 <>
-                  {sources.slice(0, 2).map((sr) => (
-                    <Button
-                      key={sr.input.label} variant="primary" icon="check"
-                      onClick={() => { accept(returnId, field.id, sr.input.value); advanceToNextOpen(field.id); }}
-                    >
-                      Use {formatMoney(sr.input.value)}
-                    </Button>
-                  ))}
+                  {sources.slice(0, 2).map((sr) => {
+                    const named = !!clientReply?.answer.documentId
+                      && sr.document?.id === clientReply.answer.documentId;
+                    return (
+                      <Button
+                        key={sr.input.label}
+                        variant={named || !clientReply?.answer.documentId ? 'primary' : 'secondary'}
+                        icon="check"
+                        onClick={() => { accept(returnId, field.id, sr.input.value); advanceToNextOpen(field.id); }}
+                      >
+                        Use {formatMoney(sr.input.value)}
+                        {named ? ` — ${client?.name.split(' ')[0]}’s answer` : ''}
+                      </Button>
+                    );
+                  })}
                   <Button icon="message" onClick={() => setMode('asking')}>Ask {client?.name.split(' ')[0]}</Button>
                 </>
               ) : kind === 'approval' ? (

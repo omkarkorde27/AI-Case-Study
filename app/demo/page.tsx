@@ -157,7 +157,7 @@ export default function DemoPage() {
           <Panel>
             <PanelHeader icon="user" title="Session" subtitle="Reset anything that only happens once." />
             <div className="flex flex-wrap items-center gap-2 px-3 py-3">
-              <Button icon="refresh" onClick={() => session.setOnboarded(false)}>
+              <Button icon="refresh" onClick={() => session.setReplayFirstRun(true)}>
                 Replay client first run
               </Button>
               <Button icon="x" onClick={() => session.clearWorkingSet()}>Clear working set</Button>

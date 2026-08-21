@@ -23,6 +23,7 @@ export const FIRM_NAV: NavSpec[] = [
 
 export const CLIENT_NAV: NavSpec[] = [
   { href: '/client', label: 'Home', icon: 'grid' },
+  { href: '/client/return', label: 'Your return', icon: 'list' },
   { href: '/client/documents', label: 'Documents', icon: 'doc' },
   { href: '/client/questions', label: 'Questions', icon: 'task' },
   { href: '/client/messages', label: 'Messages', icon: 'message' },

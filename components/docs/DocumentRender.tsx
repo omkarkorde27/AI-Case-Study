@@ -31,13 +31,15 @@ const FORM_META: Record<string, { form: string; blurb: string; year: string }> =
 };
 
 export function DocumentRender({
-  doc, page = 1, highlightRegionId, onRegionClick, className,
+  doc, page = 1, highlightRegionId, onRegionClick, className, interactive = true,
 }: {
   doc: SourceDocument;
   page?: number;
   highlightRegionId?: string | null;
   onRegionClick?: (r: Region) => void;
   className?: string;
+  /** Regions render as plain marks when the whole document is itself a control. */
+  interactive?: boolean;
 }) {
   const pages = getDocumentPages(doc);
   const current = pages.find((p) => p.page === page) ?? pages[0];
@@ -81,18 +83,18 @@ export function DocumentRender({
         {/* Boxes */}
         {current.regions.map((r) => {
           const isHit = r.id === highlightRegionId;
+          const Box = interactive ? 'button' : 'span';
           return (
-            <button
+            <Box
               key={r.id}
-              ref={isHit ? highlightRef : undefined}
-              type="button"
-              onClick={() => onRegionClick?.(r)}
+              ref={isHit ? (highlightRef as never) : undefined}
+              {...(interactive ? { type: 'button' as const, onClick: () => onRegionClick?.(r) } : {})}
               style={{ left: `${r.x}%`, top: `${r.y}%`, width: `${r.w}%`, height: `${r.h}%` }}
               className={cx(
                 'absolute flex flex-col justify-between rounded-[2px] border px-[6px] py-[3px] text-left transition-all',
                 isHit
                   ? 'z-10 border-brand bg-brand-soft ring-2 ring-brand ring-offset-1'
-                  : 'border-neutral-300 bg-white hover:border-brand-line hover:bg-brand-soft/40',
+                  : cx('border-neutral-300 bg-white', interactive && 'hover:border-brand-line hover:bg-brand-soft/40'),
               )}
               aria-current={isHit ? 'true' : undefined}
             >
@@ -102,7 +104,7 @@ export function DocumentRender({
               <span className="tnum truncate text-[11px] font-semibold text-neutral-900">
                 {r.rawValue}
               </span>
-            </button>
+            </Box>
           );
         })}
 

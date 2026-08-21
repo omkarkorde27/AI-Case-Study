@@ -12,11 +12,28 @@ import { Exception } from './model';
  * So the displayed insight is derived from the seeded one plus whatever has
  * happened to the line since.
  */
-export function displayedInsight(exception: Exception, reviewerName?: string): AIInsight | null {
+export function displayedInsight(
+  exception: Exception,
+  reviewerName?: string,
+  clientAnswer?: { text: string; documentId?: string },
+): AIInsight | null {
   const { insight, resolution, rerun, field } = exception;
 
   // A decision, if one has been made, is the most recent thing that happened.
   if (resolution) return decided(exception, resolution);
+
+  // The answer came back. "Ask the client" is no longer advice.
+  if (clientAnswer && insight && !rerun) {
+    const named = clientAnswer.documentId ? getDocument(clientAnswer.documentId) : null;
+    return {
+      ...insight,
+      uncertainty: null,
+      suggestedAction: named
+        ? `Answered — the client points at ${named.title}. Take the figure from that one.`
+        : `Answered: “${clientAnswer.text}”. Settle the line on that.`,
+    };
+  }
+
   if (!rerun) return insight;
 
   const at = rerun.at;

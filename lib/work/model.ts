@@ -50,6 +50,10 @@ export type WorkState = {
   threadAppends: Record<string, ThreadAppend[]>;
   /** Requests the user withdrew by deciding without an answer. */
   withdrawnRequests: string[];
+  /** Answers the client has given. Facts they contributed, not decisions. */
+  clientAnswers: Record<string, ClientAnswer>;
+  /** Due dates the client pushed out by saying they need more time. */
+  dueOverrides: Record<string, string>;
   /** Seeded tasks the user's actions have completed. */
   completedTasks: string[];
   /** fieldIds flagged for recompute because something upstream was corrected */
@@ -63,12 +67,22 @@ export type WorkState = {
   events: { id: string; returnId: string; at: string; summary: string; actorId: string }[];
 };
 
+export type ClientAnswer = {
+  requestId: string;
+  text: string;
+  /** Set when the answer was "this document is the right one". */
+  documentId?: string;
+  by: string;
+  at: string;
+};
+
 export type ThreadAppend = {
   id: string; authorId: string; body: string; createdAt: string; visibility: 'internal' | 'shared';
 };
 
 export const emptyWork: WorkState = {
   resolutions: {}, reruns: {}, threadAppends: {}, withdrawnRequests: [], completedTasks: [],
+  clientAnswers: {}, dueOverrides: {},
   recompute: [], stages: {}, threads: [], tasks: [], events: [],
 };
 

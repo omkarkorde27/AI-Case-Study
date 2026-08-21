@@ -151,6 +151,22 @@ thread, the request and the blocking task at once. The return starts reading
 "waiting on Carla" everywhere because that is now true — not because someone
 remembered to update a field.
 
+**Her answer is a fact she contributes, not a decision about the line.** When
+Carla picks the corrected statement, the exception does not clear — it comes
+back to Priya's queue with *"Carla answered: the corrected statement is the
+final one"* and her choice promoted to the primary button. Entering the number
+is still the preparer's call. That distinction is what stops the two roles
+reading as two apps sharing a database.
+
+**The line un-parks itself.** Because "waiting on the client" is *derived* from
+having an open client request, fulfilling the request releases the exception
+with no second piece of state to keep in step — the same reason status cannot
+drift.
+
+**And a client who cannot answer today has an honest move.** *I need to check*
+pushes the due date and tells the preparer, because the alternative the product
+was offering was silence, which is exactly what produces overdue requests.
+
 ---
 
 ## 03 · Where to Start
@@ -167,9 +183,15 @@ nothing competes above the fold.
 makes people hunt for something they half-remember seeing; showing them teaches
 the shape of the product while keeping exactly one thing to do.
 
-**The shell morphs rather than swapping.** When onboarding completes, deferred
-nav unlocks, the hero is replaced by the standing home, and the progress rail
-compacts. Same shell, different phase — never a second product.
+**"New" is derived, not flagged.** A client is new while their return is still
+in Intake — so uploading the W-2 moves the return to Documents, and *that* is
+what ends the first run. The first cut flipped an `onboarded` boolean, which
+meant the first-run screen and the actual state of the return could disagree.
+Same instinct as status: compute it, do not store it.
+
+**The shell morphs rather than swapping.** Deferred nav unlocks, the hero is
+replaced by the standing home, and the progress rail compacts. Same shell,
+different phase — never a second product.
 
 ---
 
@@ -194,6 +216,20 @@ Alongside it: a **Context Rail** holding the objects you have touched this
 session (a working set, not a history log — you can pin), and a **relationship
 strip** on every object showing what connects to it, which makes the underlying
 graph visible rather than merely implied.
+
+**On the client's side the same challenge has a blunter answer: don't make her
+navigate at all.** Answering one question used to mean messages → find the
+thread → open the document → questionnaire → back. Four surfaces to settle one
+question. The open-item view holds the question, the evidence, the answer
+control and the conversation on one screen. A client will never notice
+"preserved context" as a feature; she will notice never having been sent
+anywhere.
+
+**And the same disagreement is put in her terms.** The preparer sees line 3a as
+a conflict between two extractions. Carla sees **two statements from her
+broker, side by side, with the figure that differs ringed on both**, and is
+asked which is final. Identical underlying data; the only framing she can act
+on.
 
 ---
 
@@ -335,6 +371,13 @@ column of mixed states shifts horizontally as values change state and a return
 stops scanning as a column of numbers. Tabular numerals do the same job
 vertically. Small detail; it is the difference between a table that feels
 engineered and one that feels assembled.
+
+**The client sees the same nine states in her own language.** Identical
+treatments, different words: *ai-verified* reads "checked by your preparer",
+*locked* reads "set by law", *conflict* reads "we're confirming this". A
+confidence score is information a taxpayer cannot act on; whether a person has
+checked it is. The system does not fork — `<Value>` takes an `audience` prop
+that swaps vocabulary and nothing else.
 
 `/design-system` documents the whole contract.
 

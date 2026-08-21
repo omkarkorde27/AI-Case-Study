@@ -7,7 +7,7 @@ way it is; this file records *what happens next*.
 | Role | Status |
 |---|---|
 | 1 · Priya Raman — senior preparer | **Built, scenario complete** |
-| 2 · Carla Ramirez — individual client | Designed, awaiting go-ahead |
+| 2 · The individual client — Owen and Carla | **Built** |
 | 3 · Marcus Webb — review manager | Not started |
 | 4 · Theo Lindqvist — seasonal staff | Not started |
 | 5 · Priya's own return — dual hat | Not started |
@@ -241,7 +241,7 @@ line 13 moves the return exactly as specced.
 
 ## Next
 
-Role 2 — the individual client. Specced below, awaiting go-ahead.
+Role 3 — Marcus Webb, review manager. Not started.
 ---
 
 # Role 2 scenario — the individual client
@@ -375,7 +375,30 @@ Her progress rail, her headline and her subhead all derive from the same
 
 ---
 
-## What gets built
+## Shipped
+
+Both sittings verified by driving the browser end to end.
+
+- **Owen** — *"Let's get your 2025 return started"* → one card → upload → the
+  return leaves Intake → returning home reads *"Collecting your documents"*.
+- **Carla** — *"Priya is waiting on one answer from you"* → the composite item
+  → picks the corrected statement → *"We're preparing your return"*.
+- **Firm side** — line 3a un-parks, the card reads *"Carla answered…"*, her
+  choice becomes the primary button, blocking drops from 2 to 1, the questions
+  tab clears, and the thread appears in Priya's messages.
+
+### Three things Role 2 hit
+
+1. **The session store had the same hydration/save race as the work store** —
+   fixed in one place and not the other, so a `?as=` persona silently reverted
+   on the first click. *Lesson: when a bug is a class rather than an instance,
+   grep for the other instances.*
+2. **A missing item rendered the success screen**, telling a client they had
+   done something they had not. Absent and done are different states.
+3. **One question produced two items** — a request and the task tracking it.
+   Deduped by anchor, not by string similarity.
+
+## What was built
 
 | | |
 |---|---|

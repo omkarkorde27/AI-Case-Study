@@ -82,6 +82,25 @@ export const STATE_META: Record<ValueState, StateMeta> = {
   },
 };
 
+/**
+ * The same nine states, said in a taxpayer's language.
+ *
+ * Challenge 08's system does not fork for the client — the treatments are
+ * identical, only the words change. A confidence score is information a client
+ * cannot act on; "checked by your preparer" is.
+ */
+export const CLIENT_STATE_META: Record<ValueState, { label: string; meaning: string }> = {
+  readonly: { label: 'Fixed', meaning: 'A reference figure. Nothing to do with it.' },
+  derived: { label: 'Calculated', meaning: 'Worked out from other figures on your return.' },
+  editable: { label: 'You told us this', meaning: 'You gave us this figure, so you can change it.' },
+  'ai-unverified': { label: 'Being checked', meaning: 'Read from your documents. Your preparer is confirming it.' },
+  'ai-verified': { label: 'Checked by your preparer', meaning: 'Read from your documents and confirmed by a person.' },
+  'needs-approval': { label: 'With the reviewer', meaning: 'A second preparer is signing this off.' },
+  locked: { label: 'Set by law', meaning: 'Fixed by the tax rules — not something anyone can change.' },
+  conflict: { label: 'We’re confirming this', meaning: 'Two of your documents disagree. We have asked about it.' },
+  overridden: { label: 'Adjusted by your preparer', meaning: 'Your preparer replaced what was read from the document.' },
+};
+
 export const PROVENANCE_META: Record<Provenance, { label: string; hint: string }> = {
   extracted: { label: 'From document', hint: 'Lifted from a box on an uploaded document' },
   derived: { label: 'Calculated', hint: 'Computed from other lines on this return' },
@@ -115,6 +134,8 @@ export function ConfidenceDot({ confidence, className }: { confidence: number; c
 
 export type ValueProps = {
   state: ValueState;
+  /** Swaps the wording, never the treatment. */
+  audience?: 'firm' | 'client';
   value: number | null;
   text?: string;
   provenance?: Provenance;
@@ -136,7 +157,7 @@ export type ValueProps = {
 };
 
 export function Value({
-  state, value, text, confidence, verifiedBy, overriddenFrom, overriddenBy,
+  state, value, text, audience = 'firm', confidence, verifiedBy, overriddenFrom, overriddenBy,
   lockedReason, conflictCount, needsRecompute, stale,
   align = 'right', selected, onSelect, onCommit, editDeniedReason, className,
 }: ValueProps) {
@@ -201,9 +222,11 @@ export function Value({
           }
         : {})}
       title={
-        state === 'locked' ? lockedReason
+        state === 'locked' && audience === 'firm' ? lockedReason
         : editDeniedReason ? editDeniedReason
-        : `${meta.label} — ${meta.meaning}`
+        : audience === 'client'
+          ? `${CLIENT_STATE_META[state].label} — ${CLIENT_STATE_META[state].meaning}`
+          : `${meta.label} — ${meta.meaning}`
       }
       className={cx(
         'group/value flex w-full items-center gap-1.5 border-l-2 py-0.5 pl-1.5 pr-1 text-sm transition-colors',
