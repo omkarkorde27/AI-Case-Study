@@ -84,18 +84,28 @@ export default function ClientReturnPage() {
               have sent us, and the rest follow from the tax rules. Where we need something from
               you, we ask — you will find it on your home page rather than buried in here.
             </p>
+            {/* The example for each state is a real line off THIS return, not an
+                invented number. A legend showing $96,600 on a return whose
+                largest figure is $71,400 teaches the vocabulary and undermines
+                the page in the same breath. States this return does not use are
+                left out rather than illustrated with a figure that is not here. */}
             <ul className="space-y-1.5">
-              {(['ai-verified', 'derived', 'locked', 'editable'] as const).map((state) => (
-                <li key={state} className="flex items-start gap-2.5 rounded-sm border border-line bg-raised px-2.5 py-2">
-                  <span className="w-28 shrink-0">
-                    <Value state={state} value={state === 'locked' ? 30000 : state === 'editable' ? 7500 : 96600} audience="client" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-xs font-medium text-ink">{CLIENT_STATE_META[state].label}</span>
-                    <Meta className="block">{CLIENT_STATE_META[state].meaning}</Meta>
-                  </span>
-                </li>
-              ))}
+              {(['ai-verified', 'derived', 'locked', 'editable'] as const).map((state) => {
+                const example = all.find((f) => f.state === state && f.value !== null && f.value !== 0);
+                if (!example) return null;
+                return (
+                  <li key={state} className="flex items-start gap-2.5 rounded-sm border border-line bg-raised px-2.5 py-2">
+                    <span className="w-28 shrink-0">
+                      <Value state={state} value={example.value} audience="client" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-xs font-medium text-ink">{CLIENT_STATE_META[state].label}</span>
+                      <Meta className="block">{CLIENT_STATE_META[state].meaning}</Meta>
+                      <Meta className="block">e.g. {plainLabel(example.line, example.label)}</Meta>
+                    </span>
+                  </li>
+                );
+              })}
             </ul>
           </div>
         </Panel>

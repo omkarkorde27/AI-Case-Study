@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useParams, usePathname } from 'next/navigation';
 import { useEffect } from 'react';
-import { documentsFor, getClient, getReturn, getUser } from '@/lib/graph';
+import { getClient, getReturn, getUser } from '@/lib/graph';
 import { useWork } from '@/lib/work/store';
 import { relativeDays } from '@/lib/format';
 import { Chip, cx, Empty, Meta } from '@/components/ds/primitives';
@@ -38,7 +38,7 @@ export default function ReturnLayout({ children }: { children: React.ReactNode }
   const returnId = params.id;
   const rtn = getReturn(returnId);
   const { touch } = useSession();
-  const { status: workStatus, exceptions } = useWork();
+  const { status: workStatus, exceptions, documents } = useWork();
 
   useEffect(() => {
     if (rtn) touch({ type: 'return', id: rtn.id });
@@ -54,7 +54,7 @@ export default function ReturnLayout({ children }: { children: React.ReactNode }
   const status = workStatus(rtn.id)!;
   const summary = exceptions(rtn.id);
   const preparer = getUser(rtn.preparerId);
-  const docs = documentsFor(rtn.id);
+  const docs = documents(rtn.id);
 
   return (
     <div className="flex h-full min-h-0 flex-col">

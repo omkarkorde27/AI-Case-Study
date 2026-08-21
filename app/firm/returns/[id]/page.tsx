@@ -2,7 +2,7 @@
 
 import { useParams, useRouter } from 'next/navigation';
 import {
-  clientContactFor, documentsFor, eventsFor, getReturn, getUser,
+  clientContactFor, eventsFor, getReturn, getUser,
   questionsFor, STAGE_LABELS, formatDate, relativeDays,
 } from '@/lib/graph';
 import { daysBetween } from '@/lib/seed/rng';
@@ -25,7 +25,7 @@ export default function ReturnOverview() {
   const { id: returnId } = useParams<{ id: string }>();
   const router = useRouter();
   const { push } = useUrlState();
-  const { exceptions, status, stageOf, nextAction, advance, threads, work } = useWork();
+  const { exceptions, status, stageOf, nextAction, advance, threads, documents, work } = useWork();
 
   const rtn = getReturn(returnId);
   if (!rtn) return <Empty icon="info" title="No such return" />;
@@ -36,7 +36,10 @@ export default function ReturnOverview() {
   const stage = stageOf(returnId);
   const action = nextAction(returnId);
   const reviewer = getUser(rtn.reviewerId);
-  const docs = documentsFor(returnId);
+  // Through the work layer, so a document a client uploaded a minute ago is on
+  // the preparer's screen too. Reading the seed here is what let Owen's W-2 be
+  // visible on his own side and missing on hers.
+  const docs = documents(returnId);
   const questions = questionsFor(returnId);
   const openQuestions = questions.filter((q) => q.state !== 'answered').length;
   const liveThreads = threads(returnId);

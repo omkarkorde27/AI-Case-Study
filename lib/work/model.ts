@@ -52,6 +52,10 @@ export type WorkState = {
   withdrawnRequests: string[];
   /** Answers the client has given. Facts they contributed, not decisions. */
   clientAnswers: Record<string, ClientAnswer>;
+  /** Documents the client has put on file this session. Ids, not copies. */
+  uploads: string[];
+  /** Questionnaire answers, questionId → what they said. */
+  questionAnswers: Record<string, string>;
   /** Due dates the client pushed out by saying they need more time. */
   dueOverrides: Record<string, string>;
   /** Seeded tasks the user's actions have completed. */
@@ -82,7 +86,7 @@ export type ThreadAppend = {
 
 export const emptyWork: WorkState = {
   resolutions: {}, reruns: {}, threadAppends: {}, withdrawnRequests: [], completedTasks: [],
-  clientAnswers: {}, dueOverrides: {},
+  clientAnswers: {}, dueOverrides: {}, uploads: [], questionAnswers: {},
   recompute: [], stages: {}, threads: [], tasks: [], events: [],
 };
 

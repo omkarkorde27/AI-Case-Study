@@ -6,6 +6,8 @@ import { AppShell } from '@/components/shell/AppShell';
 import { Avatar, Button, Chip, cx, Meta, Panel, PanelHeader } from '@/components/ds/primitives';
 import { Icon } from '@/components/ds/Icon';
 import { useSession } from '@/components/shell/session';
+import { useWork } from '@/lib/work/store';
+import { NEW_CLIENT_RETURN_ID } from '@/lib/seed/onboarding';
 
 /* ==================================================================
    The reviewer's map.
@@ -134,6 +136,7 @@ const SIMULATED = [
 
 export default function DemoPage() {
   const session = useSession();
+  const { restartOnboarding, resetWork } = useWork();
   const router = useRouter();
 
   function go(href: string, persona?: string) {
@@ -157,11 +160,24 @@ export default function DemoPage() {
           <Panel>
             <PanelHeader icon="user" title="Session" subtitle="Reset anything that only happens once." />
             <div className="flex flex-wrap items-center gap-2 px-3 py-3">
-              <Button icon="refresh" onClick={() => session.setReplayFirstRun(true)}>
+              {/* Replaying has to put the account back, not just re-show the
+                  screen: a first run with three closed tasks behind it is a
+                  screenshot of one, not the thing itself. */}
+              <Button
+                icon="refresh"
+                onClick={() => {
+                  restartOnboarding(NEW_CLIENT_RETURN_ID);
+                  session.setReplayFirstRun(false);
+                  go('/client', 'u_owen');
+                }}
+              >
                 Replay client first run
               </Button>
               <Button icon="x" onClick={() => session.clearWorkingSet()}>Clear working set</Button>
-              <Button icon="undo" onClick={() => { session.resetSession(); router.push('/firm'); }}>
+              <Button
+                icon="undo"
+                onClick={() => { resetWork(); session.resetSession(); router.push('/firm'); }}
+              >
                 Reset everything
               </Button>
               <Meta className="ml-auto">

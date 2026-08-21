@@ -1,24 +1,41 @@
 'use client';
 
-import { useState } from 'react';
-import { questionsFor, returnForClientUser } from '@/lib/graph';
+import { useRouter } from 'next/navigation';
+import { questionsFor, returnForClientUser, getUser } from '@/lib/graph';
 import { SECTIONS } from '@/lib/seed/fixtures';
-import { Chip, cx, Empty, Meta, Panel } from '@/components/ds/primitives';
+import { questionSettled } from '@/lib/work/onboarding';
+import { useWork } from '@/lib/work/store';
+import { Button, Chip, cx, Empty, Meta, Panel, PanelHeader } from '@/components/ds/primitives';
 import { Icon } from '@/components/ds/Icon';
 import { useSession } from '@/components/shell/session';
 
 /**
- * Progressive disclosure on the client side: one section expanded at a time,
- * each collapsed section still reporting how much is left. Same mechanism as
- * the firm's return outline, tuned to a lower tolerance for density.
+ * The questionnaire, and a way out of it.
+ *
+ * Progressive disclosure on the client side: one section at a time, each
+ * collapsed section still reporting how much is left. Same mechanism as the
+ * firm's return outline, tuned to a lower tolerance for density.
+ *
+ * The part that was missing was the ending. A questionnaire that records
+ * answers and then says nothing leaves the client with no idea whether they are
+ * finished, and the preparer with no idea whether to wait. So the answers are
+ * *sent*, once, deliberately — and sending is what raises the next thing.
  */
 export default function ClientQuestions() {
   const { user } = useSession();
+  const router = useRouter();
+  const { work, answerQuestion, sendQuestionnaire, onboarding } = useWork();
   const rtn = returnForClientUser(user.id);
-  const [openSection, setOpenSection] = useState<string | null>(SECTIONS[0].key);
-  const [answers, setAnswers] = useState<Record<string, string>>({});
   if (!rtn) return <Empty icon="info" title="No return for this persona" />;
+
   const questions = questionsFor(rtn.id);
+  const given = work.questionAnswers;
+  const settled = questions.filter((q) => questionSettled(q, given));
+  const outstanding = questions.filter((q) => !questionSettled(q, given));
+  const ob = onboarding(rtn.id);
+  const step = ob?.steps.find((s) => s.key === 'questions') ?? null;
+  const preparer = getUser(rtn.preparerId);
+  const sent = step?.state === 'done';
 
   return (
     <div className="h-full overflow-y-auto">
@@ -26,60 +43,140 @@ export default function ClientQuestions() {
         <header>
           <h1 className="text-xl font-semibold tracking-tight text-ink">A few questions</h1>
           <p className="mt-1 text-sm text-ink-muted">
-            These help your preparer catch deductions you might otherwise miss. Answer what you can.
+            These help {preparer?.name.split(' ')[0]} catch deductions you might otherwise miss.
+            {step && !sent && ' Answer all six and send them over — it is one trip, not six.'}
           </p>
         </header>
+
+        {step && (
+          <Panel className={sent ? 'border-ok-line' : 'border-brand-line'}>
+            <div className="flex flex-wrap items-center gap-3 px-4 py-3.5">
+              <Icon
+                name={sent ? 'check' : 'task'}
+                size={16}
+                className={cx('shrink-0', sent ? 'text-ok' : 'text-brand')}
+              />
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium text-ink">
+                  {sent
+                    ? `Sent to ${preparer?.name.split(' ')[0]}.`
+                    : `${settled.length} of ${questions.length} answered`}
+                </p>
+                <Meta className="mt-0.5 block">
+                  {sent
+                    ? 'She has read these. Anything she needs to follow up on will come back as its own request.'
+                    : outstanding.length > 0
+                      ? `Still to do: ${outstanding[0].prompt}`
+                      : 'All answered — send them over.'}
+                </Meta>
+              </div>
+              {!sent && (
+                <Button
+                  variant="primary"
+                  size="md"
+                  icon="arrowRight"
+                  disabled={outstanding.length > 0}
+                  onClick={() => { sendQuestionnaire(rtn.id); router.push('/client'); }}
+                >
+                  Send to {preparer?.name.split(' ')[0]}
+                </Button>
+              )}
+            </div>
+          </Panel>
+        )}
 
         {SECTIONS.map((s) => {
           const items = questions.filter((q) => q.sectionKey === s.key);
           if (!items.length) return null;
-          const answered = items.filter((q) => q.state === 'answered' || answers[q.id]).length;
-          const isOpen = openSection === s.key;
+          const answered = items.filter((q) => questionSettled(q, given)).length;
+          const complete = answered === items.length;
           return (
             <Panel key={s.key}>
-              <button
-                onClick={() => setOpenSection(isOpen ? null : s.key)}
-                className="flex w-full items-center gap-2 px-4 py-3 text-left"
-              >
-                <Icon name={isOpen ? 'chevronDown' : 'chevronRight'} size={14} className="text-ink-subtle" />
-                <span className="flex-1 text-sm font-medium text-ink">{s.title}</span>
-                <Chip tone={answered === items.length ? 'ok' : 'neutral'} icon={answered === items.length ? 'check' : undefined}>
-                  {answered} of {items.length}
-                </Chip>
-              </button>
-              {isOpen && (
-                <ul className="border-t border-line">
-                  {items.map((q) => {
-                    const value = answers[q.id] ?? q.answer ?? '';
-                    return (
-                      <li key={q.id} className="border-b border-line px-4 py-3 last:border-0">
-                        <p className="text-sm text-ink">{q.prompt}</p>
-                        {q.helpText && <p className="mt-1 text-xs text-ink-muted">{q.helpText}</p>}
-                        <div className="mt-2 flex gap-1.5">
-                          {['Yes', 'No', 'Not sure'].map((opt) => (
-                            <button
-                              key={opt}
-                              onClick={() => setAnswers((a) => ({ ...a, [q.id]: opt }))}
-                              className={cx(
-                                'rounded-sm border px-3 py-1.5 text-xs transition-colors',
-                                value.startsWith(opt)
-                                  ? 'border-brand bg-brand text-white'
-                                  : 'border-line bg-surface text-ink-muted hover:border-brand-line',
+              <PanelHeader
+                title={s.title}
+                actions={
+                  <Chip tone={complete ? 'ok' : 'neutral'} icon={complete ? 'check' : undefined}>
+                    {answered} of {items.length}
+                  </Chip>
+                }
+              />
+              <ul>
+                {items.map((q) => {
+                  const answer = given[q.id] ?? q.answer ?? '';
+                  const followUp = q.state === 'needs-followup';
+                  const fromSignup = q.state === 'answered' && !given[q.id];
+                  const isSettled = questionSettled(q, given);
+                  return (
+                    <li key={q.id} className="border-b border-line px-4 py-3.5 last:border-0">
+                      <div className="flex items-start gap-2">
+                        <Icon
+                          name={isSettled ? 'check' : 'dot'}
+                          size={13}
+                          className={cx('mt-0.5 shrink-0', isSettled ? 'text-ok' : 'text-ink-subtle')}
+                        />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm text-ink">{q.prompt}</p>
+
+                          {/* An answer that came from somewhere else says so.
+                              A pre-filled field with no explanation reads as the
+                              product having decided something on your behalf. */}
+                          {fromSignup && (
+                            <p className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                              <Chip tone="ok" icon="check">{q.answer}</Chip>
+                              <Meta>from your signup form</Meta>
+                            </p>
+                          )}
+
+                          {followUp ? (
+                            <div className="mt-2 rounded-sm border border-warn-line bg-warn-soft px-3 py-2.5">
+                              <p className="text-xs text-ink">
+                                <span className="font-semibold">You told us:</span> {q.answer}
+                              </p>
+                              <p className="mt-1.5 text-xs text-ink-muted">{q.helpText}</p>
+                              <input
+                                value={given[q.id] ?? ''}
+                                onChange={(e) => answerQuestion(q.id, e.target.value)}
+                                disabled={sent}
+                                placeholder="e.g. eight months"
+                                className="mt-2 w-full rounded-sm border border-line bg-surface px-2.5 py-1.5 text-xs outline-none focus:border-brand disabled:opacity-60"
+                              />
+                            </div>
+                          ) : (
+                            <>
+                              {q.helpText && !fromSignup && (
+                                <p className="mt-1 text-xs text-ink-muted">{q.helpText}</p>
                               )}
-                            >
-                              {opt}
-                            </button>
-                          ))}
+                              <div className="mt-2 flex gap-1.5">
+                                {['Yes', 'No', 'Not sure'].map((opt) => (
+                                  <button
+                                    key={opt}
+                                    disabled={sent}
+                                    onClick={() => answerQuestion(q.id, opt)}
+                                    className={cx(
+                                      'rounded-sm border px-3 py-1.5 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-60',
+                                      answer.startsWith(opt)
+                                        ? 'border-brand bg-brand text-white'
+                                        : 'border-line bg-surface text-ink-muted hover:border-brand-line',
+                                    )}
+                                  >
+                                    {opt}
+                                  </button>
+                                ))}
+                              </div>
+                            </>
+                          )}
                         </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
             </Panel>
           );
         })}
-        <Meta className="block">Answers are held in memory only — reloading restores the seeded state.</Meta>
+        <Meta className="block">
+          Answers are held in memory only — reloading the tab restores the seeded state.
+        </Meta>
       </div>
     </div>
   );

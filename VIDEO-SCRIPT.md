@@ -1,6 +1,6 @@
 # Walkthrough script
 
-Target: **8–10 minutes.** A screen recording with narration is what the brief
+Target: **9–11 minutes.** A screen recording with narration is what the brief
 asks for — no editing required.
 
 > **Status:** Roles 1 (Priya, preparer) and 2 (Owen and Carla, clients) are
@@ -167,16 +167,40 @@ Walk the tabs without narrating much — let them speak.
 
 ---
 
-### 8:45 — Challenges 03, 04, 02 · the client's side (2m)
+### 8:45 — Challenges 03, 04, 02 · the client's side (2m 45s)
 
-**Owen — first login.** `/demo` → *Replay client first run* → switch to **Owen Hollis**.
+**Owen — first login.** `/demo` → *Replay client first run* (this lands you on
+his home as Owen).
 - > "A brand-new client. One card, one action, one accent colour on the page. The
   > menu isn't hidden — every locked item says why it's locked, because hiding
   > things makes people hunt for what they half-remember seeing."
-- Press **Upload it** → **Choose a file** → **Send to Priya**. Go back to Home.
-  - > "And it's over, because the return left Intake. 'New' isn't a flag here —
-    > it's derived from where the return actually is, so the screen and the state
-    > can't disagree."
+- Point at **Getting set up · 1 of 4 done**.
+  - > "And one card at a time only reads as progress if you can see the whole. He
+    > arrives with something already behind him — the engagement letter he signed
+    > before logging in."
+- **Upload it** → **Choose a file**. *Pause here.*
+  - > "It confirms by showing the form back. You can't tell whether
+    > `w2-final-2.pdf` was the right file. You can tell instantly whether this is
+    > your W-2 — and it's the first time the product shows it can read, rather
+    > than saying so."
+- **Send to Priya** → back on Home.
+  - > "Wages seventy-one four, tax withheld eight-five-six-eight — read back to
+    > him in her own words. Two of four done, and beat three has appeared."
+- **Questions** → answer the open ones. Land on the last one.
+  - > "Three seeded states, and each does work. The interest question is already
+    > filled in from his signup form. This one is answered *and still not
+    > finished* — he said his mother lived with him, Priya needs the number of
+    > months. That state exists in every real practice and almost no
+    > questionnaire admits to it."
+- **Send to Priya**. Home again.
+  - > "And there's the fourth beat — which didn't exist a moment ago. It exists
+    > because he said Harbourline pays him interest. The checklist grew out of
+    > what he told us."
+- Upload the 1099-INT → **Documents**, then **Your return**.
+  - > "Everything he sent, everything we're still waiting for, and both of his
+    > forms marked *read*. And his return: seventy-one four plus two-fourteen,
+    > refund eleven ninety-nine. The last beat pays off the first — every figure
+    > traces back to a box on a document he uploaded ten minutes ago."
 
 **Carla — one thing outstanding.** Switch persona to **Carla Ramirez**.
 - > "*Priya is waiting on one answer from you.* Not a dashboard — a client doesn't
@@ -204,7 +228,7 @@ Walk the tabs without narrating much — let them speak.
 
 ---
 
-### 10:45 — Challenge 04 and close (60s)
+### 11:30 — Challenge 04 and close (60s)
 
 - Back in the review form view: open a document, then a thread from it. Watch the
   **breadcrumb** build; **Escape** pops one level.
@@ -223,8 +247,10 @@ Walk the tabs without narrating much — let them speak.
 ## If you only have four minutes
 
 Today (0:30) → line 3a, **already asked** (2:15) → the **stale K-1 re-run** and
-the **cascade** (3:00) → **Carla answering and it landing back on Priya** (8:45)
-→ close.
+the **cascade** (3:00) → **Owen's four beats, compressed to the W-2 and the
+question that raises the next request** (8:45) → **Carla answering and it landing
+back on Priya** → close.
 
-The re-run, the cascade and the client loop closing are the three moments that
-show this is a workflow rather than a set of screens. Do not cut them.
+The re-run, the cascade, the checklist growing from an answer, and the client
+loop closing are the four moments that show this is a workflow rather than a set
+of screens. Do not cut them.

@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { getUser, returnForClientUser, formatDate, relativeDays } from '@/lib/graph';
 import { ClientItem, documentLabel } from '@/lib/work/client';
+import { pendingDoc } from '@/lib/seed/onboarding';
+import { stepForTask } from '@/lib/work/onboarding';
 import { useWork } from '@/lib/work/store';
 import { Avatar, Button, Chip, cx, Empty, Meta, Panel, PanelHeader } from '@/components/ds/primitives';
 import { Icon } from '@/components/ds/Icon';
@@ -26,11 +28,12 @@ export default function ClientItemPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const { user, setReplayFirstRun } = useSession();
-  const { clientItems, answerRequest, deferRequest } = useWork();
+  const { clientItems, answerRequest, deferRequest, completeStep, onboarding } = useWork();
   const rtn = returnForClientUser(user.id);
 
   const [text, setText] = useState('');
   const [chosen, setChosen] = useState<string | null>(null);
+  const [uploaded, setUploaded] = useState(false);
   const [deferring, setDeferring] = useState(false);
   const [done, setDone] = useState(false);
 
@@ -59,6 +62,11 @@ export default function ClientItemPage() {
   }
 
   if (done || !item) {
+    // What happens next is the only thing worth saying here, and it is a fact
+    // about the account rather than a message we compose: the spine already
+    // knows which beat is now current.
+    const ob = onboarding(rtn.id);
+    const upNext = ob?.current ?? null;
     return (
       <div className="grid h-full place-items-center px-6">
         <div className="max-w-sm text-center">
@@ -67,19 +75,48 @@ export default function ClientItemPage() {
           </span>
           <h2 className="mt-3 text-xl font-semibold text-ink">Thanks — that’s sent.</h2>
           <p className="mt-1.5 text-sm text-ink-muted">
-            {preparer?.name.split(' ')[0]} has it. You will hear from us if anything else comes up.
+            {ob && ob.complete
+              ? `That is everything ${preparer?.name.split(' ')[0]} needs. She is starting on your return now.`
+              : upNext
+                ? `${preparer?.name.split(' ')[0]} has it. Next: ${upNext.title.toLowerCase()}.`
+                : `${preparer?.name.split(' ')[0]} has it. You will hear from us if anything else comes up.`}
           </p>
-          <Button variant="primary" size="md" className="mt-5" icon="arrowLeft" onClick={() => router.push('/client')}>
-            Back to your return
+          <Button
+            variant="primary" size="md" className="mt-5"
+            icon={upNext ? undefined : 'arrowLeft'}
+            iconRight={upNext ? 'arrowRight' : undefined}
+            onClick={() => router.push(upNext?.href ?? '/client')}
+          >
+            {upNext ? upNext.cta : 'Back to your return'}
           </Button>
+          {upNext && (
+            <button onClick={() => router.push('/client')} className="mt-3 block w-full text-2xs text-ink-subtle underline hover:text-ink">
+              Back to your return
+            </button>
+          )}
         </div>
       </div>
     );
   }
 
-  const canSend = item.answerKind === 'choose-document' ? !!chosen : text.trim().length > 0;
+  // The beat of the onboarding spine this item is, if it is one. An upload is
+  // finished by the file arriving, not by anything typed — so the send button
+  // waits on the file, and the note stays optional.
+  const step = stepForTask(item.id);
+  const filed = step?.documentId ? pendingDoc(step.documentId) : null;
+  const canSend = item.answerKind === 'choose-document'
+    ? !!chosen
+    : item.answerKind === 'upload'
+      ? uploaded
+      : text.trim().length > 0;
 
   function send() {
+    if (step) {
+      completeStep(rtn!.id, step.key, text);
+      setReplayFirstRun(false);
+      setDone(true);
+      return;
+    }
     const answer = item!.answerKind === 'choose-document' && chosen
       ? {
           text: text.trim()
@@ -166,30 +203,64 @@ export default function ClientItemPage() {
             </div>
           </section>
         ) : item.answerKind === 'upload' ? (
-          <Panel className="border-dashed">
-            <div className="px-4 py-8 text-center">
-              <Icon name="plus" size={22} className="mx-auto text-ink-subtle" />
-              <p className="mt-2 text-sm font-medium text-ink">Drop the document here</p>
-              <p className="mt-1 text-xs text-ink-subtle">PDF or a photo is fine — we will read it either way.</p>
-              <Button
-                variant="primary" size="md" className="mt-4" icon="plus"
-                onClick={() => { setText('Uploaded just now.'); }}
-              >
-                Choose a file
-              </Button>
-              {text && <p className="mt-2 text-xs text-ok">Ready to send.</p>}
-              <Meta className="mt-3 block">Simulated — no file actually leaves your machine.</Meta>
-            </div>
-          </Panel>
+          uploaded && filed ? (
+            /* Showing the form back, not a filename.
+               A client cannot tell whether "w2-final(2).pdf" was the right file;
+               they can tell instantly whether the page in front of them is
+               their W-2. This is also the first time the product demonstrates
+               it can read — before anybody claims it. */
+            <Panel className="border-ok-line">
+              <PanelHeader
+                icon="check"
+                title="This is what we have"
+                subtitle={filed.title}
+                actions={
+                  <Button variant="ghost" icon="undo" onClick={() => { setUploaded(false); setText(''); }}>
+                    Choose a different file
+                  </Button>
+                }
+              />
+              <div className="bg-sunken p-4">
+                <DocumentRender doc={filed} page={1} interactive={false} />
+              </div>
+              <div className="border-t border-line px-4 py-2.5">
+                <Meta className="block">
+                  Simulated — no file leaves your machine, and the form above is rendered from
+                  mock data rather than read from an upload.
+                </Meta>
+              </div>
+            </Panel>
+          ) : (
+            <Panel className="border-dashed">
+              <div className="px-4 py-8 text-center">
+                <Icon name="plus" size={22} className="mx-auto text-ink-subtle" />
+                <p className="mt-2 text-sm font-medium text-ink">Drop the document here</p>
+                <p className="mt-1 text-xs text-ink-subtle">PDF or a photo is fine — we will read it either way.</p>
+                <Button
+                  variant="primary" size="md" className="mt-4" icon="plus"
+                  onClick={() => { setUploaded(true); setText('Uploaded just now.'); }}
+                >
+                  Choose a file
+                </Button>
+                {/* Not every request has a pinned document behind it to show
+                    back, so the plain case still has to confirm the file landed. */}
+                {uploaded && <p className="mt-2 text-xs text-ok">Ready to send.</p>}
+                <Meta className="mt-3 block">Simulated — no file actually leaves your machine.</Meta>
+              </div>
+            </Panel>
+          )
         ) : null}
 
-        {/* ------------------------------------- her words */}
+        {/* ------------------------------------- their words
+            An upload is not a question, so it does not get answer controls.
+            Offering "Yes / No / I'm not sure" against a document request is the
+            interface asking something it does not want to know. */}
         <section>
           <label className="block">
             <span className="text-sm font-semibold text-ink">
-              {item.answerKind === 'choose-document' ? 'Anything to add?' : 'Your answer'}
+              {item.answerKind === 'text' ? 'Your answer' : 'Anything to add?'}
             </span>
-            {item.answerKind !== 'choose-document' && (
+            {item.answerKind === 'text' && (
               <span className="mt-1.5 mb-2 flex gap-1.5">
                 {['Yes', 'No', 'I’m not sure'].map((quick) => (
                   <button
@@ -208,8 +279,8 @@ export default function ClientItemPage() {
             <textarea
               value={text}
               onChange={(e) => setText(e.target.value)}
-              rows={3}
-              placeholder={item.answerKind === 'choose-document' ? 'Optional' : 'Type your answer…'}
+              rows={item.answerKind === 'text' ? 3 : 2}
+              placeholder={item.answerKind === 'text' ? 'Type your answer…' : 'Optional'}
               className="mt-1.5 w-full resize-none rounded-sm border border-line bg-surface px-3 py-2.5 text-sm outline-none focus:border-brand"
             />
           </label>

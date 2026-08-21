@@ -103,7 +103,15 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!hydrated || !overrideUser) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setState((s) => (s.userId === overrideUser.id ? s : { ...s, userId: overrideUser.id }));
+    setState((s) => {
+      // A client persona never wears the personal-return hat. The amber band is
+      // a signal for firm staff who also have a return of their own; left over
+      // from a previous persona it greets a brand-new client with "welcome back
+      // to your personal return", which is two wrong things at once.
+      const workspace = overrideUser.side === 'client' ? 'firm' : s.workspace;
+      if (s.userId === overrideUser.id && s.workspace === workspace) return s;
+      return { ...s, userId: overrideUser.id, workspace };
+    });
   }, [overrideUser, hydrated]);
 
   const user = overrideUser ?? getUser(state.userId) ?? getUser(DEFAULT_USER)!;
@@ -117,8 +125,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     effectiveSide,
     density: effectiveSide === 'client' ? 'comfortable' : 'dense',
     setUserId: (id) => setState((s) => ({
-      ...s, userId: id, viewAsClient: false,
-      workspace: getUser(id)?.side === 'firm' ? 'firm' : 'firm',
+      ...s, userId: id, viewAsClient: false, workspace: 'firm',
     })),
     setWorkspace: (workspace) => setState((s) => ({ ...s, workspace })),
     setViewAsClient: (viewAsClient) => setState((s) => ({ ...s, viewAsClient })),

@@ -349,16 +349,55 @@ session is having nothing to do.
 
 ---
 
-## 2a · Owen, first run
+## 2a · Owen, first run — the four-beat spine
 
-Already partly built. What it needs to become real:
+The brief asks for this one literally: *"Hardcode a sample new-client account
+with a few tasks, documents, and questionnaire items in various states, and
+build the real onboarding flow around that fake data."* The account is
+`lib/seed/onboarding.ts`; the flow is what the four beats do to each other.
 
-- The one action **actually does something** (R7 — no affordance without
-  behaviour). Uploading marks the intake task complete, advances the return
-  from Intake to Documents, and appears on the firm's side.
-- Deferred nav unlocks **because a condition changed**, not because a flag flipped.
-- Ends on the same "nothing needed from you" state as 2b, so both sittings of the
-  role converge on one resting place.
+| # | Beat | State at seed | What finishing it produces |
+|---|---|---|---|
+| 1 | Sign your engagement letter | **task done**, document on file | the rail opens with something already behind him |
+| 2 | Upload your 2025 W-2 | **task open**, due in 7 days | the W-2 joins the return · Priya reads it back · beat 3 raised |
+| 3 | Answer six questions | **locked** — "we ask these once your W-2 is in" | answers sent · Priya's reply raises beat 4 |
+| 4 | Upload the 1099-INT | **not yet raised** | the return leaves Documents for Preparation |
+
+The questionnaire carries the three states the brief asks for, and each one does
+work rather than decorating the list:
+
+- **answered** — *"Did any bank pay you interest?" → "Yes — Harbourline Savings,
+  from your signup form."* This is what justifies beat 4 existing at all.
+- **unanswered** — four ordinary questions.
+- **needs-followup** — *"Yes, my mother, for part of the year"* with Priya's own
+  note: she needs the number of months. Answered and still not finished is the
+  state that exists in practice and that most questionnaires pretend does not.
+
+**One beat completing is one event, not four.** The document goes on file, the
+task closes, both halves of the exchange land in the thread, and the next task is
+raised — in one action, because splitting them is how a client ends up with a
+closed task and a preparer who was never told.
+
+**No step counter anywhere.** A step is done because its task is closed, current
+because it is the first that is not, upcoming because the task that would make it
+current has not been raised. A counter plus a task list is two facts that can
+disagree, and the client's screen would then be arguing with the firm's.
+
+**Every surface moves with him.**
+
+| Surface | Before beat 2 | After beat 4 |
+|---|---|---|
+| Home | one card · "1 of 4 done" | *"We're preparing your return"* |
+| Documents | *locked — "unlocks once your W-2 is in"* | 3 on file, W-2 and 1099-INT marked **Read** |
+| Questions | *locked* | 6 of 6, sent |
+| Messages | Priya's welcome | the welcome, his two uploads, her three replies |
+| Your return | *locked — "opens when Priya starts preparing"* | refund **$1,199**, every line traced to his own boxes |
+| Firm side | Intake · waiting on Owen · 1 open | Preparation · waiting on Priya · 3 documents |
+
+**The payoff is the arithmetic.** His W-2 says $71,400 and his 1099-INT says
+$214; his return says total income $71,614 and a refund of $1,199. Authoring
+that return by hand costs almost nothing and is the only way the last beat pays
+off the first — a generated 1040 would have quietly contradicted his own W-2.
 
 ---
 
@@ -379,15 +418,47 @@ Her progress rail, her headline and her subhead all derive from the same
 
 Both sittings verified by driving the browser end to end.
 
-- **Owen** — *"Let's get your 2025 return started"* → one card → upload → the
-  return leaves Intake → returning home reads *"Collecting your documents"*.
+- **Owen** — *"Let's get your 2025 return started"* → the four beats, each one
+  raising the next → every tab moving with him → *"We're preparing your return"*
+  and a return that reads back the figures he uploaded.
 - **Carla** — *"Priya is waiting on one answer from you"* → the composite item
   → picks the corrected statement → *"We're preparing your return"*.
 - **Firm side** — line 3a un-parks, the card reads *"Carla answered…"*, her
   choice becomes the primary button, blocking drops from 2 to 1, the questions
   tab clears, and the thread appears in Priya's messages.
 
-### Three things Role 2 hit
+### What the second pass at Owen hit
+
+The first version of the first run had one real action and then a cliff: the
+questionnaire recorded answers and said nothing, so a client who finished it had
+no way to know whether they were done, and Messages kept quoting the welcome
+message forever.
+
+1. **Messages read the seeded world directly, not the work layer.** The home
+   screen quoted Priya's latest reply while the inbox one click away still
+   showed the welcome message — two surfaces disagreeing about a conversation
+   they were both supposed to be showing. The firm's document lists had the same
+   shape of bug: a document the client uploaded a minute ago was on his screen
+   and missing from hers. *Same lesson as the hydration race: when a bug is a
+   class, grep for the other instances.* Every list of documents and threads now
+   goes through the work layer.
+2. **An upload was being asked a question.** The item screen offered *"Your
+   answer — Yes / No / I'm not sure"* under a document request, which is the
+   interface asking something it does not want to know. Uploads now confirm by
+   showing the form back — a client cannot tell whether `w2-final(2).pdf` was the
+   right file, but can tell instantly whether the page in front of them is their
+   W-2.
+3. **A client persona was wearing the personal-return band.** Left over from a
+   firm persona, it greeted a brand-new client with "welcome back to your
+   personal return" — two wrong things at once.
+4. **The client return page taught its legend with invented numbers** — $96,600
+   on a return whose largest figure is $71,400. Examples are drawn from the
+   return actually on screen now, and states the return does not use are left
+   out rather than illustrated with a figure that is not there.
+5. **Owen's preparer was drawn by the RNG** while every line of his onboarding
+   copy names Priya. Pinned.
+
+### Three things the first pass at Role 2 hit
 
 1. **The session store had the same hydration/save race as the work store** —
    fixed in one place and not the other, so a `?as=` persona silently reverted
@@ -406,7 +477,12 @@ Both sittings verified by driving the browser end to end.
 | **New** | `/client/item/[requestId]` — the composite open-item view |
 | **New** | `answerRequest` / `deferRequest` in the work layer, with the full cross-surface propagation above |
 | Rework | Client return summary with client-vocabulary `<Value>` |
-| Rework | Owen's first run to a real transition |
+| **New** | `lib/seed/onboarding.ts` — the whole hardcoded new-client account in one file |
+| **New** | `lib/work/onboarding.ts` — the spine, derived from tasks rather than stored |
+| **New** | `completeStep` in the work layer: file the document, close the task, reply, raise the next |
+| **New** | Owen's hand-authored 1040, so his return reads back his own documents |
+| Rework | `/client/documents` — what we hold **and** what we are still waiting for |
+| Rework | `/client/questions` — three seeded states, and an ending |
 | Verify | The six-surface checklist, driven in the browser, before I call it done |
 
 ## Deliberately out of scope

@@ -2,23 +2,29 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
-  Derivation, DerivationInput, ReturnField, Stage, STAGES, Task, Thread, ValueState, ref,
+  Derivation, DerivationInput, ReturnField, SourceDocument, Stage, STAGES, Task, Thread,
+  ValueState, ref,
 } from '@/lib/types';
 import {
   clientContactFor, dependentsOf, derivationsFor, deriveStatus, documentsFor, fieldsFor,
-  getDocument, getInsight, getReturn, getUser, rankQueue, returnsForPreparer, tasksFor,
-  threadsFor, traceField,
+  getDocument, getInsight, getReturn, getUser, questionsFor, rankQueue, returnsForPreparer,
+  tasksFor, threadsFor, traceField,
 } from '@/lib/graph';
 import { getDocumentPages } from '@/lib/seed/documents';
+import {
+  OWEN_NOTES, PRIYA_REPLIES, STEPS, STEP_ORDER, StepKey, WELCOME_THREAD_ID,
+  pendingDoc, taskForStep,
+} from '@/lib/seed/onboarding';
 import { daysFromToday, TODAY } from '@/lib/seed/rng';
 import {
   Exception, ExceptionSummary, NextAction, Resolution, WorkState,
   ClientAnswer, emptyWork, exceptionKind, isCleared, isExceptionField, isWaiting, taxMFJ,
 } from './model';
 import { ClientItem, clientOpenItems } from './client';
+import { Onboarding, onboardingFor } from './onboarding';
 import { useSession } from '@/components/shell/session';
 
-const STORAGE_KEY = 'meridian.work.v2';
+const STORAGE_KEY = 'meridian.work.v3';
 const parseMoney = (raw: string) => Number(raw.replace(/[^0-9.-]/g, '')) || 0;
 
 type WorkContextValue = {
@@ -51,6 +57,18 @@ type WorkContextValue = {
   deferRequest: (returnId: string, item: ClientItem, note: string, days: number) => void;
   threads: (returnId: string) => Thread[];
   tasks: (returnId: string) => Task[];
+  /** Seeded documents plus anything the client has since put on file. */
+  documents: (returnId: string) => SourceDocument[];
+  /** Where a new client is up to. Null for everyone else. */
+  onboarding: (returnId: string) => Onboarding | null;
+  /** Finish an onboarding beat: file the document, reply, raise the next one. */
+  completeStep: (returnId: string, key: StepKey, note?: string) => void;
+  /** Record one questionnaire answer. */
+  answerQuestion: (questionId: string, answer: string) => void;
+  /** Put the whole questionnaire in front of the preparer. */
+  sendQuestionnaire: (returnId: string) => void;
+  /** Put a new client back at their first login. */
+  restartOnboarding: (returnId: string) => void;
   stageOf: (returnId: string) => Stage;
   status: (returnId: string) => ReturnType<typeof deriveStatus>;
   nextAction: (returnId: string) => NextAction;
@@ -223,6 +241,19 @@ export function WorkProvider({ children }: { children: React.ReactNode }) {
       [...tasksFor(returnId), ...work.tasks.filter((t) => t.returnId === returnId)]
         .map((t) => work.completedTasks.includes(t.id) ? { ...t, status: 'done' as const } : t);
 
+    /**
+     * A document joins the return when it is uploaded, not before. That is why
+     * the client's document list can honestly say "we still need this" about
+     * the ones that are not here yet — they genuinely are not in the world.
+     */
+    const documents = (returnId: string): SourceDocument[] => {
+      const uploaded = work.uploads
+        .map(pendingDoc)
+        .filter((d): d is SourceDocument => !!d && d.returnId === returnId);
+      return [...documentsFor(returnId), ...uploaded]
+        .sort((a, b) => +new Date(b.uploadedAt) - +new Date(a.uploadedAt));
+    };
+
     /* ============================================================ *
      * An exception can already be out with the client before you arrive.
      *
@@ -362,9 +393,84 @@ export function WorkProvider({ children }: { children: React.ReactNode }) {
     const lineOf = (returnId: string, fieldId: string) =>
       fieldsFor(returnId).find((f) => f.id === fieldId)?.line ?? fieldId;
 
+    /* ============================================================ *
+     * Onboarding — one beat finishing is what raises the next.
+     *
+     * The step does four things at once because they are one event: the
+     * document goes on file, the task closes, the thread gets both halves of
+     * the exchange, and the next task is raised. Splitting them across four
+     * calls is how a client ends up with a closed task and a preparer who was
+     * never told.
+     * ============================================================ */
+
+    const completeStep = (returnId: string, key: StepKey, note?: string) => {
+      const spec = STEPS[key];
+      const nextKey = STEP_ORDER[STEP_ORDER.indexOf(key) + 1] as StepKey | undefined;
+      const suffix = Math.random().toString(36).slice(2, 8);
+      const said = note?.trim() || OWEN_NOTES[key];
+      const reply = PRIYA_REPLIES[key];
+      const appends = [
+        { id: `ob_${key}_c_${suffix}`, authorId: user.id, body: said, createdAt: now, visibility: 'shared' as const },
+        ...(reply
+          ? [{ id: `ob_${key}_p_${suffix}`, authorId: 'u_priya', body: reply, createdAt: now, visibility: 'shared' as const }]
+          : []),
+      ];
+
+      setWork((w) => ({
+        ...w,
+        uploads: spec.documentId ? [...new Set([...w.uploads, spec.documentId])] : w.uploads,
+        completedTasks: [...new Set([...w.completedTasks, spec.taskId])],
+        tasks: nextKey && !w.tasks.some((t) => t.id === STEPS[nextKey].taskId)
+          ? [...w.tasks, taskForStep(nextKey)]
+          : w.tasks,
+        threadAppends: {
+          ...w.threadAppends,
+          [WELCOME_THREAD_ID]: [...(w.threadAppends[WELCOME_THREAD_ID] ?? []), ...appends],
+        },
+        // The last beat is what actually starts preparation. Nothing else in
+        // the product needs to be told; every surface reads the stage.
+        stages: { ...w.stages, [returnId]: (nextKey ? 'documents' : 'preparation') as Stage },
+        events: [
+          ...w.events,
+          logEvent(returnId, spec.documentId ? `${spec.title} — received` : `${spec.title} — completed`),
+          ...(nextKey ? [] : [logEvent(returnId, 'Everything requested is in — preparation started')]),
+        ],
+      }));
+    };
+
     return {
       work,
-      stageOf, fields, exceptions, exceptionCounts, openRequestFor, threads, tasks, status, nextAction,
+      stageOf, fields, exceptions, exceptionCounts, openRequestFor, threads, tasks, documents,
+      status, nextAction, completeStep,
+
+      onboarding: (returnId) => onboardingFor(returnId, tasks(returnId)),
+
+      answerQuestion: (questionId, answer) =>
+        setWork((w) => ({ ...w, questionAnswers: { ...w.questionAnswers, [questionId]: answer } })),
+
+      sendQuestionnaire: (returnId) => completeStep(returnId, 'questions'),
+
+      /**
+       * Replaying the first run has to put the account back, not just re-show
+       * the screen. A "replay" that leaves three closed tasks behind is a
+       * screenshot, not a demo.
+       */
+      restartOnboarding: (returnId) => {
+        const stepTaskIds = new Set(STEP_ORDER.map((k) => STEPS[k].taskId));
+        const questionIds = new Set(questionsFor(returnId).map((q) => q.id));
+        setWork((w) => ({
+          ...w,
+          uploads: w.uploads.filter((id) => !pendingDoc(id)),
+          questionAnswers: Object.fromEntries(
+            Object.entries(w.questionAnswers).filter(([id]) => !questionIds.has(id)),
+          ),
+          completedTasks: w.completedTasks.filter((id) => !stepTaskIds.has(id)),
+          tasks: w.tasks.filter((t) => !stepTaskIds.has(t.id)),
+          threadAppends: { ...w.threadAppends, [WELCOME_THREAD_ID]: [] },
+          stages: Object.fromEntries(Object.entries(w.stages).filter(([id]) => id !== returnId)),
+          events: w.events.filter((e) => e.returnId !== returnId),
+        }));
+      },
 
       clientItems: (returnId, clientUserId) =>
         clientOpenItems(returnId, clientUserId, threads(returnId), tasks(returnId), work.dueOverrides),

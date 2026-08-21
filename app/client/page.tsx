@@ -2,8 +2,10 @@
 
 import { useRouter } from 'next/navigation';
 import { getClient, getUser, returnForClientUser, relativeDays } from '@/lib/graph';
+import { formatDate } from '@/lib/format';
+import { OnboardingStep } from '@/lib/work/onboarding';
 import { useWork } from '@/lib/work/store';
-import { Button, Chip, cx, Empty, Meta, Panel, PanelHeader } from '@/components/ds/primitives';
+import { Avatar, Button, Chip, cx, Empty, Meta, Panel, PanelHeader } from '@/components/ds/primitives';
 import { Icon } from '@/components/ds/Icon';
 import { StageRail } from '@/components/ds/StatusTriplet';
 import { useSession } from '@/components/shell/session';
@@ -12,9 +14,10 @@ import { useSession } from '@/components/shell/session';
    Challenge 03 · the client's landing.
 
    Two sittings of the same role converge here. A brand-new client gets one
-   card and one action. A returning client gets whatever they owe us — and when
-   they owe us nothing, they get told so plainly, because the correct end of a
-   client's session is having nothing to do.
+   card, one action, and a four-beat rail showing where that action sits in the
+   whole. A returning client gets whatever they owe us — and when they owe us
+   nothing, they get told so plainly, because the correct end of a client's
+   session is having nothing to do.
 
    Never a dashboard. A client does not have the question a dashboard answers.
    ================================================================== */
@@ -28,7 +31,7 @@ const CTA: Record<string, { label: string; icon: 'plus' | 'check' | 'pencil' | '
 
 export default function ClientHome() {
   const { user, replayFirstRun, setReplayFirstRun, workspace } = useSession();
-  const { clientItems, status: workStatus, threads, stageOf } = useWork();
+  const { clientItems, status: workStatus, threads, stageOf, onboarding, restartOnboarding } = useWork();
   const router = useRouter();
   const rtn = returnForClientUser(user.id);
 
@@ -47,62 +50,89 @@ export default function ClientHome() {
   const next = items[0];
   const client = getClient(rtn.clientId);
   const preparer = getUser(rtn.preparerId);
-  const welcome = threads(rtn.id).find((t) => t.visibility === 'shared');
   const cta = next ? CTA[next.answerKind] : null;
+  const ob = onboarding(rtn.id);
 
-  // A client is new while their return has not left Intake. One definition,
-  // derived from the work, with an explicit override for replaying the demo.
-  const firstRun = replayFirstRun || stageOf(rtn.id) === 'intake';
+  // The last thing the firm actually said, not the first. Quoting the welcome
+  // message forever is how a home screen ends up contradicting the inbox it
+  // links to — which is exactly what it did.
+  const conversation = threads(rtn.id).find((t) => t.visibility === 'shared');
+  const latestFromFirm = [...(conversation?.messages ?? [])]
+    .reverse()
+    .find((m) => getUser(m.authorId)?.side === 'firm');
+
+  // A client is still being onboarded until their spine is finished. For
+  // everyone else the old rule holds: new while the return has not left Intake.
+  const firstRun = replayFirstRun || (ob ? !ob.complete : stageOf(rtn.id) === 'intake');
 
   /* ---------------------------------------------- first sitting */
   if (firstRun) {
+    const step = ob?.current ?? null;
     return (
       <div className="h-full overflow-y-auto bg-canvas">
-        <div className="mx-auto max-w-xl px-6 py-14">
+        <div className="mx-auto max-w-xl px-6 py-12">
           <p className="text-sm text-ink-muted">
-            Welcome{workspace === 'personal' ? ' back' : ''}, {user.name.split(' ')[0]}.
+            Welcome{(ob ? ob.doneCount > 1 : workspace === 'personal') ? ' back' : ''},{' '}
+            {user.name.split(' ')[0]}.
           </p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink">
-            Let’s get your {rtn.taxYear} return started.
+            {ob && ob.doneCount > 1
+              ? `One more thing on your ${rtn.taxYear} return.`
+              : `Let’s get your ${rtn.taxYear} return started.`}
           </h1>
 
-          {welcome && (
-            <p className="mt-4 rounded-md border border-line bg-surface px-4 py-3 text-sm leading-relaxed text-ink-muted">
-              {welcome.messages[0]?.body}
-              <span className="mt-1.5 block text-2xs text-ink-subtle">
-                — {preparer?.name}, your preparer
-              </span>
-            </p>
+          {latestFromFirm && (
+            <Panel className="mt-4">
+              <div className="flex gap-3 px-4 py-3.5">
+                <Avatar initials={getUser(latestFromFirm.authorId)?.initials ?? 'PR'} size={26} tone="brand" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-semibold text-ink">
+                    {getUser(latestFromFirm.authorId)?.name}
+                    <Meta className="ml-1.5 font-normal">
+                      your preparer · {formatDate(latestFromFirm.createdAt)}
+                    </Meta>
+                  </p>
+                  <p className="mt-1 text-sm leading-relaxed text-ink">{latestFromFirm.body}</p>
+                </div>
+              </div>
+            </Panel>
           )}
 
           {/* The one card. */}
-          <Panel className="mt-4 border-brand-line">
+          <Panel className="mt-3 border-brand-line">
             <div className="px-5 py-5">
               <Meta className="font-semibold tracking-wide text-brand uppercase">Your next step</Meta>
               <h2 className="mt-1.5 text-xl font-semibold text-ink">
-                {next?.title ?? 'Upload your 2025 W-2'}
+                {step?.title ?? next?.title ?? 'Upload your 2025 W-2'}
               </h2>
               <p className="mt-1.5 text-sm text-ink-muted">
-                Takes about two minutes. We will tell you what is needed next as soon as this is in.
+                {step?.blurb ?? 'Takes about two minutes. We will tell you what is needed next as soon as this is in.'}
               </p>
               <Button
                 variant="primary" size="md" className="mt-4"
-                icon={cta?.icon ?? 'plus'}
-                onClick={() => next && router.push(`/client/item/${next.id}`)}
+                icon={step?.key === 'questions' ? 'task' : cta?.icon ?? 'plus'}
+                onClick={() => router.push(step?.href ?? (next ? `/client/item/${next.id}` : '/client'))}
               >
-                {cta?.label ?? 'Get started'}
+                {step?.cta ?? cta?.label ?? 'Get started'}
               </Button>
             </div>
           </Panel>
 
-          <div className="mt-8">
-            <StageRail status={status} audience="client" />
-          </div>
+          {ob && <SetupRail ob={ob.steps} doneCount={ob.doneCount} total={ob.total} />}
 
-          <p className="mt-8 text-xs text-ink-subtle">
+          <p className="mt-6 text-xs text-ink-subtle">
             Everything else in the menu unlocks as it becomes relevant. Nothing is
             hidden from you — items you cannot use yet say why.
           </p>
+
+          {ob && ob.doneCount > 1 && (
+            <button
+              onClick={() => { restartOnboarding(rtn.id); setReplayFirstRun(false); }}
+              className="mt-4 text-2xs text-ink-subtle underline hover:text-ink"
+            >
+              Start this walkthrough again
+            </button>
+          )}
         </div>
       </div>
     );
@@ -200,10 +230,62 @@ export default function ClientHome() {
           ))}
         </div>
 
-        <button onClick={() => setReplayFirstRun(true)} className="text-2xs text-ink-subtle underline hover:text-ink">
+        <button
+          onClick={() => { if (ob) restartOnboarding(rtn.id); setReplayFirstRun(true); }}
+          className="text-2xs text-ink-subtle underline hover:text-ink"
+        >
           Replay the first-run experience
         </button>
       </div>
     </div>
+  );
+}
+
+/**
+ * The whole of setup, in four lines.
+ *
+ * A single action with no context reads as an endless drip. Showing all four
+ * beats — with the ones ahead carrying a reason rather than a lock — is what
+ * makes one card at a time feel like progress instead of interrogation.
+ */
+function SetupRail({ ob, doneCount, total }: { ob: OnboardingStep[]; doneCount: number; total: number }) {
+  return (
+    <Panel className="mt-4">
+      <PanelHeader
+        icon="task"
+        title="Getting set up"
+        subtitle={`${doneCount} of ${total} done`}
+      />
+      <ol>
+        {ob.map((s, i) => (
+          <li
+            key={s.key}
+            className={cx(
+              'flex gap-3 border-b border-line px-4 py-3 last:border-0',
+              s.state === 'current' && 'bg-brand-soft',
+            )}
+          >
+            <span className={cx(
+              'mt-0.5 grid size-[18px] shrink-0 place-items-center rounded-full border-2 text-[9px] font-semibold',
+              s.state === 'done' ? 'border-ok bg-ok text-white'
+                : s.state === 'current' ? 'border-brand bg-surface text-brand'
+                : 'border-line bg-surface text-ink-subtle',
+            )}>
+              {s.state === 'done' ? <Icon name="check" size={10} /> : i + 1}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className={cx(
+                'block text-xs',
+                s.state === 'upcoming' ? 'text-ink-subtle' : 'font-medium text-ink',
+              )}>
+                {s.title}
+              </span>
+              {s.note && <Meta className="mt-0.5 block">{s.note}</Meta>}
+            </span>
+            {s.state === 'current' && <Chip tone="brand">Now</Chip>}
+          </li>
+        ))}
+      </ol>
+    </Panel>
   );
 }

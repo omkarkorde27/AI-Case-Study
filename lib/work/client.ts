@@ -1,5 +1,5 @@
 import { Ref, RequestItem, SourceDocument, Task, Thread } from '@/lib/types';
-import { fieldsFor, getDocument, traceField } from '@/lib/graph';
+import { fieldsFor, getDocument, getReturn, traceField } from '@/lib/graph';
 import { daysBetween } from '@/lib/seed/rng';
 
 /* ==================================================================
@@ -126,6 +126,10 @@ export function clientOpenItems(
     }
   }
 
+  // Whoever is preparing the return is who asked — hardcoding a name meant
+  // Priya's own return showed her asking herself for a W-2.
+  const askedBy = getReturn(returnId)?.preparerId ?? 'u_priya';
+
   for (const task of tasks) {
     if (task.status !== 'open' || task.ownerSide !== 'client') continue;
     if (task.anchor.type === 'thread' && coveredThreads.has(task.anchor.id)) continue;
@@ -136,7 +140,7 @@ export function clientOpenItems(
       id: task.id,
       kind: 'task',
       title: task.title,
-      askedBy: 'u_priya',
+      askedBy,
       askedAt: task.createdAt,
       due,
       overdue: daysBetween(due) < 0,

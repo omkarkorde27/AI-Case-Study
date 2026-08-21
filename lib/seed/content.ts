@@ -5,6 +5,7 @@ import {
 import { Rng, daysFromToday, hashString } from './rng';
 import { FORM_1040, QUESTION_BANK } from './fixtures';
 import { FLAGSHIP_RETURN_ID } from './buildWorld';
+import { NEW_CLIENT_QUESTIONS, NEW_CLIENT_RETURN_ID } from './onboarding';
 import { regionId } from './documents';
 
 export type ReturnContent = {
@@ -522,12 +523,127 @@ function buildFlagship(): ReturnContent {
   return { fields, derivations, questions: generateQuestions(returnId, rng), insights };
 }
 
+/* ------------------------------------------------------------------ *
+ * The new client's return — hand-authored, and short.
+ *
+ * Owen's whole return is two documents. Authoring it by hand costs almost
+ * nothing and buys the closing beat of onboarding: the figures he uploaded are
+ * the figures his return shows, cited back to the box they came from. A
+ * randomly generated 1040 would have quietly contradicted his own W-2.
+ * ------------------------------------------------------------------ */
+
+const ND = '0007';
+const ndoc = (i: number) => `doc_${ND}_${String(i).padStart(3, '0')}`;
+
+const next = (
+  i: number, box: string, label: string, value: number, confidence: number,
+): DerivationInput => ({
+  kind: 'extraction',
+  extractionId: `x_${ND}_${i}_${box.replace(/\W/g, '')}`,
+  label, value, documentId: ndoc(i), regionId: regionId(ndoc(i), box), page: 1, confidence,
+});
+const nfld = (line: string, label: string, value: number): DerivationInput => ({
+  kind: 'field', fieldId: `f_${ND}_${line}`, label, value,
+});
+
+const NEW_CLIENT: Spec[] = [
+  { line: '1a', value: 71400, state: 'ai-verified', provenance: 'extracted',
+    derivation: { kind: 'extract', formula: 'W-2 (Northgate Analytics) Box 1',
+      inputs: [next(1, 'Box 1', 'W-2 · Northgate Analytics · Box 1', 71400, 0.98)],
+      appliedAt: daysFromToday(0), appliedBy: 'system' } },
+  { line: '1z', value: 71400, state: 'derived', provenance: 'derived',
+    derivation: { kind: 'formula', formula: 'Add lines 1a through 1h',
+      inputs: [nfld('1a', 'Line 1a · Wages', 71400)], appliedAt: daysFromToday(0), appliedBy: 'system' } },
+  { line: '2b', value: 214, state: 'ai-verified', provenance: 'extracted',
+    derivation: { kind: 'extract', formula: '1099-INT (Harbourline Savings) Box 1',
+      inputs: [next(2, 'Box 1', '1099-INT · Harbourline Savings · Box 1', 214, 0.97)],
+      appliedAt: daysFromToday(0), appliedBy: 'system' } },
+  { line: '9', value: 71614, state: 'derived', provenance: 'derived',
+    derivation: { kind: 'sum', formula: 'Line 1z + line 2b',
+      inputs: [nfld('1z', 'Line 1z · Total wages', 71400), nfld('2b', 'Line 2b · Taxable interest', 214)],
+      appliedAt: daysFromToday(0), appliedBy: 'system' } },
+  { line: '11', value: 71614, state: 'derived', provenance: 'derived',
+    derivation: { kind: 'formula', formula: 'Line 9 − line 10',
+      inputs: [nfld('9', 'Line 9 · Total income', 71614)], appliedAt: daysFromToday(0), appliedBy: 'system' } },
+  { line: '12', value: 15000, state: 'locked', provenance: 'none',
+    lockedReason: 'Locked — 2025 standard deduction for a single filer.' },
+  { line: '14', value: 15000, state: 'derived', provenance: 'derived',
+    derivation: { kind: 'formula', formula: 'Add lines 12 and 13',
+      inputs: [nfld('12', 'Line 12 · Standard deduction', 15000)], appliedAt: daysFromToday(0), appliedBy: 'system' } },
+  { line: '15', value: 56614, state: 'derived', provenance: 'derived',
+    derivation: { kind: 'formula', formula: 'Line 11 − line 14',
+      inputs: [nfld('11', 'Line 11 · AGI', 71614), nfld('14', 'Line 14 · Deductions', -15000)],
+      appliedAt: daysFromToday(0), appliedBy: 'system' } },
+  { line: '16', value: 7369, state: 'derived', provenance: 'derived',
+    derivation: { kind: 'formula', formula: 'IRS tax tables · single · 10% / 12% / 22% brackets',
+      inputs: [lit('10% on the first $11,925', 1193), lit('12% on $11,925–$48,475', 4386), lit('22% on the balance', 1790)],
+      appliedAt: daysFromToday(0), appliedBy: 'system' } },
+  { line: '24', value: 7369, state: 'derived', provenance: 'derived',
+    derivation: { kind: 'formula', formula: 'Total tax',
+      inputs: [nfld('16', 'Line 16 · Tax', 7369)], appliedAt: daysFromToday(0), appliedBy: 'system' } },
+  { line: '25a', value: 8568, state: 'ai-verified', provenance: 'extracted',
+    derivation: { kind: 'extract', formula: 'W-2 (Northgate Analytics) Box 2',
+      inputs: [next(1, 'Box 2', 'W-2 · Northgate Analytics · Box 2', 8568, 0.98)],
+      appliedAt: daysFromToday(0), appliedBy: 'system' } },
+  { line: '33', value: 8568, state: 'derived', provenance: 'derived',
+    derivation: { kind: 'formula', formula: 'Total payments',
+      inputs: [nfld('25a', 'Line 25a · Withheld', 8568)], appliedAt: daysFromToday(0), appliedBy: 'system' } },
+  { line: '34', value: 1199, state: 'derived', provenance: 'derived',
+    derivation: { kind: 'formula', formula: 'Line 33 − line 24',
+      inputs: [nfld('33', 'Line 33 · Payments', 8568), nfld('24', 'Line 24 · Total tax', -7369)],
+      appliedAt: daysFromToday(0), appliedBy: 'system' } },
+  { line: '35a', value: 1199, state: 'derived', provenance: 'derived',
+    derivation: { kind: 'formula', formula: 'Full overpayment refunded',
+      inputs: [nfld('34', 'Line 34 · Overpaid', 1199)], appliedAt: daysFromToday(0), appliedBy: 'system' } },
+];
+
+function buildNewClient(): ReturnContent {
+  const returnId = NEW_CLIENT_RETURN_ID;
+  const fields: ReturnField[] = [];
+  const derivations: Derivation[] = [];
+  const byLine = new Map(NEW_CLIENT.map((s) => [s.line, s]));
+
+  for (const spec of FORM_1040) {
+    const s = byLine.get(spec.line);
+    const fieldId = `f_${ND}_${spec.line}`;
+    if (!s) {
+      fields.push({ id: fieldId, returnId, sectionKey: spec.section, line: spec.line, label: spec.label, value: 0, state: 'readonly', provenance: 'none' });
+      continue;
+    }
+    let derivationId: string | undefined;
+    if (s.derivation) {
+      derivationId = `d_${ND}_${spec.line}`;
+      derivations.push({ id: derivationId, fieldId, ...s.derivation });
+    }
+    fields.push({
+      id: fieldId, returnId, sectionKey: spec.section, line: spec.line, label: spec.label,
+      value: s.value, state: s.state, provenance: s.provenance, derivationId,
+      lockedReason: s.lockedReason,
+    });
+  }
+
+  const questions: Question[] = NEW_CLIENT_QUESTIONS.map((q, i) => ({
+    id: `q_${ND}_${String(i).padStart(2, '0')}`,
+    returnId,
+    sectionKey: q.section,
+    prompt: q.prompt,
+    helpText: q.help,
+    answer: q.answer,
+    state: q.state,
+  }));
+
+  return { fields, derivations, questions, insights: [] };
+}
+
 const contentCache = new Map<string, ReturnContent>();
 
 export function getReturnContent(returnId: string): ReturnContent {
   const hit = contentCache.get(returnId);
   if (hit) return hit;
-  const content = returnId === FLAGSHIP_RETURN_ID ? buildFlagship() : generateContent(returnId);
+  const content =
+    returnId === FLAGSHIP_RETURN_ID ? buildFlagship()
+    : returnId === NEW_CLIENT_RETURN_ID ? buildNewClient()
+    : generateContent(returnId);
   contentCache.set(returnId, content);
   return content;
 }

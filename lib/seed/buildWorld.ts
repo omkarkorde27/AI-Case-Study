@@ -7,9 +7,12 @@ import {
   BANKS, BUSINESS_NAMES, EMPLOYERS, FIRST_NAMES, LAST_NAMES,
   TASK_TITLES_CLIENT, TASK_TITLES_FIRM,
 } from './fixtures';
+import {
+  NEW_CLIENT_RETURN_ID, SEEDED_DOCS, newClientTasks, newClientThreads,
+} from './onboarding';
 
 export const FLAGSHIP_RETURN_ID = 'r_0142';
-export const NEW_CLIENT_RETURN_ID = 'r_0007';
+export { NEW_CLIENT_RETURN_ID };
 export const PRIYA_PERSONAL_RETURN_ID = 'r_0311';
 const RETURN_COUNT = 320;
 /** Firm staff first names, kept out of the client pool so "Whitfield, Priya" cannot happen. */
@@ -420,47 +423,6 @@ function flagshipThreads(rtn: TaxReturn): Thread[] {
   ];
 }
 
-/**
- * Owen's first sitting, pinned.
- *
- * A first-run flow that depends on random generation is a first-run flow that
- * sometimes has nothing to do. He gets exactly one open item and one short
- * welcome, so the ten-second claim is testable rather than lucky.
- */
-function newClientTasks(rtn: TaxReturn): Task[] {
-  return [{
-    id: 't_0007_00',
-    returnId: rtn.id,
-    title: 'Upload your 2025 W-2',
-    ownerId: 'u_owen',
-    ownerSide: 'client',
-    dueDate: daysFromToday(7),
-    status: 'open',
-    blocking: true,
-    anchor: ref('return', rtn.id),
-    createdAt: daysFromToday(-1),
-  }];
-}
-
-function newClientThreads(rtn: TaxReturn): Thread[] {
-  return [{
-    id: 'th_0007_a',
-    returnId: rtn.id,
-    anchor: ref('return', rtn.id),
-    subject: 'Welcome to Meridian',
-    visibility: 'shared',
-    participantIds: ['u_priya', 'u_owen'],
-    messages: [{
-      id: 'th_0007_a_m0', threadId: 'th_0007_a', authorId: 'u_priya',
-      body: 'Hi Owen — welcome aboard. I will handle your 2025 return. To get started I just need your W-2; everything else I will ask for as it comes up, one thing at a time.',
-      createdAt: daysFromToday(-1), visibility: 'shared',
-    }],
-    requests: [],
-    updatedAt: daysFromToday(-1),
-    resolved: false,
-  }];
-}
-
 function flagshipTasks(rtn: TaxReturn): Task[] {
   const t = (
     id: string, title: string, ownerId: string, ownerSide: 'firm' | 'client',
@@ -595,7 +557,9 @@ export function buildWorld(seed = 42): World {
       taxYear: 2025,
       formType,
       stage,
-      preparerId: isFlagship ? 'u_priya' : isPriyaPersonal ? 'u_naomi' : rng.pick(PREPARER_IDS),
+      // Owen's preparer is pinned, not drawn. Every line of his onboarding copy
+      // names Priya; leaving it to the RNG makes that true by luck.
+      preparerId: isFlagship || isNewClient ? 'u_priya' : isPriyaPersonal ? 'u_naomi' : rng.pick(PREPARER_IDS),
       reviewerId: isFlagship || isPriyaPersonal ? 'u_marcus' : rng.pick(REVIEWER_IDS),
       deadline,
       stageEnteredAt: daysFromToday(isFlagship ? -1 : -rng.int(1, 26)),
@@ -607,8 +571,12 @@ export function buildWorld(seed = 42): World {
     returns.push(rtn);
 
     // --- documents, tasks, threads, history -------------------------
-    const docCount = isFlagship ? FLAGSHIP_DOC_COUNT : isNewClient ? 1 : rng.int(3, 14);
-    const docs = buildDocumentsFor(rtn, docCount, contactId, rng);
+    const docCount = isFlagship ? FLAGSHIP_DOC_COUNT : rng.int(3, 14);
+    // Owen has exactly what a new client has: a signed engagement letter and
+    // nothing else. Everything on his return arrives because he uploads it.
+    const docs = isNewClient
+      ? [...SEEDED_DOCS]
+      : buildDocumentsFor(rtn, docCount, contactId, rng);
     if (isFlagship) {
       // The corrected W-2c supersedes the original W-2. That is what makes Line 25a's
       // override defensible rather than arbitrary.
@@ -625,8 +593,8 @@ export function buildWorld(seed = 42): World {
       tasks.push(...flagshipTasks(rtn));
       threads.push(...flagshipThreads(rtn));
     } else if (isNewClient) {
-      tasks.push(...newClientTasks(rtn));
-      threads.push(...newClientThreads(rtn));
+      tasks.push(...newClientTasks());
+      threads.push(...newClientThreads());
     } else {
       tasks.push(...buildTasksFor(rtn, rng, contactId));
       threads.push(...buildThreadsFor(rtn, docs.slice(0, 30), rng, contactId));

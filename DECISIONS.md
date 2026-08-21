@@ -167,6 +167,15 @@ drift.
 pushes the due date and tells the preparer, because the alternative the product
 was offering was silence, which is exactly what produces overdue requests.
 
+**One conversation, read from one place.** Every list of threads and documents
+in the product — both sides of it — goes through the work layer rather than the
+seeded world. Reading the seed directly is what let the client's home screen
+quote a reply that had just arrived while the inbox one click away still showed
+the welcome message, and what let a document he had uploaded a minute earlier be
+missing from his preparer's screen. Two surfaces disagreeing about a
+conversation they are both supposed to be showing is worse than either one being
+wrong on its own.
+
 ---
 
 ## 03 · Where to Start
@@ -183,15 +192,52 @@ nothing competes above the fold.
 makes people hunt for something they half-remember seeing; showing them teaches
 the shape of the product while keeping exactly one thing to do.
 
-**"New" is derived, not flagged.** A client is new while their return is still
-in Intake — so uploading the W-2 moves the return to Documents, and *that* is
-what ends the first run. The first cut flipped an `onboarded` boolean, which
-meant the first-run screen and the actual state of the return could disagree.
-Same instinct as status: compute it, do not store it.
+**"New" is derived, not flagged.** A client is new while their onboarding spine
+is unfinished, and each beat of that spine is done because *its task is closed* —
+never because a counter says so. The first cut flipped an `onboarded` boolean,
+which meant the first-run screen and the actual state of the return could
+disagree. A step counter sitting next to a task list is the same bug with more
+steps. Compute it, do not store it.
 
-**The shell morphs rather than swapping.** Deferred nav unlocks, the hero is
-replaced by the standing home, and the progress rail compacts. Same shell,
-different phase — never a second product.
+**Onboarding is four beats, and each one produces the next.** Sign the
+engagement letter (already done when he arrives, so the rail opens with
+something behind him) → upload the W-2 → answer six questions → upload the
+1099-INT those answers revealed. Nothing is scheduled: the questionnaire answer
+*"yes, Harbourline Savings pays me interest"* is what makes the fourth beat
+exist. A checklist whose items were all decided in advance is a form; a
+checklist that grows from what you said is a conversation.
+
+**Completing a beat is one event.** The document joins the return, the task
+closes, both halves of the exchange land in the thread, and the next task is
+raised — in a single action. Split across four calls, this is exactly how a
+client ends up with a closed task and a preparer who was never told.
+
+**A document request is not a question.** The first cut offered *"Your answer —
+Yes / No / I'm not sure"* underneath a request to upload a W-2: the interface
+asking something it did not want to know. An upload now confirms by showing the
+form back. A client cannot tell whether `w2-final(2).pdf` was the right file;
+they can tell instantly whether the page in front of them is their W-2 — and it
+is the first time the product demonstrates it can read, rather than claiming it.
+
+**The client's document list shows the gap, not just the contents.** "What we
+hold" answers a question nobody asks. *Am I done?* is the question, and it can
+only be answered by also showing what is still missing — so "still needed" is
+its own section, each row with the upload that closes it.
+
+**The last beat pays off the first.** His W-2 says $71,400 and his 1099-INT says
+$214; when preparation starts, his return reads total income $71,614 and a
+refund of $1,199, every line traceable to a box on a document he sent. That
+return is hand-authored for the same reason the flagship is: a generated 1040
+would have quietly contradicted his own W-2, and a client who spots that stops
+believing the rest of the screen.
+
+**The shell morphs rather than swapping.** Deferred nav unlocks *because the
+step that unlocks it closed*, the hero is replaced by the standing home, and the
+progress rail compacts. Same shell, different phase — never a second product.
+
+**Messages is never deferred.** Every other tab starts locked with a reason;
+this one does not, because the preparer has already written. Locking a tab that
+holds unread words is indefensible whatever it buys in first-run clarity.
 
 ---
 

@@ -34,6 +34,7 @@ distinction matters more than the feature list.
 | **Traceability resolution** | `traceField()` walks a return line to its derivation, its source documents, and the exact region on the page. |
 | **Search, filtering, virtualisation** | Faceted filters are URL-encoded and therefore shareable. Long lists render a window. |
 | **The dataset** | 320 returns, ~2,600 documents, deterministic from seed 42 — same world on every machine and every build. |
+| **The onboarding flow** | The new client's four beats ([`lib/seed/onboarding.ts`](lib/seed/onboarding.ts)) are hardcoded, but their *sequencing* is real: a step is done because its task is closed, uploading files a document onto the return, and completing a step raises the next one. Every surface — his nav, documents, questions, messages, return, and the preparer's queue — reads that same state. |
 
 ### Simulated
 
@@ -43,6 +44,7 @@ distinction matters more than the feature list.
 | **Document contents** | Forms are *rendered* React components ([`components/docs/DocumentRender.tsx`](components/docs/DocumentRender.tsx)), never parsed from a file. No OCR exists here. |
 | **Extraction** | The link between a document region and a return line is authored, not computed. |
 | **Users and auth** | The persona switcher stands in for login. Everything downstream of it is the real role architecture. |
+| **The preparer's replies during onboarding** | Priya's three responses to the new client are scripted per step ([`lib/seed/onboarding.ts`](lib/seed/onboarding.ts)). They are named here because a client's entire sense of whether anything is happening comes from that thread — a preparer who never replies would be a worse lie than a simulated one. |
 | **Network** | [`lib/api/index.ts`](lib/api/index.ts) resolves from memory on a timer. The dashboard consumes it asynchronously with a real loading state; other screens read the graph directly. |
 | **Persistence** | Corrections, answers and composed messages live in React state. Reloading restores the seeded world. |
 
@@ -54,7 +56,7 @@ distinction matters more than the feature list.
 |---|---|---|
 | 01 | Source Document Traceability | `/firm/returns/r_0142/review` — select any line |
 | 02 | Client & CPA Collaboration | `/messages`, and threads anchored throughout |
-| 03 | Where to Start | `/client` (use *Replay client first run* on `/demo`) |
+| 03 | Where to Start | `/client` as **Owen Hollis** — four beats, each raising the next. *Replay client first run* on `/demo` resets the account, not just the screen |
 | 04 | Getting Lost Between Parts of the App | The overlay stack and Context Rail, everywhere |
 | 05 | Role-Aware Experiences | Persona menu, top right; *My return* for the two-hats case |
 | 06 | Return Status & Progress | `/firm/returns/r_0142/status` |

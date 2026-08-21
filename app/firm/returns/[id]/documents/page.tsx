@@ -3,7 +3,7 @@
 import { useMemo } from 'react';
 import { useParams } from 'next/navigation';
 import { DocumentKind, SourceDocument } from '@/lib/types';
-import { documentsFor, getDocument, getUser } from '@/lib/graph';
+import { getDocument, getUser } from '@/lib/graph';
 import { useWork } from '@/lib/work/store';
 import { formatDay } from '@/lib/format';
 import { Button, Chip, cx, Empty, Meta } from '@/components/ds/primitives';
@@ -31,8 +31,8 @@ export default function DocumentsPage() {
   const { push, get, set } = useUrlState();
   // Work-aware: threads created from the exception queue have to show up here,
   // and a document that has been re-extracted against should say so.
-  const { threads: workThreads, work } = useWork();
-  const docs = documentsFor(returnId);
+  const { threads: workThreads, documents, work } = useWork();
+  const docs = documents(returnId);
   const threads = workThreads(returnId);
   const rerunDocIds = new Set(
     Object.values(work.reruns).map((r) => r.documentId).filter(Boolean) as string[],
