@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { Ref, ReturnField } from '@/lib/types';
-import { derivationsFor, getDocument, getInsight, traceField } from '@/lib/graph';
+import { derivationsFor, getDocument, getInsight, getUser, traceField } from '@/lib/graph';
 import { SECTIONS } from '@/lib/seed/fixtures';
 import { useWork } from '@/lib/work/store';
 import { Button, Empty, Meta, cx } from '@/components/ds/primitives';
@@ -12,6 +12,7 @@ import { Value } from '@/components/ds/Value';
 import { DocumentRender } from '@/components/docs/DocumentRender';
 import { TracePanel } from '@/components/trace/TracePanel';
 import { ExceptionQueue } from '@/components/work/ExceptionQueue';
+import { ReviewQueue } from '@/components/work/ReviewQueue';
 import { useSession, useUrlState } from '@/components/shell/session';
 
 /**
@@ -26,8 +27,15 @@ import { useSession, useUrlState } from '@/components/shell/session';
 export default function ReviewPage() {
   const { id: returnId } = useParams<{ id: string }>();
   const { get } = useUrlState();
+  const { isReviewing, stageOf } = useWork();
   const mode = get('mode') ?? 'queue';
-  return mode === 'form' ? <FormView returnId={returnId} /> : <ExceptionQueue returnId={returnId} />;
+  if (mode === 'form') return <FormView returnId={returnId} />;
+  // Same URL, same shell, same components — a different question over the same
+  // data. The reviewer's job is not the preparer's job with other words on it,
+  // so it does not get the preparer's screen.
+  return isReviewing(returnId) && stageOf(returnId) === 'internal-review'
+    ? <ReviewQueue returnId={returnId} />
+    : <ExceptionQueue returnId={returnId} />;
 }
 
 /* ------------------------------------------------------------------ *
@@ -38,6 +46,15 @@ function FormView({ returnId }: { returnId: string }) {
   const { get, set, push } = useUrlState();
   const { user } = useSession();
   const { fields: workFields, exceptions, correct, accept, recomputeLine, undo, work } = useWork();
+
+  /** Who signed this figure off, from the record rather than the session. */
+  const verifierOf = (fieldId: string) => {
+    const r = work.resolutions[fieldId];
+    const v = work.reviews[fieldId];
+    if (v?.kind === 'approved') return getUser(v.by)?.initials;
+    if (r?.kind === 'accepted' || r?.kind === 'corrected') return getUser(r.by)?.initials;
+    return undefined;
+  };
 
 
   const fields = workFields(returnId);
@@ -163,7 +180,12 @@ function FormView({ returnId }: { returnId: string }) {
                             <Value
                               state={f.state} value={f.value} provenance={f.provenance}
                               confidence={f.insightId ? getInsight(returnId, f.insightId)?.confidence : undefined}
-                              verifiedBy={f.state === 'ai-verified' ? user.initials : undefined}
+                              // Whoever actually verified it — not whoever is
+                              // looking at it. Reading the session user here made
+                              // every checked figure claim the current viewer's
+                              // initials, which is a false audit trail on the one
+                              // screen whose whole job is to be the audit trail.
+                              verifiedBy={f.state === 'ai-verified' ? verifierOf(f.id) : undefined}
                               overriddenBy={f.state === 'overridden' ? user.initials : undefined}
                               overriddenFrom={f.state === 'overridden' ? original : undefined}
                               lockedReason={f.lockedReason}

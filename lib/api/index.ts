@@ -9,7 +9,7 @@
  * Nothing here persists. Reloading the page restores the seeded world.
  */
 
-import { RankedReturn, allReturns, rankQueue, returnsForPreparer } from '@/lib/graph';
+import { RankedReturn, allReturns, rankQueue, returnsForUser } from '@/lib/graph';
 
 export const SIMULATED_LATENCY_MS = { fast: 120, normal: 280, slow: 700 };
 
@@ -18,11 +18,16 @@ function delay<T>(value: T, ms: number): Promise<T> {
 }
 
 export const api = {
-  /** The dashboard queue. Ranking runs over the whole book, then buckets. */
-  async queue(opts: { preparerId?: string; scope: 'mine' | 'firm' }): Promise<RankedReturn[]> {
-    const returns = opts.scope === 'firm' || !opts.preparerId
+  /**
+   * The dashboard queue. Ranking runs over the whole book, then buckets.
+   *
+   * `mine` is capacity-aware: a preparer's returns, a reviewer's returns, or
+   * both for someone who is both.
+   */
+  async queue(opts: { userId?: string; scope: 'mine' | 'firm' }): Promise<RankedReturn[]> {
+    const returns = opts.scope === 'firm' || !opts.userId
       ? allReturns()
-      : returnsForPreparer(opts.preparerId);
+      : returnsForUser(opts.userId);
     return delay(rankQueue(returns), SIMULATED_LATENCY_MS.fast);
   },
 };

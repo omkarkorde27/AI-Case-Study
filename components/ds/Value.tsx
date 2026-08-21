@@ -267,7 +267,12 @@ export function Value({
         {confidence != null && state === 'ai-unverified' && <ConfidenceDot confidence={confidence} />}
         {verifiedBy && <span className="text-2xs font-semibold text-ok">{verifiedBy}</span>}
         {overriddenBy && <span className="text-2xs font-semibold text-ink-subtle">{overriddenBy}</span>}
-        {meta.icon && <Icon name={meta.icon} size={12} className={meta.iconClass} />}
+        {/* The pencil is a promise. Showing it to someone who cannot edit — a
+            reviewer, or a client — is the exact confusion challenge 08 is about,
+            so the affordance follows the capability rather than the state. */}
+        {meta.icon && !(meta.icon === 'pencil' && !canEdit) && (
+          <Icon name={meta.icon} size={12} className={meta.iconClass} />
+        )}
       </span>
     </Wrapper>
   );

@@ -115,11 +115,18 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   }, [overrideUser, hydrated]);
 
   const user = overrideUser ?? getUser(state.userId) ?? getUser(DEFAULT_USER)!;
+
+  // The personal workspace belongs to people who actually have a return of
+  // their own. Carried over from another persona it put a review manager behind
+  // an amber "your personal return" band with a client's navigation — so it is
+  // derived from the user rather than trusted from stored state.
+  const workspace: Workspace = state.workspace === 'personal' && user.personalReturnId ? 'personal' : 'firm';
   const effectiveSide: 'firm' | 'client' =
-    state.viewAsClient || user.side === 'client' || state.workspace === 'personal' ? 'client' : 'firm';
+    state.viewAsClient || user.side === 'client' || workspace === 'personal' ? 'client' : 'firm';
 
   const value = useMemo<SessionContextValue>(() => ({
     ...state,
+    workspace,
     userId: user.id,
     user,
     effectiveSide,
@@ -141,7 +148,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     resetSession: () => setState(initialState),
     allows: (action, target) => can(user, action, target).allowed,
     why: (action, target) => can(user, action, target).reason,
-  }), [state, user, effectiveSide]);
+  }), [state, user, workspace, effectiveSide]);
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

@@ -34,6 +34,7 @@ distinction matters more than the feature list.
 | **Traceability resolution** | `traceField()` walks a return line to its derivation, its source documents, and the exact region on the page. |
 | **Search, filtering, virtualisation** | Faceted filters are URL-encoded and therefore shareable. Long lists render a window. |
 | **The dataset** | 320 returns, ~2,600 documents, deterministic from seed 42 — same world on every machine and every build. |
+| **The full lifecycle** | Intake → documents → preparation → internal review → client signature → e-file → filed, driven entirely by what the three roles do. Approving, sending a line back, releasing for signature, signing and transmitting all change the same derived state every surface reads — including locking all 33 lines once the return is filed. |
 | **The onboarding flow** | The new client's four beats ([`lib/seed/onboarding.ts`](lib/seed/onboarding.ts)) are hardcoded, but their *sequencing* is real: a step is done because its task is closed, uploading files a document onto the return, and completing a step raises the next one. Every surface — his nav, documents, questions, messages, return, and the preparer's queue — reads that same state. |
 
 ### Simulated
@@ -58,7 +59,7 @@ distinction matters more than the feature list.
 | 02 | Client & CPA Collaboration | `/messages`, and threads anchored throughout |
 | 03 | Where to Start | `/client` as **Owen Hollis** — four beats, each raising the next. *Replay client first run* on `/demo` resets the account, not just the screen |
 | 04 | Getting Lost Between Parts of the App | The overlay stack and Context Rail, everywhere |
-| 05 | Role-Aware Experiences | Persona menu, top right; *My return* for the two-hats case |
+| 05 | Role-Aware Experiences | Persona menu, top right. **Marcus Webb** for the reviewer's own queue and screen; *My return* as Priya for the two-hats case |
 | 06 | Return Status & Progress | `/firm/returns/r_0142/status` |
 | 07 | An Actionable Dashboard | `/firm` |
 | 08 | Clickable vs. Editable | `/design-system`, demonstrated across five screens |

@@ -241,7 +241,13 @@ line 13 moves the return exactly as specced.
 
 ## Next
 
-Role 3 — Marcus Webb, review manager. Not started.
+**Nothing structural.** Three roles are the product: Priya (preparer), Owen and
+Carla (clients), Marcus (reviewer). All ten challenges are carried by a workflow
+that now runs end to end — a client who has never logged in, a preparer's
+morning, a reviewer's verdict, a signature, filed and locked.
+
+What remains is outside the build: the deployed URL for the README's `Live:`
+line, and the recording.
 ---
 
 # Role 2 scenario — the individual client
@@ -492,3 +498,316 @@ is a later stage than Ramirez is in — pulling them forward would mean inventin
 second scenario to hold them. They land with Role 3 (Marcus) when the return
 actually reaches that gate.
 
+
+---
+
+# Role 3 scenario — Marcus Webb, review manager
+
+**Status: built and verified.**
+
+Three roles is the whole product. This one is worth building because it fixes
+four things at once, and skipping it leaves the weakest challenge weak.
+
+## The problem this role fixes
+
+Switch to Marcus today and the product says **"Nothing is urgent today, Marcus.
+0 returns."** Open Ramirez as him and you get Priya's screen verbatim — *"Clear 8
+exceptions · Prepared by Priya Raman"* — with no reviewer framing, no approve, no
+send-back.
+
+So **challenge 05 is asserted by the persona menu, not demonstrated.** Priya's
+two-hats case is real, but a second firm role is what proves the architecture
+generalises rather than being one special case.
+
+And the lifecycle dead-ends: `advance(id, 'internal-review')` fires and nothing
+receives it. `client-signoff`, `e-file` and `filed` exist in the status model
+with copy for both audiences, and nothing in the workflow reaches them.
+
+| Fixes | How |
+|---|---|
+| **05** Role-aware | A second firm role with different scope, different unit of work, different screen — over identical data |
+| **07** Dashboard | The reviewer's own queue, and the by-assignee bottleneck view he already half has |
+| **02** Collaboration | Internal-only notes finally get **written** during review, not just displayed |
+| — Lifecycle | review → approve or send back → client signature → filed |
+
+---
+
+## R9 · What the seeded data already says
+
+Read before designing anything. Marcus's queue is not missing — it is
+unreachable, because `api.queue` scopes "My work" by `preparerId`.
+
+| Fact | Number |
+|---|---|
+| Returns where Marcus is the reviewer | **166** of 320 |
+| Sitting in `internal-review` right now | **31** |
+| Of those, with him **a week or more** | **23** |
+| Of those, due **15 April** | **23** |
+
+That is the story: **he is the firm's bottleneck**, and his own dashboard cannot
+currently tell him. Nothing needs inventing.
+
+### The trap in the obvious fix
+
+Scoping "My work" to `reviewerId` ranks all 166 and puts **r_0143 — a return in
+Intake — at the top with a score of 135.** He can do nothing with it. That
+replaces an empty queue with a subtly wrong one.
+
+> **Assigned to me ≠ actionable by me.** A preparer's book conflates the two
+> harmlessly; a reviewer's does not. The queue ranks what the viewer can act on
+> *in the capacity they hold*, and the other 135 returns are visibility, not work.
+
+## R1 · Timeline — true before Marcus opens the app
+
+| When | What happened |
+|---|---|
+| Through March | 31 returns reach him for review; 23 are still with him a week later |
+| 6 Apr | Priya notes internally: *re-run before review.* **Marcus replies: hold the QBI approval until that settles** |
+| **7 Apr, ~09:40** | Priya finishes Ramirez, escalates lines **13** and **19** to him by name, and sends the return to review |
+| **7 Apr, 10:00** | **Marcus opens Meridian.** Deadline in 8 days |
+
+**His job:** decide whether Ramirez is safe to release — including the one line
+he himself asked to hold.
+
+Ramirez is the **newest** thing in a queue where 23 items are older than a week.
+A naive "oldest first" buries it; a naive "deadline first" surfaces 23 returns
+all due the same day. It ranks first because two lines were escalated **to him by
+name**, which is a stronger signal than a return that merely landed in his stage
+— a new term in the existing scoring function, and one that only exists because
+the reviewer role exists.
+
+---
+
+## 3a · Arrival — two units of work, at two altitudes
+
+A reviewer's inbox is not a preparer's. Priya's unit is the exception. Marcus has
+**two**, and conflating them is what makes review tools bad:
+
+| Unit | What it is | Count on arrival |
+|---|---|---|
+| **Returns to review** | A whole return in `internal-review` needing a verdict | 31, focus set of 4 |
+| **Lines to approve** | Individual figures escalated to him from across the firm | 2 on Ramirez, plus seeded others |
+
+Headline: **"31 returns are waiting on you — 23 for more than a week."** Said
+plainly, because it is true and it is his actual problem. Same focus-set
+mechanism as Priya's Today, same "why is this first" popover, same components.
+
+The **Whole firm / By assignee** toggle he already half has becomes the manager
+answer to challenge 07: bottleneck detection across the book.
+
+---
+
+## 3b · The return — the diff, not the document
+
+The crux of challenge 05. Priya's return screen asks *"clear 8 exceptions."*
+Marcus's must ask a different question:
+
+> ### Is this return safe to release?
+
+**A reviewer who has to re-read 33 lines is a reviewer who rubber-stamps.** So
+his review queue is **the seven lines a human touched**, not the return:
+
+| What he sees | Why it is on his list |
+|---|---|
+| Line 8 · Schedule 1 income | **re-run** against the amended K-1 — value moved |
+| Line 13 · QBI deduction | **awaiting his approval** — the one he asked to hold |
+| Line 19 · Child tax credit | **awaiting his approval** — rests on a client attestation |
+| Line 25a · Federal withheld | **overridden** by Priya against the W-2c |
+| Line 3a · Qualified dividends | settled **on the client's answer**, not a document |
+| Lines 2b, 7, 23 | accepted AI extractions — collapsed by default, one line summary |
+
+Each row carries **who did it, when, and what it was before** — the audit trail
+challenge 01 already builds, read in the direction a reviewer reads it. Same
+`<Value>` primitive, same trace panel, same evidence chips. Different question,
+identical data, nothing forked.
+
+---
+
+## R2 · Every state names its exit
+
+| State | What he sees | Exit |
+|---|---|---|
+| Line awaiting approval | The preparer's reasoning, the AI's stated uncertainty, the evidence | **Approve** / **Send back** |
+| Line overridden by the preparer | Original struck through, author, timestamp | **Accept the override** / **Query it** |
+| Line re-run since extraction | Old → new, and the document that superseded | **Accept** / **Query it** |
+| Return with everything approved | *"Ready to release"* | **Release to Carla for signature** |
+| Return with anything queried | *"2 items back with Priya"* | none — it is hers now |
+| Return in his queue 14 days | Stated, and it drives the rank | either verdict |
+| A figure he thinks is wrong | He **cannot** retype it | **Send back with a note** |
+
+That last row is the permission moment worth the whole role: **a reviewer
+reviews, they do not re-prepare.** Retyping the number would destroy the audit
+trail the review exists to protect — and the UI says exactly that rather than
+greying the field out.
+
+---
+
+## 3c · The verdict, and both of its exits
+
+### Send back — a fact, not a decision (R5, R6)
+
+Consistent with the rule Carla's answer established: **a rejection hands the line
+back with evidence attached; it does not settle it.**
+
+- The line returns to Priya's queue as an **open exception**, Marcus's note
+  quoted at the top the way Carla's answer is
+- An **internal** thread is minted on that line — which is where challenge 02's
+  internal half finally gets *exercised* rather than displayed
+- The return goes back to `preparation`
+
+### Approve and release
+
+- Both lines approved → the return reads **Ready to release**
+- **He cannot file.** `can('sign-off')` already returns *"Only the taxpayer can
+  authorise filing. The client signs Form 8879."* So the button is **Release to
+  Carla for signature**, with that reason on it — not "File"
+- Stage → `client-signoff`; a request and a blocking task are minted for Carla
+
+---
+
+## 3d · The closing beat — Carla signs
+
+Not a fourth role. The **client role reaching its last gate**, which also
+exercises the one `answerKind` the product has never used: `approve`.
+
+- Carla's home: **"Ready for your approval"** — the summary, and sign
+- She signs → stage `e-file`; the firm's side reads *"Queued for e-file"*
+- **Transmit to IRS** on the return (reviewer or admin) → `filed`
+- **Every field on the return becomes `locked`** — *"Locked — return filed 7 Apr"*
+  — a `<Value>` state that has existed since day one and has never been reachable
+  through the workflow. Challenge 08 gets its last state for free.
+
+The story now runs end to end: a client who has never logged in → a preparer's
+morning → a reviewer's verdict → a signature → filed.
+
+---
+
+## R8 · Cross-surface sync, enumerated before building
+
+**Marcus approves both lines and releases:**
+
+| Surface | Changes to |
+|---|---|
+| His Today | Ramirez leaves *Returns to review*; the count falls 31 → 30 |
+| His approvals | Both lines leave the list |
+| Priya's Today | Ramirez reads *Waiting on Carla — signature* |
+| Ramirez status | Stage → Client sign-off; owner → Carla |
+| Carla's home | *"Ready for your approval"* + the sign action |
+| Carla's messages | Priya's thread gains the release note |
+| The return's lines | 13 and 19 leave `needs-approval` for `ai-verified` with his initials |
+
+**Marcus sends line 13 back:**
+
+| Surface | Changes to |
+|---|---|
+| His Today | Ramirez leaves his queue entirely — it is not his any more |
+| Priya's Today | *With the reviewer* → *1 exception needs you* |
+| Priya's queue | Line 13 reopens with his note quoted as evidence |
+| The line | `needs-approval` → open, with an internal thread on it |
+| Ramirez status | Stage → Preparation; owner → Priya |
+| Both messages lists | The internal thread, visible to firm only |
+| Carla | **Nothing.** She is not told her return was sent back — internal complexity, correctly withheld (C06) |
+
+---
+
+## Seed and plumbing changes needed
+
+| | |
+|---|---|
+| `api.queue` | Scope by the capacity the viewer holds, and rank what they can act on |
+| `rankQueue` | New term: a line escalated to you **by name** outranks a return that merely landed in your stage |
+| Seeded approvals | A handful of `needs-approval` lines on other returns, so his approvals list is not just Ramirez |
+| `/demo` | **Hand Ramirez to Marcus** — puts the return in review with 13 and 19 escalated, so his sitting stands alone without running Priya's first |
+| Name dedupe | Surnames are not excluded from the client pool, so Marcus's queue currently contains **"Webb, Freya"** and Owen's shares a surname with **"Hollis, Freya"**. Reads as their own families |
+| `advance` | Gains the reasons — a stage change should carry why, since the status timeline reads them |
+
+---
+
+## Deliberately out of scope
+
+**Dana (firm admin), Theo (seasonal), Rosa.** Three sittings is the product.
+`can()` already carries their reasons — *"Seasonal staff can prepare but not
+approve. Marcus Webb reviews this return."* — which shows the architecture
+generalises without another scenario to maintain. A fourth persona would add
+surface area and no new challenge coverage.
+
+**Amending a filed return.** The interesting case, and a whole second lifecycle.
+
+---
+
+## New rules carried in, from Role 2
+
+| # | Rule | Guards against |
+|---|---|---|
+| R12 | **When a bug is a class, grep for the other instances.** | The hydration race fixed in one store of two; `threadsFor` and `documentsFor` read straight from the seed in five places |
+| R13 | **The affordance must match the shape of the thing.** | "Your answer — Yes / No / I'm not sure" under a request to upload a W-2 |
+| R14 | **Assigned to me ≠ actionable by me.** | A reviewer's queue topped by a return in Intake |
+
+---
+
+## Role 3 — shipped
+
+Both verdicts driven in the browser, end to end.
+
+**Approve** — the six changed lines signed off one at a time → *Release to Carla
+for signature* → her home reads **"Your 2025 return is ready to sign"** with the
+refund and the four headline figures on the signing screen itself → she signs →
+the return reaches `e-file` → **Transmit to the IRS** → `filed`, and **all 33
+lines lock**.
+
+**Send back** — line 13 queried with a reason → the return returns to
+`preparation` → Priya's Today reads *"Clear 1 exception · your turn"* → line 13
+reopens on her queue reading **"Marcus sent this back: the 2025 safe-harbour
+hours log is not on file"**, with the note marked internal and Carla told
+nothing.
+
+### What it actually fixed
+
+| Before | After |
+|---|---|
+| *"Nothing is urgent today, Marcus. 0 returns."* | **4 returns need you today · 24 overall · 13 have been with you a week or more** |
+| His queue scoped by `preparerId` | `returnsForUser` — assigned to you **in the capacity you hold** |
+| A return in Intake ranked #1 in a reviewer's queue | `nextAction` is viewer-relative, so only what he can act on reaches the focus set |
+| Priya's screen verbatim | **"Is this return safe to release?"** — the six lines a human touched, the other 23 counted |
+| No approvals surface | **Lines waiting on your sign-off** — 10 across 6 returns, from the seeded book |
+| Lifecycle stopped at `internal-review` | review → approve or send back → signature → e-file → **filed and locked** |
+
+### Six bugs this role turned up
+
+1. **The form view showed whoever was *looking* as the verifier.** `verifiedBy`
+   read the session user, so every checked figure claimed the current viewer's
+   initials — a false audit trail on the one screen whose whole job is to be the
+   audit trail. It reads the resolution's author now.
+2. **A pencil on a field the viewer cannot edit.** `<Value state="editable">`
+   rendered its edit affordance from the *state* rather than from whether
+   editing was actually possible. The affordance follows the capability now —
+   which is the whole of challenge 08 stated as a bug.
+3. **The personal-return band followed a persona that had no personal return.**
+   Carried over from a client, it put the review manager behind an amber "your
+   personal return" band with a client's navigation. The workspace is derived
+   from the user now, not trusted from stored state. *Third instance of R12 —
+   state that should be derived, being stored.*
+4. **Returns reached review with the client still holding a blocking task**, so
+   a reviewer's row read *"Review 7 changed lines · waiting on Freya"*. A return
+   does not reach review with the client owing something; that is the gate
+   review sits behind.
+5. **`deriveStatus` gave e-file returns to the preparer**, so a screen offering
+   *Transmit to the IRS* had a triplet reading *waiting on Priya* — arguing with
+   itself.
+6. **Staff surnames were in the client pool**: "Webb, Freya" in Marcus's own
+   queue, "Hollis, Freya" alongside Owen. Reads as reviewing your own family.
+
+### Where the reviewer's screen deliberately differs
+
+A preparer's job is a **walk** — thirty-three lines, decide each, finish line. A
+reviewer's is a **scan**: "is anything here wrong?", where the answer usually
+comes from seeing the changes next to each other rather than in sequence. So the
+reviewer gets one list, all visible at once, and the untouched lines are counted
+rather than shown. Same shell, same `<Value>`, same trace, same AI cards — a
+different question over the same data, which is what challenge 05 is asking for
+in interaction terms rather than chrome.
+
+And the permission that carries it: **`can('edit-field')` now refuses
+reviewers**, with the reason on screen — *"Reviewers query a figure rather than
+retyping it, so the change stays recorded against the preparer who made it."*
+A reviewer who retypes destroys the record review exists to protect.

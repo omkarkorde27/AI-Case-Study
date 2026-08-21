@@ -145,13 +145,29 @@ export default function ClientHome() {
         <header>
           {items.length > 0 ? (
             <>
-              <h1 className="text-2xl font-semibold tracking-tight text-ink">
-                {preparer?.name.split(' ')[0]} is waiting on{' '}
-                {items.length === 1 ? 'one answer' : `${items.length} answers`} from you.
-              </h1>
-              <p className="mt-1.5 text-sm text-ink-muted">
-                Everything else on your {rtn.taxYear} return is moving along without you.
-              </p>
+              {/* A signature is not "an answer", and calling it one on the
+                  screen where a return gets authorised is the wrong register. */}
+              {items.length === 1 && items[0].answerKind === 'approve' ? (
+                <>
+                  <h1 className="text-2xl font-semibold tracking-tight text-ink">
+                    Your {rtn.taxYear} return is ready to sign.
+                  </h1>
+                  <p className="mt-1.5 text-sm text-ink-muted">
+                    {preparer?.name.split(' ')[0]} has prepared it and a second reviewer has checked
+                    it. Nothing is filed until you sign.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <h1 className="text-2xl font-semibold tracking-tight text-ink">
+                    {preparer?.name.split(' ')[0]} is waiting on{' '}
+                    {items.length === 1 ? 'one answer' : `${items.length} answers`} from you.
+                  </h1>
+                  <p className="mt-1.5 text-sm text-ink-muted">
+                    Everything else on your {rtn.taxYear} return is moving along without you.
+                  </p>
+                </>
+              )}
             </>
           ) : (
             <>

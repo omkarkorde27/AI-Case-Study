@@ -41,6 +41,21 @@ export type RerunRecord = {
   at: string;
 };
 
+/**
+ * A *reviewer's verdict* on one line.
+ *
+ * Kept apart from the preparer's `Resolution` for the same reason re-runs are:
+ * approving is a decision, but sending a line back is a fact about it. The
+ * query has to survive the preparer re-deciding the line, or the audit trail
+ * loses the reason the line was looked at twice.
+ */
+export type ReviewVerdict = {
+  kind: 'approved' | 'queried';
+  note: string;
+  by: string;
+  at: string;
+};
+
 export type WorkState = {
   /** fieldId → what the user decided about it */
   resolutions: Record<string, Resolution>;
@@ -60,6 +75,8 @@ export type WorkState = {
   dueOverrides: Record<string, string>;
   /** Seeded tasks the user's actions have completed. */
   completedTasks: string[];
+  /** fieldId → the reviewer's verdict on it */
+  reviews: Record<string, ReviewVerdict>;
   /** fieldIds flagged for recompute because something upstream was corrected */
   recompute: string[];
   /** returnId → stage the user advanced it to */
@@ -86,7 +103,7 @@ export type ThreadAppend = {
 
 export const emptyWork: WorkState = {
   resolutions: {}, reruns: {}, threadAppends: {}, withdrawnRequests: [], completedTasks: [],
-  clientAnswers: {}, dueOverrides: {}, uploads: [], questionAnswers: {},
+  clientAnswers: {}, dueOverrides: {}, uploads: [], questionAnswers: {}, reviews: {},
   recompute: [], stages: {}, threads: [], tasks: [], events: [],
 };
 
@@ -94,7 +111,7 @@ export const emptyWork: WorkState = {
  * Exceptions — the unit of work inside a return.
  * ------------------------------------------------------------------ */
 
-export type ExceptionKind = 'unverified' | 'conflict' | 'approval' | 'recompute' | 'stale';
+export type ExceptionKind = 'unverified' | 'conflict' | 'approval' | 'recompute' | 'stale' | 'queried';
 
 export type Exception = {
   field: ReturnField;
@@ -111,10 +128,15 @@ const EXCEPTION_STATES: ValueState[] = ['ai-unverified', 'conflict', 'needs-appr
 
 export function isExceptionField(field: ReturnField, work: WorkState): boolean {
   if (work.recompute.includes(field.id)) return true;
+  // A line the reviewer sent back is work again, whatever state it was left in.
+  // Without this, querying a line the preparer had already overridden would put
+  // it back on her plate with nothing on screen to say so.
+  if (work.reviews[field.id]?.kind === 'queried') return true;
   return EXCEPTION_STATES.includes(field.state);
 }
 
 export function exceptionKind(field: ReturnField, work: WorkState): ExceptionKind {
+  if (work.reviews[field.id]?.kind === 'queried') return 'queried';
   if (work.recompute.includes(field.id)) return 'recompute';
   if (field.state === 'conflict') return 'conflict';
   if (field.state === 'needs-approval') return 'approval';
@@ -127,6 +149,7 @@ export const EXCEPTION_LABEL: Record<ExceptionKind, string> = {
   approval: 'Needs a reviewer',
   recompute: 'Needs recompute',
   stale: 'Source has changed',
+  queried: 'Sent back by the reviewer',
 };
 
 /**

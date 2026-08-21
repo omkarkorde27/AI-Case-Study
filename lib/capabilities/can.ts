@@ -77,7 +77,13 @@ export function can(user: User, action: Action, target?: Ref): Verdict {
     case 'edit-field':
       if (isOwnReturn) return NO('This is your own return. A colleague prepares and reviews it.');
       if (has(user, 'preparer', 'seasonal')) return YES();
-      if (has(user, 'reviewer', 'firm-admin')) return YES();
+      if (has(user, 'firm-admin')) return YES();
+      // A reviewer who retypes a figure destroys the thing review exists to
+      // protect: the record of who decided what. They send it back instead, and
+      // the change is recorded against the person who made it.
+      if (has(user, 'reviewer')) {
+        return NO('Reviewers query a figure rather than retyping it, so the change stays recorded against the preparer who made it.');
+      }
       return NO('Clients answer questions; the return itself is prepared by your CPA.');
 
     case 'approve-field':

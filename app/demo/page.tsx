@@ -8,6 +8,7 @@ import { Icon } from '@/components/ds/Icon';
 import { useSession } from '@/components/shell/session';
 import { useWork } from '@/lib/work/store';
 import { NEW_CLIENT_RETURN_ID } from '@/lib/seed/onboarding';
+import { FLAGSHIP_RETURN_ID } from '@/lib/seed/buildWorld';
 
 /* ==================================================================
    The reviewer's map.
@@ -136,7 +137,7 @@ const SIMULATED = [
 
 export default function DemoPage() {
   const session = useSession();
-  const { restartOnboarding, resetWork } = useWork();
+  const { restartOnboarding, resetWork, handToReviewer } = useWork();
   const router = useRouter();
 
   function go(href: string, persona?: string) {
@@ -172,6 +173,14 @@ export default function DemoPage() {
                 }}
               >
                 Replay client first run
+              </Button>
+              {/* So the reviewer's sitting can be watched on its own, rather
+                  than only after working through the preparer's morning. */}
+              <Button
+                icon="check"
+                onClick={() => { handToReviewer(FLAGSHIP_RETURN_ID); go(`/firm/returns/${FLAGSHIP_RETURN_ID}/review`, 'u_marcus'); }}
+              >
+                Hand Ramirez to Marcus
               </Button>
               <Button icon="x" onClick={() => session.clearWorkingSet()}>Clear working set</Button>
               <Button

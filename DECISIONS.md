@@ -167,6 +167,19 @@ drift.
 pushes the due date and tells the preparer, because the alternative the product
 was offering was silence, which is exactly what produces overdue requests.
 
+**A rejection is a fact, not a decision — the same rule as a client's answer.**
+When the reviewer sends a line back it does not settle it; it drops the
+preparer's resolution, reopens the line, and quotes his reason at the top of her
+card. The verdict is stored apart from her resolution for the same reason
+re-runs are: approving is a decision, but *having been queried* is a fact about
+the line that has to survive her deciding it again.
+
+**This is where the internal half of collaboration is finally exercised.**
+Sending a line back mints an **internal** thread on it — the one place in the
+product where an internal note is written rather than displayed. And the client
+is told nothing: Carla never learns her return went back to review. That is
+challenge 06's constraint doing real work, not a footnote.
+
 **One conversation, read from one place.** Every list of threads and documents
 in the product — both sides of it — goes through the work layer rather than the
 seeded world. Reading the seed directly is what let the client's home screen
@@ -305,6 +318,38 @@ so by name.
 
 ---
 
+**A second firm role is what proves the architecture, not the persona menu.**
+The reviewer is not the preparer's screen with different words on it. A
+preparer's job is a *walk* — thirty-three lines, decide each one, finish line. A
+reviewer's is a *scan*: "is anything wrong?", and the answer comes from seeing
+the changes beside each other rather than in sequence. So Marcus gets one list
+of **the six lines a human touched**, all at once, with the other twenty-three
+counted rather than shown. A reviewer made to re-read the whole return is a
+reviewer who rubber-stamps it. Same shell, same `<Value>`, same trace panel,
+same AI cards — a different question over identical data.
+
+**"Assigned to me" is not "actionable by me".** Scoping a reviewer's queue to
+the returns he owns puts a return still in Intake at the top with a score of
+135, which he can do nothing about. So `nextAction` is *viewer-relative*: a
+return in internal review is a blocker to the preparer and the job itself to the
+reviewer. One function, and every bucket, count and focus set follows from it.
+Writing it from a single point of view is what made a review manager's dashboard
+say **"0 returns"** while thirty-one of his sat in the queue.
+
+**The sharpest permission in the product is one a reviewer does not have.** He
+cannot retype a figure he thinks is wrong — `can('edit-field')` refuses him,
+with the reason on the control: *"Reviewers query a figure rather than retyping
+it, so the change stays recorded against the preparer who made it."* Retyping
+would destroy the record that review exists to protect. He sends it back
+instead, and the correction is made by the person accountable for it.
+
+**And he cannot file.** `can('sign-off')` refuses every firm user by design, so
+the end of review is **Release to Carla for signature**, never "File". The
+button says what the rule is rather than the rule being inferred from a button
+that is missing.
+
+---
+
 ## 06 · Return Status & Progress
 > *Evaluating: shared mental models, status legibility, and appropriate detail by audience.*
 
@@ -392,6 +437,20 @@ bottleneck detection, over the whole 320-return book.
 
 ---
 
+**A reviewer has two units of work at two altitudes**, and collapsing them is
+how single figures wait a fortnight inside a return nobody has opened. Whole
+returns needing a verdict sit in the ranked queue; individual lines escalated to
+him **by name** get their own strip. A line escalated to you by name also
+outranks a return that merely landed in your stage — a real term in the scoring
+function, and one that only exists because the reviewer role exists.
+
+**His dashboard states his actual problem.** *"4 returns need you today · 24
+overall · 13 have been with you a week or more."* A review manager is usually
+the firm's bottleneck, and his own dashboard is the last place that should be
+quiet about it.
+
+---
+
 ## 08 · Clickable vs. Editable
 > *Evaluating: affordance clarity and consistency across contexts.*
 
@@ -426,6 +485,19 @@ checked it is. The system does not fork — `<Value>` takes an `audience` prop
 that swaps vocabulary and nothing else.
 
 `/design-system` documents the whole contract.
+
+---
+
+**A control must look like what it does, not like what its state is called.**
+`<Value state="editable">` rendered its pencil from the state, so a reviewer —
+who cannot edit — saw an edit affordance on a client-attested figure. The
+affordance follows the *capability* now. This challenge is easy to pass in a
+legend and easy to fail in the one place a role changes.
+
+**`locked` finally has a way in.** It has been in the affordance system since
+day one and nothing in the workflow could reach it. Transmitting a return now
+locks all thirty-three lines — *"Locked — this return was filed on 7 Apr. Filed
+figures cannot be changed; an amendment is a new return."*
 
 ---
 

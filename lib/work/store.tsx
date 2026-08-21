@@ -7,8 +7,8 @@ import {
 } from '@/lib/types';
 import {
   clientContactFor, dependentsOf, derivationsFor, deriveStatus, documentsFor, fieldsFor,
-  getDocument, getInsight, getReturn, getUser, questionsFor, rankQueue, returnsForPreparer,
-  tasksFor, threadsFor, traceField,
+  approvalCount, getDocument, getInsight, getReturn, getUser, questionsFor, rankQueue,
+  returnsForPreparer, tasksFor, threadsFor, traceField,
 } from '@/lib/graph';
 import { getDocumentPages } from '@/lib/seed/documents';
 import {
@@ -18,8 +18,10 @@ import {
 import { daysFromToday, TODAY } from '@/lib/seed/rng';
 import {
   Exception, ExceptionSummary, NextAction, Resolution, WorkState,
-  ClientAnswer, emptyWork, exceptionKind, isCleared, isExceptionField, isWaiting, taxMFJ,
+  ClientAnswer, RerunRecord, ThreadAppend,
+  emptyWork, exceptionKind, isCleared, isExceptionField, isWaiting, taxMFJ,
 } from './model';
+import { ReviewSummary, reviewFor } from './review';
 import { ClientItem, clientOpenItems } from './client';
 import { Onboarding, onboardingFor } from './onboarding';
 import { useSession } from '@/components/shell/session';
@@ -42,6 +44,24 @@ type WorkContextValue = {
   undo: (returnId: string, fieldId: string) => void;
   advance: (returnId: string, to: Stage) => void;
   resetWork: () => void;
+
+  /* -------- the reviewer's side -------- */
+  /** The lines a person touched — the reviewer's unit of work. */
+  review: (returnId: string) => ReviewSummary;
+  /** Whether the viewer is reviewing this return rather than preparing it. */
+  isReviewing: (returnId: string) => boolean;
+  /** Sign one line off. A decision — it settles the line. */
+  approveLine: (returnId: string, fieldId: string, note?: string) => void;
+  /** Send one line back with a reason. A fact — it reopens the line for the preparer. */
+  queryLine: (returnId: string, fieldId: string, note: string) => void;
+  /** Everything signed off — hand the return to the client for signature. */
+  releaseToClient: (returnId: string) => void;
+  /** The last gate. Only from e-file, and only for staff who may. */
+  transmit: (returnId: string) => void;
+  /** Lines on this return escalated to the viewer by name. */
+  escalatedToMe: (returnId: string) => number;
+  /** Demo control: put a return in front of its reviewer, work already done. */
+  handToReviewer: (returnId: string) => void;
   canSendToReview: (returnId: string) => { allowed: boolean; reason: string };
   fields: (returnId: string) => ReturnField[];
   exceptions: (returnId: string) => ExceptionSummary;
@@ -202,7 +222,20 @@ export function WorkProvider({ children }: { children: React.ReactNode }) {
         const next = derivedValue(d, valueOf);
         if (next !== null && next !== f.value) byId.set(f.id, { ...f, value: next });
       }
-      return out.map((f) => byId.get(f.id) ?? f);
+      const settled = out.map((f) => byId.get(f.id) ?? f);
+
+      // Once a return is filed nothing on it is editable, approvable or
+      // correctable ever again. `locked` has existed in the affordance system
+      // since the first day and was the one state no workflow could reach.
+      if (stageOf(returnId) === 'filed') {
+        const on = getReturn(returnId)?.filedAt;
+        return settled.map((f) => ({
+          ...f,
+          state: 'locked' as ValueState,
+          lockedReason: `Locked — this return was filed${on ? ` on ${new Date(on).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })}` : ''}. Filed figures cannot be changed; an amendment is a new return.`,
+        }));
+      }
+      return settled;
     };
 
     /* ============================================================ *
@@ -341,6 +374,47 @@ export function WorkProvider({ children }: { children: React.ReactNode }) {
     const status = (returnId: string) =>
       deriveStatus(returnId, { tasks: tasks(returnId), stage: work.stages[returnId] });
 
+    /* ============================================================ *
+     * The reviewer's view of the same return.
+     * ============================================================ */
+
+    const isReviewing = (returnId: string) => {
+      const rtn = getReturn(returnId);
+      // Preparing beats reviewing: nobody reviews their own preparation, and
+      // `can('review-return')` already refuses a return you own.
+      return !!rtn && rtn.reviewerId === user.id && rtn.preparerId !== user.id;
+    };
+
+    const review = (returnId: string): ReviewSummary => {
+      const answered = new Set<string>();
+      for (const f of fieldsFor(returnId)) {
+        const trace = traceField(returnId, f.id);
+        const docIds = new Set((trace?.steps ?? []).map((s) => s.document?.id).filter(Boolean) as string[]);
+        for (const t of threads(returnId)) {
+          const anchored = (t.anchor.type === 'field' && t.anchor.id === f.id)
+            || (t.anchor.type === 'document' && docIds.has(t.anchor.id));
+          if (anchored && t.requests.some((r) => work.clientAnswers[r.id])) answered.add(f.id);
+        }
+      }
+      return reviewFor(fields(returnId), work, { clientAnsweredFieldIds: answered }, {
+        insight: (fieldId) => {
+          const f = fieldsFor(returnId).find((x) => x.id === fieldId);
+          return f?.insightId ? getInsight(returnId, f.insightId) : null;
+        },
+        trace: (fieldId) => traceField(returnId, fieldId),
+        supersededValue: (fieldId) =>
+          derivationsFor(returnId).find((d) => d.fieldId === fieldId)?.supersededValue ?? null,
+      });
+    };
+
+    /**
+     * What should THIS person do next on this return?
+     *
+     * Viewer-relative, because "with the reviewer" is a blocker to the preparer
+     * and the job itself to the reviewer. Writing it from one point of view is
+     * what made a review manager's dashboard read "0 returns" while thirty-one
+     * sat in his queue.
+     */
     const nextAction = (returnId: string): NextAction => {
       const stage = stageOf(returnId);
       const rtn = getReturn(returnId);
@@ -349,6 +423,27 @@ export function WorkProvider({ children }: { children: React.ReactNode }) {
 
       if (stage === 'filed') return { label: 'Filed', kind: 'done' };
       if (rtn?.snoozedUntil) return { label: 'Snoozed', kind: 'snoozed' };
+
+      if (isReviewing(returnId)) {
+        if (stage === 'internal-review') {
+          const r = review(returnId);
+          if (r.outstanding.length > 0) {
+            return {
+              label: `Review ${r.outstanding.length} changed line${r.outstanding.length === 1 ? '' : 's'}`,
+              detail: `${r.untouched} lines untouched`,
+              kind: 'work',
+              size: r.outstanding.length,
+            };
+          }
+          return r.queried.length > 0
+            ? { label: `${r.queried.length} sent back`, detail: getUser(rtn!.preparerId)?.name, kind: 'blocked' }
+            : { label: 'Release for signature', kind: 'ready' };
+        }
+        if (stage === 'e-file') return { label: 'Transmit to the IRS', kind: 'ready' };
+        if (stage === 'client-signoff') return { label: 'Waiting on the client’s signature', kind: 'blocked' };
+        return { label: `With ${getUser(rtn!.preparerId)?.name.split(' ')[0] ?? 'the preparer'}`, kind: 'blocked' };
+      }
+
       if (stage === 'internal-review') return { label: 'With the reviewer', detail: st?.owner?.name, kind: 'blocked' };
       if (stage === 'client-signoff') return { label: 'Waiting on client sign-off', kind: 'blocked' };
       if (stage === 'e-file') return { label: 'Queued for e-file', kind: 'blocked' };
@@ -519,10 +614,16 @@ export function WorkProvider({ children }: { children: React.ReactNode }) {
         // first run used to end by flipping a flag; now it ends by changing the
         // return, which is what the firm's side is reading anyway.
         const leavingIntake = stageOf(returnId) === 'intake';
+        // And a signature is what moves it out of sign-off. Same rule at the
+        // other end of the lifecycle: the client's action changes the return.
+        const signing = stageOf(returnId) === 'client-signoff' && item.answerKind === 'approve';
 
         setWork((w) => ({
           ...w,
-          stages: leavingIntake ? { ...w.stages, [returnId]: 'documents' as Stage } : w.stages,
+          stages: leavingIntake
+            ? { ...w.stages, [returnId]: 'documents' as Stage }
+            : signing ? { ...w.stages, [returnId]: 'e-file' as Stage }
+            : w.stages,
           clientAnswers: item.kind === 'request'
             ? { ...w.clientAnswers, [item.id]: { requestId: item.id, text: answer.text, documentId: answer.documentId, by: user.id, at: now } }
             : w.clientAnswers,
@@ -534,6 +635,7 @@ export function WorkProvider({ children }: { children: React.ReactNode }) {
             ...w.events,
             logEvent(returnId, `${getUser(user.id)?.name.split(' ')[0]} answered: ${item.title}`),
             ...(leavingIntake ? [logEvent(returnId, 'Document collection started')] : []),
+            ...(signing ? [logEvent(returnId, 'Form 8879 signed — queued for e-file')] : []),
           ],
         }));
       },
@@ -825,6 +927,229 @@ export function WorkProvider({ children }: { children: React.ReactNode }) {
           stages: { ...w.stages, [returnId]: to },
           events: [...w.events, logEvent(returnId, `Advanced to ${to.replace('-', ' ')}`)],
         })),
+
+      review, isReviewing,
+
+      /**
+       * Lines waiting on this person's signature.
+       *
+       * Two sources, because there are two ways a figure gets to a reviewer: a
+       * preparer escalated it by name this session, or the form marked it as
+       * needing sign-off and the return has since reached review. Counting only
+       * the first leaves a reviewer's approvals list empty on the twenty-nine
+       * lines already sitting in the seeded book.
+       */
+      escalatedToMe: (returnId) => {
+        const named = Object.entries(work.resolutions)
+          .filter(([fieldId, r]) => r.kind === 'escalated' && r.to === user.id
+            && fieldId.startsWith(`f_${returnId.slice(2)}_`)).length;
+        if (named > 0) return named;
+        if (!isReviewing(returnId) || stageOf(returnId) !== 'internal-review') return 0;
+        return approvalCount(returnId);
+      },
+
+      /**
+       * Approving is a decision: it settles the line, and the figure carries
+       * his initials from here on.
+       */
+      approveLine: (returnId, fieldId, note = '') =>
+        setWork((w) => ({
+          ...w,
+          reviews: { ...w.reviews, [fieldId]: { kind: 'approved', note, by: user.id, at: now } },
+          events: [...w.events, logEvent(returnId, `Approved line ${lineOf(returnId, fieldId)}`)],
+        })),
+
+      /**
+       * Sending a line back is a *fact about it*, not a decision on it — the
+       * same shape as a client's answer landing on the preparer's queue.
+       *
+       * It drops the preparer's resolution so the line is open work again, and
+       * records the reason on an internal thread. This is the one place in the
+       * product where an internal note is *written* rather than displayed:
+       * clients never learn a return was sent back, which is exactly the
+       * internal complexity the status model is meant to withhold.
+       */
+      queryLine: (returnId, fieldId, note) => {
+        const line = lineOf(returnId, fieldId);
+        const rtn = getReturn(returnId);
+        const thread: Thread = {
+          id: `th_rev_${fieldId}_${Math.random().toString(36).slice(2, 6)}`,
+          returnId,
+          anchor: ref('field', fieldId),
+          subject: `Line ${line} — sent back`,
+          visibility: 'internal',
+          participantIds: [user.id, rtn?.preparerId ?? 'u_priya'],
+          messages: [{
+            id: `th_rev_${fieldId}_m0`, threadId: `th_rev_${fieldId}`, authorId: user.id,
+            body: note, createdAt: now, visibility: 'internal',
+          }],
+          requests: [],
+          updatedAt: now,
+          resolved: false,
+        };
+        setWork((w) => {
+          const resolutions = { ...w.resolutions };
+          delete resolutions[fieldId];
+          return {
+            ...w,
+            resolutions,
+            reviews: { ...w.reviews, [fieldId]: { kind: 'queried', note, by: user.id, at: now } },
+            threads: [...w.threads, thread],
+            // Back to the preparer. The stage is the only thing that needs
+            // saying — every surface reads it.
+            stages: { ...w.stages, [returnId]: 'preparation' as Stage },
+            events: [...w.events, logEvent(returnId, `Sent line ${line} back to ${getUser(rtn?.preparerId ?? '')?.name.split(' ')[0] ?? 'the preparer'}`)],
+          };
+        });
+      },
+
+      /**
+       * He cannot file. `can('sign-off')` refuses every firm user by design —
+       * only the taxpayer authorises filing — so the end of review is handing
+       * the return to the client, never submitting it.
+       */
+      releaseToClient: (returnId) => {
+        const rtn = getReturn(returnId);
+        const client = clientContactFor(returnId);
+        if (!rtn || !client) return;
+        const threadId = `th_sign_${returnId}`;
+        const requestId = `rq_sign_${returnId}`;
+        const thread: Thread = {
+          id: threadId,
+          returnId,
+          anchor: ref('return', returnId),
+          subject: 'Your return is ready to sign',
+          visibility: 'shared',
+          participantIds: [user.id, rtn.preparerId, client.id],
+          messages: [{
+            id: `${threadId}_m0`, threadId, authorId: rtn.preparerId,
+            body: `Your ${rtn.taxYear} return has been prepared and reviewed. Have a read through the summary, and sign Form 8879 to authorise us to file it.`,
+            createdAt: now, visibility: 'shared',
+          }],
+          requests: [{
+            id: requestId, threadId, kind: 'approve',
+            prompt: 'Review and sign your return',
+            ownerId: client.id, dueDate: daysFromToday(5), status: 'open',
+          }],
+          updatedAt: now,
+          resolved: false,
+        };
+        const task: Task = {
+          id: `t_sign_${returnId}`,
+          returnId,
+          title: 'Review and sign your return',
+          ownerId: client.id,
+          ownerSide: 'client',
+          dueDate: daysFromToday(5),
+          status: 'open',
+          blocking: true,
+          anchor: ref('thread', threadId),
+          createdAt: now,
+        };
+        setWork((w) => ({
+          ...w,
+          threads: [...w.threads, thread],
+          tasks: [...w.tasks, task],
+          stages: { ...w.stages, [returnId]: 'client-signoff' as Stage },
+          events: [
+            ...w.events,
+            logEvent(returnId, 'Review complete — released for the client’s signature'),
+          ],
+        }));
+      },
+
+      transmit: (returnId) =>
+        setWork((w) => ({
+          ...w,
+          stages: { ...w.stages, [returnId]: 'filed' as Stage },
+          events: [...w.events, logEvent(returnId, 'Transmitted to the IRS — accepted')],
+        })),
+
+      /**
+       * Demo control. Puts a return in front of its reviewer with the
+       * preparer's morning already done, so the reviewer's sitting can be
+       * watched without working through the preparer's first.
+       */
+      handToReviewer: (returnId) => {
+        const rtn = getReturn(returnId);
+        const client = clientContactFor(returnId);
+        if (!rtn) return;
+        const by = rtn.preparerId;
+        const at = daysFromToday(0);
+
+        // Everything the preparer's morning produces, so the reviewer sees all
+        // six kinds of change rather than only the two that survive a shortcut.
+        const resolutions: Record<string, Resolution> = {};
+        const reruns: Record<string, RerunRecord> = {};
+        const clientAnswers: Record<string, ClientAnswer> = {};
+        const threadAppends: Record<string, ThreadAppend[]> = {};
+
+        for (const f of fieldsFor(returnId)) {
+          if (!isExceptionField(f, emptyWork)) continue;
+
+          // The line whose source was superseded was re-extracted before review.
+          const superseding = derivationsFor(returnId)
+            .find((d) => d.fieldId === f.id)?.supersedingDocumentId;
+          if (superseding) {
+            reruns[f.id] = {
+              kind: 'rerun', from: f.value, to: fields(returnId).find((x) => x.id === f.id)?.value ?? f.value ?? 0,
+              documentId: superseding, subs: [], by, at,
+            };
+          }
+
+          // A conflict is settled on the figure the client's answer points at —
+          // the same value her "Use $2,340" button would have entered. Accepting
+          // `f.value` here would have handed the reviewer an empty line.
+          let value = f.value;
+          if (f.state === 'conflict') {
+            const steps = (traceField(returnId, f.id)?.steps ?? [])
+              .filter((st) => st.input.kind === 'extraction');
+            const chosen = steps.find((st) => /corrected/i.test(st.document?.title ?? '')) ?? steps[steps.length - 1];
+            if (chosen) value = chosen.input.value;
+          }
+
+          resolutions[f.id] = f.state === 'needs-approval'
+            ? { kind: 'escalated', to: rtn.reviewerId, by, at }
+            : { kind: 'accepted', value, by, at };
+        }
+
+        // And the question that was out with the client came back answered —
+        // which is why one line on the reviewer's list rests on her word rather
+        // than on a document.
+        const closing: string[] = [];
+        for (const t of threadsFor(returnId)) {
+          for (const r of t.requests) {
+            if (r.status !== 'open' || !client || r.ownerId !== client.id) continue;
+            clientAnswers[r.id] = {
+              requestId: r.id,
+              text: 'I checked with them — the corrected statement is the final one.',
+              by: client.id,
+              at,
+            };
+            threadAppends[t.id] = [
+              ...(threadAppends[t.id] ?? []),
+              {
+                id: `hand_${r.id}`, authorId: client.id,
+                body: 'I checked with them — the corrected statement is the final one.',
+                createdAt: at, visibility: 'shared' as const,
+              },
+            ];
+          }
+        }
+        for (const t of tasksFor(returnId)) if (t.status === 'open') closing.push(t.id);
+
+        setWork((w) => ({
+          ...w,
+          resolutions: { ...w.resolutions, ...resolutions },
+          reruns: { ...w.reruns, ...reruns },
+          clientAnswers: { ...w.clientAnswers, ...clientAnswers },
+          threadAppends: { ...w.threadAppends, ...threadAppends },
+          completedTasks: [...new Set([...w.completedTasks, ...closing])],
+          reviews: {},
+          stages: { ...w.stages, [returnId]: 'internal-review' as Stage },
+          events: [...w.events, logEvent(returnId, 'Sent to internal review')],
+        }));
+      },
 
       resetWork: () => setWork(emptyWork),
     };

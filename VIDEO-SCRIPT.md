@@ -249,8 +249,9 @@ his home as Owen).
 Today (0:30) → line 3a, **already asked** (2:15) → the **stale K-1 re-run** and
 the **cascade** (3:00) → **Owen's four beats, compressed to the W-2 and the
 question that raises the next request** (8:45) → **Carla answering and it landing
-back on Priya** → close.
+back on Priya** → **Marcus sending line 13 back, then releasing for
+signature** (11:30) → close.
 
-The re-run, the cascade, the checklist growing from an answer, and the client
-loop closing are the four moments that show this is a workflow rather than a set
-of screens. Do not cut them.
+The re-run, the cascade, the checklist growing from an answer, the client loop
+closing, and the reviewer sending a line back are the five moments that show
+this is a workflow rather than a set of screens. Do not cut them.

@@ -38,7 +38,7 @@ export default function ReturnLayout({ children }: { children: React.ReactNode }
   const returnId = params.id;
   const rtn = getReturn(returnId);
   const { touch } = useSession();
-  const { status: workStatus, exceptions, documents } = useWork();
+  const { status: workStatus, exceptions, documents, isReviewing, review } = useWork();
 
   useEffect(() => {
     if (rtn) touch({ type: 'return', id: rtn.id });
@@ -55,6 +55,24 @@ export default function ReturnLayout({ children }: { children: React.ReactNode }
   const summary = exceptions(rtn.id);
   const preparer = getUser(rtn.preparerId);
   const docs = documents(rtn.id);
+  // The counts have to be the viewer's own. "0 need you · 8 cleared" is the
+  // preparer's scoreboard, and showing it to the reviewer is the same mistake
+  // as showing him her queue.
+  const reviewing = isReviewing(rtn.id);
+  const rev = reviewing ? review(rtn.id) : null;
+  const counts = rev
+    ? [
+        { k: 'To sign off', v: rev.outstanding.length, warn: rev.outstanding.length > 0 },
+        { k: 'Signed off', v: rev.approved.length, warn: false },
+        { k: 'Sent back', v: rev.queried.length, warn: false },
+        { k: 'Documents', v: docs.length, warn: false },
+      ]
+    : [
+        { k: 'Need you', v: summary.pending.length, warn: summary.pending.length > 0 },
+        { k: 'Waiting', v: summary.waiting.length, warn: false },
+        { k: 'Cleared', v: summary.cleared.length, warn: false },
+        { k: 'Documents', v: docs.length, warn: false },
+      ];
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -77,12 +95,7 @@ export default function ReturnLayout({ children }: { children: React.ReactNode }
             </div>
           </div>
           <dl className="hidden shrink-0 grid-cols-4 gap-4 text-right lg:grid">
-            {[
-              { k: 'Need you', v: summary.pending.length, warn: summary.pending.length > 0 },
-              { k: 'Waiting', v: summary.waiting.length, warn: false },
-              { k: 'Cleared', v: summary.cleared.length, warn: false },
-              { k: 'Documents', v: docs.length, warn: false },
-            ].map((s) => (
+            {counts.map((s) => (
               <div key={s.k}>
                 <dd className={`tnum text-lg font-semibold ${s.warn ? 'text-brand' : 'text-ink'}`}>{s.v}</dd>
                 <dt className="text-2xs text-ink-subtle">{s.k}</dt>

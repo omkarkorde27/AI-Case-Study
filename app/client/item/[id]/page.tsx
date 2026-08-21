@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { getUser, returnForClientUser, formatDate, relativeDays } from '@/lib/graph';
+import { getUser, returnForClientUser, formatDate, formatMoney, relativeDays } from '@/lib/graph';
 import { ClientItem, documentLabel } from '@/lib/work/client';
 import { pendingDoc } from '@/lib/seed/onboarding';
 import { stepForTask } from '@/lib/work/onboarding';
@@ -28,7 +28,7 @@ export default function ClientItemPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const { user, setReplayFirstRun } = useSession();
-  const { clientItems, answerRequest, deferRequest, completeStep, onboarding } = useWork();
+  const { clientItems, answerRequest, deferRequest, completeStep, onboarding, stageOf } = useWork();
   const rtn = returnForClientUser(user.id);
 
   const [text, setText] = useState('');
@@ -67,15 +67,20 @@ export default function ClientItemPage() {
     // knows which beat is now current.
     const ob = onboarding(rtn.id);
     const upNext = ob?.current ?? null;
+    const signed = stageOf(rtn.id) === 'e-file' || stageOf(rtn.id) === 'filed';
     return (
       <div className="grid h-full place-items-center px-6">
         <div className="max-w-sm text-center">
           <span className="mx-auto grid size-11 place-items-center rounded-full bg-ok-soft text-ok">
             <Icon name="check" size={22} />
           </span>
-          <h2 className="mt-3 text-xl font-semibold text-ink">Thanks — that’s sent.</h2>
+          <h2 className="mt-3 text-xl font-semibold text-ink">
+            {signed ? 'Signed. Thank you.' : 'Thanks — that’s sent.'}
+          </h2>
           <p className="mt-1.5 text-sm text-ink-muted">
-            {ob && ob.complete
+            {signed
+              ? `${preparer?.name.split(' ')[0]} will file your return with the IRS and confirm as soon as it is accepted. Nothing else is needed from you.`
+              : ob && ob.complete
               ? `That is everything ${preparer?.name.split(' ')[0]} needs. She is starting on your return now.`
               : upNext
                 ? `${preparer?.name.split(' ')[0]} has it. Next: ${upNext.title.toLowerCase()}.`
@@ -108,11 +113,20 @@ export default function ClientItemPage() {
     ? !!chosen
     : item.answerKind === 'upload'
       ? uploaded
-      : text.trim().length > 0;
+      // A signature is the action itself; nothing needs typing first.
+      : item.answerKind === 'approve'
+        ? true
+        : text.trim().length > 0;
 
   function send() {
     if (step) {
       completeStep(rtn!.id, step.key, text);
+      setReplayFirstRun(false);
+      setDone(true);
+      return;
+    }
+    if (item!.answerKind === 'approve') {
+      answerRequest(rtn!.id, item!, { text: text.trim() || 'Signed Form 8879 — authorised for filing.' });
       setReplayFirstRun(false);
       setDone(true);
       return;
@@ -202,6 +216,12 @@ export default function ClientItemPage() {
               })}
             </div>
           </section>
+        ) : item.answerKind === 'approve' ? (
+          /* Signing is not answering a question, so it does not get a question's
+             controls. What she needs before signing is the figure she is signing
+             for — asking someone to authorise a filing without showing them the
+             number is how a signature stops meaning anything. */
+          <ReturnSummary returnId={rtn.id} />
         ) : item.answerKind === 'upload' ? (
           uploaded && filed ? (
             /* Showing the form back, not a filename.
@@ -258,7 +278,9 @@ export default function ClientItemPage() {
         <section>
           <label className="block">
             <span className="text-sm font-semibold text-ink">
-              {item.answerKind === 'text' ? 'Your answer' : 'Anything to add?'}
+              {item.answerKind === 'text' ? 'Your answer'
+                : item.answerKind === 'approve' ? 'Anything you want to raise before signing?'
+                : 'Anything to add?'}
             </span>
             {item.answerKind === 'text' && (
               <span className="mt-1.5 mb-2 flex gap-1.5">
@@ -286,8 +308,15 @@ export default function ClientItemPage() {
           </label>
 
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <Button variant="primary" size="md" icon="arrowRight" disabled={!canSend} onClick={send}>
-              Send to {preparer?.name.split(' ')[0]}
+            <Button
+              variant="primary" size="md"
+              icon={item.answerKind === 'approve' ? 'check' : 'arrowRight'}
+              disabled={!canSend}
+              onClick={send}
+            >
+              {item.answerKind === 'approve'
+                ? 'Sign and authorise filing'
+                : `Send to ${preparer?.name.split(' ')[0]}`}
             </Button>
             {/* The honest alternative to silence — which is what actually
                 produces overdue requests. */}
@@ -326,6 +355,59 @@ export default function ClientItemPage() {
         <ItemConversation item={item} returnId={rtn.id} />
       </div>
     </div>
+  );
+}
+
+/**
+ * What she is signing for.
+ *
+ * The same figures her return page shows, on the screen where the signature
+ * happens — because "go and read the other tab first" is how people sign things
+ * they have not read.
+ */
+function ReturnSummary({ returnId }: { returnId: string }) {
+  const { fields } = useWork();
+  const all = fields(returnId);
+  const refund = all.find((f) => f.line === '35a')?.value ?? 0;
+  const HEADLINE: Record<string, string> = {
+    '11': 'Your total income, after adjustments',
+    '15': 'The part of it that gets taxed',
+    '24': 'Tax owed for the year',
+    '33': 'What you have already paid in',
+  };
+
+  return (
+    <Panel className="border-ok-line">
+      <div className="border-b border-line px-5 py-5">
+        <Meta className="font-semibold tracking-wide uppercase">
+          {refund >= 0 ? 'Your refund' : 'Amount you owe'}
+        </Meta>
+        <p className="tnum mt-1 text-3xl font-semibold text-ink">
+          {formatMoney(Math.abs(refund))}
+        </p>
+        <p className="mt-1.5 text-xs text-ink-muted">
+          Checked by your preparer and signed off by a second reviewer. These are final figures.
+        </p>
+      </div>
+      <ul>
+        {Object.entries(HEADLINE).map(([line, label]) => {
+          const f = all.find((x) => x.line === line);
+          if (!f) return null;
+          return (
+            <li key={line} className="flex items-center gap-3 border-b border-line px-4 py-2.5 last:border-0">
+              <span className="min-w-0 flex-1 text-sm text-ink">{label}</span>
+              <span className="tnum shrink-0 text-sm font-medium text-ink">{formatMoney(f.value ?? 0)}</span>
+            </li>
+          );
+        })}
+      </ul>
+      <div className="border-t border-line px-4 py-3">
+        <Meta className="block">
+          Signing authorises us to file this return with the IRS on your behalf. Only you can do
+          this — nobody at the firm can sign for you.
+        </Meta>
+      </div>
+    </Panel>
   );
 }
 

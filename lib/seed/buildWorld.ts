@@ -17,6 +17,15 @@ export const PRIYA_PERSONAL_RETURN_ID = 'r_0311';
 const RETURN_COUNT = 320;
 /** Firm staff first names, kept out of the client pool so "Whitfield, Priya" cannot happen. */
 const STAFF_FIRST_NAMES = new Set(['Priya', 'Marcus', 'Dana', 'Theo', 'Naomi', 'Elias', 'Hana', 'Bruno', 'Carla', 'Rosa', 'Owen']);
+/**
+ * And their surnames, for the same reason at the other end of the name. A
+ * review manager called Marcus Webb whose queue opens on "Webb, Freya" reads as
+ * a man reviewing his own family — which is both wrong and, in a tax practice,
+ * the exact thing that should be impossible.
+ */
+const CAST_SURNAMES = new Set(['Raman', 'Webb', 'Whitfield', 'Lindqvist', 'Osei', 'Ferreira', 'Nakamura', 'Costa', 'Ramirez', 'Hollis', 'Okonjo']);
+const clientFirstNames = (rng: Rng) => rng.pick(FIRST_NAMES.filter((f) => !STAFF_FIRST_NAMES.has(f)));
+const clientLastNames = (rng: Rng) => rng.pick(LAST_NAMES.filter((l) => !CAST_SURNAMES.has(l)));
 const FLAGSHIP_DOC_COUNT = 412;
 
 const pad = (n: number, w = 4) => String(n).padStart(w, '0');
@@ -194,7 +203,11 @@ function buildTasksFor(rtn: TaxReturn, rng: Rng, clientUserId: string): Task[] {
     const toClient = rng.bool(0.45);
     const raw = toClient ? rng.pick(TASK_TITLES_CLIENT) : rng.pick(TASK_TITLES_FIRM);
     const title = raw.replace('{bank}', rng.pick(BANKS));
-    const done = rng.bool(0.4);
+    // A return does not reach review with the client still holding something —
+    // that is the gate review exists behind. Leaving those open made a
+    // reviewer's queue read "review 7 lines · waiting on Freya" on the same row.
+    const past = STAGES.indexOf(rtn.stage) >= STAGES.indexOf('internal-review');
+    const done = past ? true : rng.bool(0.4);
     tasks.push({
       id: `t_${rtn.id.slice(2)}_${pad(i, 2)}`,
       returnId: rtn.id,
@@ -511,12 +524,12 @@ export function buildWorld(seed = 42): World {
       kind = 'business';
       contactId = `u_c${pad(i)}`;
       users.push({
-        id: contactId, name: `${rng.pick(FIRST_NAMES.filter((f) => !STAFF_FIRST_NAMES.has(f)))} ${rng.pick(LAST_NAMES)}`,
+        id: contactId, name: `${clientFirstNames(rng)} ${clientLastNames(rng)}`,
         initials: '', roles: ['business-owner'], side: 'client', title: `Owner, ${clientName}`,
       });
     } else {
       clientId = `c_${pad(i)}`;
-      const nm = `${rng.pick(FIRST_NAMES.filter((f) => !STAFF_FIRST_NAMES.has(f)))} ${rng.pick(LAST_NAMES)}`;
+      const nm = `${clientFirstNames(rng)} ${clientLastNames(rng)}`;
       clientName = uniqueName(`${nm.split(' ')[1]}, ${nm.split(' ')[0]}`, 'individual', usedNames, rng);
       kind = 'individual';
       contactId = `u_c${pad(i)}`;

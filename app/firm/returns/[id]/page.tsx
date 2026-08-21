@@ -25,7 +25,10 @@ export default function ReturnOverview() {
   const { id: returnId } = useParams<{ id: string }>();
   const router = useRouter();
   const { push } = useUrlState();
-  const { exceptions, status, stageOf, nextAction, advance, threads, documents, work } = useWork();
+  const {
+    exceptions, status, stageOf, nextAction, advance, threads, documents, work,
+    isReviewing, review, releaseToClient, transmit,
+  } = useWork();
 
   const rtn = getReturn(returnId);
   if (!rtn) return <Empty icon="info" title="No such return" />;
@@ -36,6 +39,8 @@ export default function ReturnOverview() {
   const stage = stageOf(returnId);
   const action = nextAction(returnId);
   const reviewer = getUser(rtn.reviewerId);
+  const reviewing = isReviewing(returnId);
+  const rev = reviewing ? review(returnId) : null;
   // Through the work layer, so a document a client uploaded a minute ago is on
   // the preparer's screen too. Reading the seed here is what let Owen's W-2 be
   // visible on his own side and missing on hers.
@@ -68,21 +73,39 @@ export default function ReturnOverview() {
               <h2 className="mt-0.5 text-xl font-semibold tracking-tight text-ink">{action.label}</h2>
               <p className="mt-1 text-sm text-ink-muted">
                 {action.kind === 'work'
-                  ? `${summary.linesCleared} of ${summary.linesTotal} lines on this return are settled. These are the ones still carrying a question.`
+                  ? reviewing
+                    ? `${getUser(rtn.preparerId)?.name} changed ${rev?.items.filter((i) => i.blocking).length ?? 0} lines. The other ${rev?.untouched ?? 0} came straight off a document.`
+                    : `${summary.linesCleared} of ${summary.linesTotal} lines on this return are settled. These are the ones still carrying a question.`
                   : action.kind === 'ready'
-                    ? `Everything has been decided. ${reviewer?.name} reviews this return.`
+                    ? reviewing && stage === 'internal-review'
+                      ? `Every changed line is signed off. ${contact?.name.split(' ')[0]} signs Form 8879 before we can file.`
+                      : reviewing && stage === 'e-file'
+                        ? `${contact?.name.split(' ')[0]} has signed. This return is ready to go to the IRS.`
+                        : `Everything has been decided. ${reviewer?.name} reviews this return.`
                     : action.detail ?? `This return is in ${STAGE_LABELS[stage].toLowerCase()}.`}
               </p>
             </div>
 
             {action.kind === 'work' && (
               <Button variant="primary" size="md" iconRight="arrowRight" onClick={() => router.push(`/firm/returns/${returnId}/review`)}>
-                Clear {summary.pending.length} exception{summary.pending.length === 1 ? '' : 's'}
+                {reviewing
+                  ? `Review ${rev?.outstanding.length ?? 0} changed line${(rev?.outstanding.length ?? 0) === 1 ? '' : 's'}`
+                  : `Clear ${summary.pending.length} exception${summary.pending.length === 1 ? '' : 's'}`}
               </Button>
             )}
-            {action.kind === 'ready' && stage === 'preparation' && (
+            {action.kind === 'ready' && !reviewing && stage === 'preparation' && (
               <Button variant="primary" size="md" iconRight="arrowRight" onClick={() => advance(returnId, 'internal-review')}>
                 Send to {reviewer?.name.split(' ')[0]} for review
+              </Button>
+            )}
+            {action.kind === 'ready' && reviewing && stage === 'internal-review' && (
+              <Button variant="primary" size="md" iconRight="arrowRight" onClick={() => releaseToClient(returnId)}>
+                Release to {contact?.name.split(' ')[0]} for signature
+              </Button>
+            )}
+            {action.kind === 'ready' && reviewing && stage === 'e-file' && (
+              <Button variant="primary" size="md" iconRight="arrowRight" onClick={() => transmit(returnId)}>
+                Transmit to the IRS
               </Button>
             )}
             {action.kind === 'blocked' && liveThreads.length > 0 && (

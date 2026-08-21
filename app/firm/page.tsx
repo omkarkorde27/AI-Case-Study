@@ -38,7 +38,7 @@ type Row = RankedReturn & { action: NextAction };
 
 export default function TodayPage() {
   const { user, allows } = useSession();
-  const { nextAction, status: workStatus } = useWork();
+  const { nextAction, status: workStatus, escalatedToMe } = useWork();
   const router = useRouter();
   const canSeeAll = allows('view-all-returns');
   const [scope, setScope] = useState<'mine' | 'firm'>('mine');
@@ -50,7 +50,7 @@ export default function TodayPage() {
   useEffect(() => {
     let live = true;
     const [reqScope] = requestKey.split(':');
-    api.queue({ preparerId: user.id, scope: reqScope as 'mine' | 'firm' })
+    api.queue({ userId: user.id, scope: reqScope as 'mine' | 'firm' })
       .then((rows) => { if (live) setResult({ key: requestKey, rows }); });
     return () => { live = false; };
   }, [requestKey, user.id]);
@@ -62,12 +62,23 @@ export default function TodayPage() {
   // this session's work — otherwise a return still reads "1 late" after the
   // thing that was late has been dealt with.
   const rows: Row[] | null = useMemo(
-    () => ranked?.map((r) => ({
-      ...r,
-      action: nextAction(r.rtn.id),
-      status: workStatus(r.rtn.id) ?? r.status,
-    })) ?? null,
-    [ranked, nextAction, workStatus],
+    () => ranked?.map((r) => {
+      // A line escalated to you *by name* is a stronger signal than a return
+      // that merely landed in your stage. It is the difference between the
+      // newest thing in a reviewer's queue and the twenty-third oldest.
+      const named = escalatedToMe(r.rtn.id);
+      const terms = named > 0
+        ? [...r.terms, { label: `${named} line${named === 1 ? '' : 's'} escalated to you by name`, points: 18 * named }]
+        : r.terms;
+      return {
+        ...r,
+        terms,
+        score: terms.reduce((sum, t) => sum + t.points, 0),
+        action: nextAction(r.rtn.id),
+        status: workStatus(r.rtn.id) ?? r.status,
+      };
+    }).sort((a, b) => b.score - a.score) ?? null,
+    [ranked, nextAction, workStatus, escalatedToMe],
   );
 
   const counts = useMemo(() => {
@@ -98,6 +109,23 @@ export default function TodayPage() {
   const top = focus[0];
   const alsoToday = focus.slice(1);
 
+  /** Actionable work that has been sitting with this person for over a week. */
+  const stale = useMemo(
+    () => (rows ?? []).filter((r) => r.action.kind === 'work' && r.status.daysInStage >= 7).length,
+    [rows],
+  );
+
+  /**
+   * A reviewer has two units of work at two altitudes: whole returns to give a
+   * verdict on, and individual figures escalated to them by name from returns
+   * they are not otherwise touching. Collapsing the second into the first is
+   * how single lines wait a fortnight inside a return nobody has opened.
+   */
+  const approvals = useMemo(() => (rows ?? [])
+    .map((r) => ({ row: r, count: escalatedToMe(r.rtn.id) }))
+    .filter((a) => a.count > 0)
+    .slice(0, 6), [rows, escalatedToMe]);
+
   return (
     <div className="flex h-full min-h-0 flex-col">
       <header className="shrink-0 border-b border-line bg-surface px-4 pt-3 pb-2">
@@ -116,6 +144,10 @@ export default function TodayPage() {
                 {focus.length > 0
                   ? `Filing deadline in ${top ? relativeDays(top.rtn.deadline).replace('in ', '') : ''} · ${actionableTotal} returns need your time overall`
                   : `${actionableTotal} returns need your time, none of them urgent yet.`}
+                {/* A reviewer's real problem is not today's four — it is the
+                    backlog behind them, and his own dashboard is the last place
+                    that should be quiet about it. */}
+                {stale > 0 && ` · ${stale} have been with you a week or more`}
               </Meta>
             )}
           </div>
@@ -188,6 +220,35 @@ export default function TodayPage() {
                 </div>
               </div>
             )}
+          </section>
+        )}
+
+        {/* ------------------------------------------- lines, not returns */}
+        {approvals.length > 0 && !managerView && (
+          <section className="border-b border-line px-4 py-3">
+            <div className="flex items-baseline gap-2">
+              <h2 className="text-xs font-semibold tracking-wide text-ink uppercase">Lines waiting on your sign-off</h2>
+              <Meta>{approvals.reduce((n, a) => n + a.count, 0)} across {approvals.length} returns</Meta>
+            </div>
+            <div className="mt-1.5 grid gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
+              {approvals.map(({ row, count }) => (
+                <button
+                  key={row.rtn.id}
+                  onClick={() => router.push(`/firm/returns/${row.rtn.id}/review`)}
+                  className="rounded-sm border border-warn-line bg-surface px-2.5 py-2 text-left transition-colors hover:border-warn"
+                >
+                  <span className="block truncate text-2xs font-medium text-ink">{getClient(row.rtn.clientId)?.name}</span>
+                  <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                    <Chip tone="warn" icon="alert">
+                      {count} line{count === 1 ? '' : 's'} to sign off
+                    </Chip>
+                    <Meta className={row.status.daysToDeadline <= 7 ? 'text-danger' : ''}>
+                      {relativeDays(row.rtn.deadline)}
+                    </Meta>
+                  </span>
+                </button>
+              ))}
+            </div>
           </section>
         )}
 

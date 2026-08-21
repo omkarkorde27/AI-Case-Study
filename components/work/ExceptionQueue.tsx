@@ -42,7 +42,7 @@ function formatInput(value: number): string {
 export function ExceptionQueue({ returnId }: { returnId: string }) {
   const {
     exceptions, accept, correct, escalate, recomputeLine, rerun, undo,
-    chase, decideAnyway, openRequestFor, clientAnswerFor,
+    chase, decideAnyway, openRequestFor, clientAnswerFor, work,
   } = useWork();
   const { allows, why } = useSession();
   const { get, set, push } = useUrlState();
@@ -122,6 +122,7 @@ export function ExceptionQueue({ returnId }: { returnId: string }) {
 
   const { field, trace, kind, resolution, rerun: rerunRecord } = current;
   const clientReply = clientAnswerFor(returnId, field.id);
+  const sentBack = work.reviews[field.id]?.kind === 'queried' ? work.reviews[field.id] : null;
   // The card reflects what is true now, not what was true when extraction ran.
   const shownInsight = displayedInsight(current, reviewer?.name.split(' ')[0], clientReply?.answer);
   const outstanding = openRequestFor(returnId, field.id);
@@ -236,6 +237,26 @@ export function ExceptionQueue({ returnId }: { returnId: string }) {
                         Her answer points at {getDocument(clientReply.answer.documentId)?.title}.
                       </span>
                     )}
+                  </span>
+                </p>
+              </div>
+            )}
+            {/* The reviewer sent it back. Same shape as the client's answer
+                landing, and for the same reason: it is a fact about the line
+                that reopens it, not a decision that settles it. */}
+            {sentBack && !resolution && (
+              <div className="mt-3 rounded-md border border-warn-line bg-warn-soft px-3 py-2.5">
+                <p className="flex items-start gap-1.5 text-xs text-warn">
+                  <Icon name="undo" size={13} className="mt-px shrink-0" />
+                  <span>
+                    <span className="font-semibold">
+                      {getUser(sentBack.by)?.name.split(' ')[0] ?? 'The reviewer'} sent this back.{' '}
+                    </span>
+                    “{sentBack.note}”
+                    <span className="mt-0.5 block text-warn/80">
+                      {formatDay(sentBack.at)} · internal — {client?.name.split(' ')[0]} is not told a return
+                      went back to review.
+                    </span>
                   </span>
                 </p>
               </div>
@@ -504,6 +525,22 @@ export function ExceptionQueue({ returnId }: { returnId: string }) {
                     <Meta className="max-w-xs">{why('approve-field', { type: 'return', id: returnId })}</Meta>
                   </>
                 )
+              ) : kind === 'queried' ? (
+                /* The reviewer asked for something. Accepting it unchanged is
+                   not one of the moves — she either changes it, or sends it
+                   back to him with her reasoning. */
+                <>
+                  <Button variant="primary" icon="pencil" onClick={() => setMode('correcting')}>
+                    Correct it
+                  </Button>
+                  <Button
+                    icon="arrowRight"
+                    onClick={() => { escalate(returnId, field.id, rtn.reviewerId); advanceToNextOpen(field.id); }}
+                  >
+                    Back to {reviewer?.name.split(' ')[0]} unchanged
+                  </Button>
+                  <Button icon="message" onClick={() => setMode('asking')}>Ask {client?.name.split(' ')[0]}</Button>
+                </>
               ) : (
                 <>
                   <Button variant="primary" icon="check" onClick={() => { accept(returnId, field.id); advanceToNextOpen(field.id); }}>

@@ -78,6 +78,23 @@ export const tasksFor = (returnId: string) => index().tasksByReturn.get(returnId
 export const threadsFor = (returnId: string) => index().threadsByReturn.get(returnId) ?? [];
 export const eventsFor = (returnId: string) => index().eventsByReturn.get(returnId) ?? [];
 export const returnsForPreparer = (userId: string) => index().returnsByPreparer.get(userId) ?? [];
+export const returnsForReviewer = (userId: string) => allReturns().filter((r) => r.reviewerId === userId);
+
+/**
+ * "My work" means the returns assigned to you *in the capacity you hold*.
+ *
+ * A preparer's book and a reviewer's book are different sets, and reading only
+ * the first is what made a review manager's dashboard say "0 returns" while
+ * thirty-one of his sat in review.
+ */
+export function returnsForUser(userId: string): TaxReturn[] {
+  const user = getUser(userId);
+  if (!user) return [];
+  const mine = new Map<string, TaxReturn>();
+  for (const r of returnsForPreparer(userId)) mine.set(r.id, r);
+  if (user.roles.includes('reviewer')) for (const r of returnsForReviewer(userId)) mine.set(r.id, r);
+  return [...mine.values()];
+}
 
 export const fieldsFor = (returnId: string) => getReturnContent(returnId).fields;
 export const questionsFor = (returnId: string) => getReturnContent(returnId).questions;
@@ -300,7 +317,14 @@ export function deriveStatus(
   // Whoever holds the earliest-due open blocking task has the ball.
   const sorted = [...blockers].sort((a, b) => +new Date(a.dueDate) - +new Date(b.dueDate));
   const holder = sorted[0] ?? null;
-  const owner = holder ? getUser(holder.ownerId) : rtn.stage === 'internal-review' ? getUser(rtn.reviewerId) : getUser(rtn.preparerId);
+  // Whoever holds the ball. Once a return is past preparation that is the
+  // reviewer, not the preparer — a screen offering "Transmit to the IRS" while
+  // the triplet reads "waiting on Priya" is arguing with itself.
+  const owner = holder
+    ? getUser(holder.ownerId)
+    : rtn.stage === 'internal-review' || rtn.stage === 'e-file'
+      ? getUser(rtn.reviewerId)
+      : getUser(rtn.preparerId);
   const ownerSide: DerivedStatus['ownerSide'] =
     rtn.stage === 'filed' ? 'none' : holder ? holder.ownerSide : rtn.stage === 'client-signoff' ? 'client' : 'firm';
 
@@ -390,6 +414,19 @@ export function scoreReturn(rtn: TaxReturn): { score: number; terms: ScoreTerm[]
  * Ranking runs over the whole book, so this must stay cheap: field states only,
  * no derivation chains and no document resolution.
  */
+/**
+ * Lines the form itself marks as needing a reviewer. Cached for the same reason
+ * as the exception count: the dashboard runs this over the whole book.
+ */
+const approvalCache = new Map<string, number>();
+export function approvalCount(returnId: string): number {
+  const hit = approvalCache.get(returnId);
+  if (hit !== undefined) return hit;
+  const n = fieldsFor(returnId).filter((f) => f.state === 'needs-approval').length;
+  approvalCache.set(returnId, n);
+  return n;
+}
+
 const exceptionCache = new Map<string, number>();
 function openExceptionCount(returnId: string): number {
   const hit = exceptionCache.get(returnId);
