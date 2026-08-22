@@ -2,24 +2,35 @@
 
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { allReturns, getClient, rankQueue, STAGE_LABELS } from '@/lib/graph';
+import { allReturns, getClient, rankQueue, returnsForUser, STAGE_LABELS } from '@/lib/graph';
 import { relativeDays } from '@/lib/format';
 import { STAGES } from '@/lib/types';
-import { cx, Empty, Meta, Panel } from '@/components/ds/primitives';
+import { cx, Empty, Meta } from '@/components/ds/primitives';
 import { Icon } from '@/components/ds/Icon';
 import { StatusTriplet } from '@/components/ds/StatusTriplet';
 import { VirtualList } from '@/components/ds/VirtualList';
 import { useSession } from '@/components/shell/session';
 
-/** The whole book of business — 320 returns, filtered and virtualised. */
+/**
+ * The book of business — filtered and virtualised.
+ *
+ * Scoped like the dashboard: your own returns, in the capacity you hold, with
+ * the whole firm behind a capability. Denying the whole page to a preparer
+ * while the denial read "preparers see returns assigned to them" described a
+ * view that did not exist — a reason is only honest if the thing it describes
+ * is reachable.
+ */
 export default function ReturnsPage() {
   const router = useRouter();
-  const { allows, why } = useSession();
+  const { user, allows, why } = useSession();
+  const canSeeAll = allows('view-all-returns');
+  const [scope, setScope] = useState<'mine' | 'firm'>('mine');
   const [q, setQ] = useState('');
   const [stage, setStage] = useState<string>('all');
+  const wholeFirm = scope === 'firm' && canSeeAll;
 
   const rows = useMemo(() => {
-    const ranked = rankQueue(allReturns());
+    const ranked = rankQueue(wholeFirm ? allReturns() : returnsForUser(user.id));
     const needle = q.trim().toLowerCase();
     return ranked.filter((r) => {
       if (stage !== 'all' && r.rtn.stage !== stage) return false;
@@ -27,25 +38,39 @@ export default function ReturnsPage() {
       const name = getClient(r.rtn.clientId)?.name.toLowerCase() ?? '';
       return name.includes(needle) || r.rtn.formType.toLowerCase().includes(needle);
     });
-  }, [q, stage]);
-
-  if (!allows('view-all-returns')) {
-    return (
-      <div className="p-6">
-        <Panel className="mx-auto max-w-md px-4 py-6 text-center">
-          <Icon name="lock" size={20} className="mx-auto text-ink-subtle" />
-          <p className="mt-2 text-sm font-medium text-ink">Not available to you</p>
-          {/* The reason, not merely a locked door. */}
-          <p className="mt-1 text-xs text-ink-muted">{why('view-all-returns')}</p>
-        </Panel>
-      </div>
-    );
-  }
+  }, [q, stage, wholeFirm, user.id]);
 
   return (
     <div className="flex h-full min-h-0 flex-col">
       <header className="shrink-0 border-b border-line bg-surface px-4 py-3">
-        <h1 className="text-lg font-semibold tracking-tight text-ink">All returns</h1>
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
+          <h1 className="text-lg font-semibold tracking-tight text-ink">
+            {wholeFirm ? 'All returns' : 'Your returns'}
+          </h1>
+          {/* The capability is on the scope, not the page. Whole-firm access is
+              what a preparer does not have; her own book is not in question. */}
+          <div className="flex items-center gap-1.5">
+            <div className="flex rounded-sm border border-line p-px">
+              {(['mine', 'firm'] as const).map((sc) => (
+                <button
+                  key={sc}
+                  onClick={() => canSeeAll || sc === 'mine' ? setScope(sc) : undefined}
+                  title={sc === 'firm' && !canSeeAll ? why('view-all-returns') : undefined}
+                  className={cx('rounded-xs px-2 py-1 text-2xs font-medium transition-colors',
+                    scope === sc && (canSeeAll || sc === 'mine') ? 'bg-brand text-white'
+                      : sc === 'firm' && !canSeeAll ? 'cursor-not-allowed text-ink-subtle'
+                      : 'text-ink-muted hover:bg-sunken')}
+                >
+                  {sc === 'mine' ? 'Your work' : 'Whole firm'}
+                  {sc === 'firm' && !canSeeAll && <Icon name="lock" size={10} className="ml-1 inline" />}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+        {!canSeeAll && (
+          <Meta className="mt-1 block">{why('view-all-returns')}</Meta>
+        )}
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <span className="flex h-7 w-64 items-center gap-1.5 rounded-sm border border-line bg-raised px-2">
             <Icon name="search" size={13} className="text-ink-subtle" />

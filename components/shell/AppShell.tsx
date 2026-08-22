@@ -65,7 +65,14 @@ export function AppShell({
             <ul className="space-y-px">
               {items.map((item) => {
                 const reason = deferred?.[item.href];
-                const active = pathname === item.href || pathname.startsWith(item.href + '/');
+                // Longest match wins. `startsWith` alone lit up both Home
+                // (`/client`) and Your return (`/client/return`), because one is
+                // a prefix of the other — two things selected at once, which
+                // tells you nothing about where you are.
+                const match = items
+                  .filter((i) => pathname === i.href || pathname.startsWith(i.href + '/'))
+                  .sort((a, b) => b.href.length - a.href.length)[0];
+                const active = match?.href === item.href;
                 if (reason) {
                   return (
                     <li key={item.href}>
@@ -196,7 +203,7 @@ function TopBar() {
             <div className="fixed inset-0 z-40" onClick={() => setMenu(false)} />
             <div className="absolute top-full right-0 z-50 mt-1 w-64 rounded-md border border-line-strong bg-surface p-1.5 shadow-xl">
               <Meta className="block px-1.5 py-1 font-semibold tracking-wide uppercase">Switch persona</Meta>
-              {['u_priya', 'u_marcus', 'u_theo', 'u_dana', 'u_carla', 'u_owen', 'u_rosa'].map((id) => {
+              {['u_priya', 'u_marcus', 'u_owen', 'u_carla'].map((id) => {
                 const u = getUser(id)!;
                 return (
                   <button

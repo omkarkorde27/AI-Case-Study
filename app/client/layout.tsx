@@ -1,6 +1,5 @@
 'use client';
 
-import { useEffect } from 'react';
 import { AppShell } from '@/components/shell/AppShell';
 import { CLIENT_NAV } from '@/components/shell/nav';
 import { useSession } from '@/components/shell/session';
@@ -22,19 +21,16 @@ import { returnForClientUser } from '@/lib/graph';
  * is indefensible whatever it does for first-run clarity.
  *
  * Challenge 05 — a firm user who lands here is, by definition, wearing their
- * taxpayer hat. Switching workspace on entry is what makes the chrome band,
- * the density and the capability set all agree with each other.
+ * taxpayer hat. That is *derived* from the route rather than set on entry, so
+ * the chrome band, the density and the capability set cannot disagree with
+ * where you actually are.
  */
 export default function ClientLayout({ children }: { children: React.ReactNode }) {
-  const { replayFirstRun, user, workspace, setWorkspace } = useSession();
+  const { replayFirstRun, user } = useSession();
   const { stageOf, onboarding } = useWork();
 
-  useEffect(() => {
-    if (user.side === 'firm' && user.personalReturnId && workspace !== 'personal') {
-      setWorkspace('personal');
-    }
-  }, [user.side, user.personalReturnId, workspace, setWorkspace]);
-
+  // Nothing to set on entry: the taxpayer hat is derived from being on a client
+  // route, so the band, the density and the capability set already agree.
   const rtn = returnForClientUser(user.id);
   const ob = rtn ? onboarding(rtn.id) : null;
 

@@ -37,7 +37,7 @@ const BUCKETS = [
 type Row = RankedReturn & { action: NextAction };
 
 export default function TodayPage() {
-  const { user, allows } = useSession();
+  const { user, allows, todayList, setTodayList } = useSession();
   const { nextAction, status: workStatus, escalatedToMe } = useWork();
   const router = useRouter();
   const canSeeAll = allows('view-all-returns');
@@ -98,10 +98,38 @@ export default function TodayPage() {
    * genuinely time-critical: inside the deadline window, or already late on
    * something. The rest of the book is a scroll away, not gone.
    */
-  const focus = useMemo(() => (rows ?? [])
-    .filter((r) => (r.action.kind === 'work' || r.action.kind === 'ready')
-      && (r.status.daysToDeadline <= 14 || r.status.overdueBlockers.length > 0))
-    .slice(0, 4), [rows]);
+  /**
+   * Today's list is chosen once, and does not refill.
+   *
+   * Taking the top four of a live ranking meant clearing one pulled the next in
+   * behind it, so the headline read "4 returns need you today" for ever — a
+   * figure that cannot move is not information, and a list that refills as fast
+   * as you empty it is a treadmill rather than a day's work.
+   *
+   * It is picked off the ranking as it stood when the queue loaded, so what you
+   * do today changes how much of today is left rather than what today is.
+   * "Urgent" alone does not discriminate in April: every 1040 is inside the
+   * deadline window, so the honest limit is capacity, not risk.
+   */
+  const stored = todayList(requestKey);
+  useEffect(() => {
+    if (!rows || stored) return;
+    setTodayList(requestKey, rows
+      .filter((r) => r.action.kind === 'work' || r.action.kind === 'ready')
+      .slice(0, 4)
+      .map((r) => r.rtn.id));
+  }, [rows, requestKey, stored, setTodayList]);
+  const todayIds = useMemo(() => stored ?? [], [stored]);
+
+  const todaysList = useMemo(
+    () => (rows ?? []).filter((r) => todayIds.includes(r.rtn.id)),
+    [rows, todayIds],
+  );
+  const focus = useMemo(
+    () => todaysList.filter((r) => r.action.kind === 'work' || r.action.kind === 'ready'),
+    [todaysList],
+  );
+  const clearedToday = todaysList.length - focus.length;
   const actionableTotal = useMemo(
     () => (rows ?? []).filter((r) => r.action.kind === 'work' || r.action.kind === 'ready').length,
     [rows],
@@ -136,18 +164,18 @@ export default function TodayPage() {
             </Meta>
             <h1 className="mt-0.5 text-xl font-semibold tracking-tight text-ink">
               {!rows ? 'Loading your day…'
-                : focus.length === 0 ? `Nothing is urgent today, ${user.name.split(' ')[0]}.`
-                : `${focus.length} return${focus.length === 1 ? '' : 's'} need you today.`}
+                : todaysList.length === 0 ? `Nothing needs you today, ${user.name.split(' ')[0]}.`
+                : focus.length === 0 ? 'Today’s list is clear.'
+                : `${focus.length} return${focus.length === 1 ? '' : 's'} left today.`}
             </h1>
             {rows && (
               <Meta className="mt-0.5 block">
-                {focus.length > 0
-                  ? `Filing deadline in ${top ? relativeDays(top.rtn.deadline).replace('in ', '') : ''} · ${actionableTotal} returns need your time overall`
-                  : `${actionableTotal} returns need your time, none of them urgent yet.`}
+                {clearedToday > 0 && `${clearedToday} cleared · `}
+                {`Filing deadline in ${top ? relativeDays(top.rtn.deadline).replace('in ', '') : '8 days'} · ${actionableTotal} returns need your time overall`}
                 {/* A reviewer's real problem is not today's four — it is the
                     backlog behind them, and his own dashboard is the last place
                     that should be quiet about it. */}
-                {stale > 0 && ` · ${stale} have been with you a week or more`}
+                {canSeeAll && stale > 0 && ` · ${stale} have been with you a week or more`}
               </Meta>
             )}
           </div>

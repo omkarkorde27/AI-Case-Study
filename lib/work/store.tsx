@@ -87,6 +87,8 @@ type WorkContextValue = {
   answerQuestion: (questionId: string, answer: string) => void;
   /** Put the whole questionnaire in front of the preparer. */
   sendQuestionnaire: (returnId: string) => void;
+  /** Whether they have already sent it. */
+  questionnaireSent: (returnId: string) => boolean;
   /** Put a new client back at their first login. */
   restartOnboarding: (returnId: string) => void;
   stageOf: (returnId: string) => Stage;
@@ -540,10 +542,35 @@ export function WorkProvider({ children }: { children: React.ReactNode }) {
 
       onboarding: (returnId) => onboardingFor(returnId, tasks(returnId)),
 
+      questionnaireSent: (returnId) => {
+        const ob = onboardingFor(returnId, tasks(returnId));
+        if (ob) return ob.steps.find((st) => st.key === 'questions')?.state === 'done';
+        return work.questionnaireSent.includes(returnId);
+      },
+
       answerQuestion: (questionId, answer) =>
         setWork((w) => ({ ...w, questionAnswers: { ...w.questionAnswers, [questionId]: answer } })),
 
-      sendQuestionnaire: (returnId) => completeStep(returnId, 'questions'),
+      /**
+       * Sending is the ending every questionnaire needs.
+       *
+       * For a new client it is a beat of the onboarding spine and raises the
+       * next request. For everyone else it is still a deliberate act with a
+       * confirmation — a form that records answers and then says nothing leaves
+       * the client unsure whether they are finished and the preparer unsure
+       * whether to wait.
+       */
+      sendQuestionnaire: (returnId) => {
+        if (onboardingFor(returnId, tasks(returnId))) {
+          completeStep(returnId, 'questions');
+          return;
+        }
+        setWork((w) => ({
+          ...w,
+          questionnaireSent: [...new Set([...w.questionnaireSent, returnId])],
+          events: [...w.events, logEvent(returnId, 'Questionnaire answers sent')],
+        }));
+      },
 
       /**
        * Replaying the first run has to put the account back, not just re-show

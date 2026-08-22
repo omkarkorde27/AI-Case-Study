@@ -180,6 +180,17 @@ product where an internal note is written rather than displayed. And the client
 is told nothing: Carla never learns her return went back to review. That is
 challenge 06's constraint doing real work, not a footnote.
 
+**A conversation has to say which case it belongs to.** The list named the
+client; the open thread did not, so reading one meant remembering the context —
+and the whole point of anchoring threads was that you never should. It carries
+the client, the form, the stage and a link to the return now. Firm side only: a
+client has exactly one case, so naming it tells them nothing and the link goes
+somewhere they cannot follow.
+
+**And a filter has to filter.** "About a document" cut almost nothing, because
+nearly every thread is about a document. It is gone; what remains — outstanding,
+overdue, internal — are cuts that change what you see.
+
 **One conversation, read from one place.** Every list of threads and documents
 in the product — both sides of it — goes through the work layer rather than the
 seeded world. Reading the seed directly is what let the client's home screen
@@ -318,6 +329,25 @@ so by name.
 
 ---
 
+**Which hat you are wearing is a fact about where you are, not a setting.**
+Stored, it needed an effect on one side and a click handler on the other to stay
+in step with the route, and they fought — pressing *Firm workspace* set the
+flag, the client layout set it straight back, and the amber band only cleared on
+the second press. It also survived a persona switch, so arriving as Priya landed
+on her personal return rather than her queue. Derived from the path, none of
+that is expressible.
+
+**A denial has to describe something reachable.** `/firm/returns` refused every
+preparer with *"preparers see returns assigned to them"* — a reason that named a
+view the product did not have. The capability belongs on the **scope**, not the
+page: your own book is never in question, and *Whole firm* is the locked
+control, with the reason on it.
+
+**Search is part of the capability layer, not a convenience on top of it.** It
+indexed the whole firm for every viewer, so a client could route into
+`/firm/returns` from their own home screen — a permission hole dressed as a
+feature. A client's index is their return, their documents and their messages.
+
 **A second firm role is what proves the architecture, not the persona menu.**
 The reviewer is not the preparer's screen with different words on it. A
 preparer's job is a *walk* — thirty-three lines, decide each one, finish line. A
@@ -437,6 +467,16 @@ bottleneck detection, over the whole 320-return book.
 
 ---
 
+**A day's work is chosen once and does not refill.** The focus set was the top
+four of a live ranking, so clearing one pulled the next in behind it and the
+headline read *"4 returns need you today"* for ever. A number that cannot move
+is not information. Today's list is picked once and kept — **"3 returns left
+today · 1 cleared"** — and the rest of the book is a scroll away, not gone.
+
+Uncapping it to be honest was worse: *"37 returns are urgent today"*, because in
+April every 1040 is inside the deadline window. **Urgency stops discriminating
+at that point; capacity does not.** Four is what fits in a morning.
+
 **A reviewer has two units of work at two altitudes**, and collapsing them is
 how single figures wait a fortnight inside a return nobody has opened. Whole
 returns needing a verdict sit in the ranked queue; individual lines escalated to
@@ -493,6 +533,11 @@ that swaps vocabulary and nothing else.
 who cannot edit — saw an edit affordance on a client-attested figure. The
 affordance follows the *capability* now. This challenge is easy to pass in a
 legend and easy to fail in the one place a role changes.
+
+**A questionnaire needs an ending.** Only the new client's had one; everyone
+else's recorded answers and then said nothing, which leaves the client unsure
+whether they are finished and the preparer unsure whether to wait. Every
+questionnaire is now *sent*, once, deliberately — and says so afterwards.
 
 **`locked` finally has a way in.** It has been in the affordance system since
 day one and nothing in the workflow could reach it. Transmitting a return now

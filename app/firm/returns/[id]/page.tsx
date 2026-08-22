@@ -49,6 +49,14 @@ export default function ReturnOverview() {
   const openQuestions = questions.filter((q) => q.state !== 'answered').length;
   const liveThreads = threads(returnId);
   const openRequests = liveThreads.flatMap((t) => t.requests).filter((r) => r.status === 'open');
+  /**
+   * The thread that actually holds an unanswered question *for the client*.
+   * An internal request between two staff is not "the open question" — and
+   * matching on any open request pointed this at a colleague's note.
+   */
+  const outstanding = liveThreads.find((t) =>
+    t.visibility === 'shared'
+    && t.requests.some((r) => r.status === 'open' && r.ownerId === contact?.id)) ?? null;
 
   const activity = [
     ...eventsFor(returnId).map((e) => ({ at: e.at, summary: e.summary, who: getUser(e.actorId)?.name ?? '' })),
@@ -108,9 +116,18 @@ export default function ReturnOverview() {
                 Transmit to the IRS
               </Button>
             )}
-            {action.kind === 'blocked' && liveThreads.length > 0 && (
-              <Button size="md" icon="message" onClick={() => push({ type: 'thread', id: liveThreads[0].id })}>
+            {/* Only when there IS one. This pointed at the most recently
+                updated thread whatever its state, so a return sitting with the
+                reviewer offered "see the open question" and opened a settled
+                conversation from a fortnight ago. */}
+            {action.kind === 'blocked' && outstanding && (
+              <Button size="md" icon="message" onClick={() => push({ type: 'thread', id: outstanding.id })}>
                 See the open question
+              </Button>
+            )}
+            {action.kind === 'blocked' && !outstanding && stage === 'internal-review' && (
+              <Button size="md" icon="user" onClick={() => router.push(`/firm/returns/${returnId}/review`)}>
+                See what {reviewer?.name.split(' ')[0]} has
               </Button>
             )}
           </div>

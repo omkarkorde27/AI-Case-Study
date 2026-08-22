@@ -742,6 +742,8 @@ surface area and no new challenge coverage.
 | R12 | **When a bug is a class, grep for the other instances.** | The hydration race fixed in one store of two; `threadsFor` and `documentsFor` read straight from the seed in five places |
 | R13 | **The affordance must match the shape of the thing.** | "Your answer — Yes / No / I'm not sure" under a request to upload a W-2 |
 | R14 | **Assigned to me ≠ actionable by me.** | A reviewer's queue topped by a return in Intake |
+| R15 | **Every path through a seeded generator must draw the same number of times.** | A short-circuited `rng` call reshuffling all 320 returns |
+| R16 | **A number on a dashboard that cannot move is not information.** | "4 returns need you today", for ever |
 
 ---
 
@@ -811,3 +813,69 @@ And the permission that carries it: **`can('edit-field')` now refuses
 reviewers**, with the reason on screen — *"Reviewers query a figure rather than
 retyping it, so the change stays recorded against the preparer who made it."*
 A reviewer who retypes destroys the record review exists to protect.
+
+---
+
+# Round of fixes after the three roles were walked
+
+Everything below came from actually using the product rather than testing it.
+
+## The one that reshuffled the world
+
+`buildTasksFor` had `const done = past ? true : rng.bool(0.4)`. **The
+short-circuit skipped an `rng` call**, which shifted the stream for every
+return generated after it — quietly re-ranking all 320 and pushing Ramirez off
+the top of the queue. Both rolls are now unconditional.
+
+> **R15 · A seeded world is only deterministic if every path draws the same
+> number of times.** Never put an `rng` call behind a condition.
+
+## Derived, not stored — for the third time
+
+Which hat you are wearing was a stored flag kept in step with the route by an
+effect on one side and a click handler on the other, and they fought:
+
+- Pressing **Firm workspace** set the flag, the client layout's effect set it
+  straight back, and the amber band only cleared on the *second* press.
+- It survived a persona switch, so arriving as Priya landed on her personal
+  return instead of her queue.
+
+It is derived from the path now — you are wearing the taxpayer hat when you are
+on a client screen and you are firm staff with a return of your own. Nothing to
+set, nothing to keep in step.
+
+And **the hydration race turned up a third time**: the session's storage read
+spread over whatever had already been written that tick, so a deep link to a
+return recorded itself in the working set on mount and had that write erased a
+millisecond later. Invisible on client-side navigation, because the provider
+only mounts once per full page load. Storage merges *under* fresh state now.
+
+> **R12 was right and I under-applied it.** Twice is a coincidence; three times
+> is the design. Any state that can be derived, is.
+
+## A day's work does not refill
+
+The dashboard read **"4 returns need you today"** for ever, because the focus
+set was the top four of a *live* ranking — clear one and the next slid in
+behind it. A number that cannot move is not information, and a list that refills
+as fast as you empty it is a treadmill.
+
+Today's list is now chosen once, per persona and scope, and kept: **"3 returns
+left today · 1 cleared."** Making it honest by uncapping it was worse — it read
+*"37 returns are urgent today"*, because in April every 1040 is inside the
+deadline window. Urgency does not discriminate at that point; **capacity does.**
+
+## Everything else
+
+| | |
+|---|---|
+| **Search was a capability hole** | It indexed the whole firm for everyone, so a client could route into `/firm/returns` from their own home screen. A client's index is now their return, their documents, their messages. |
+| **Searching a client landed mid-review** | Looking someone up asks "where is this return", so it lands on the brief — not in the middle of somebody's exception queue. |
+| **"See the open question"** on a return with no open question | It pointed at the most recently updated thread whatever its state, so a return sitting with the reviewer offered to show a conversation settled a fortnight ago. Gated to a genuinely open *client* request; a return in review offers *"See what Marcus has"* instead. |
+| **Two nav items lit at once** | `startsWith` matched both `/client` and `/client/return`. Longest match wins. |
+| **Marcus had no messages** | `returnsForPreparer` again — the same capacity bug as the queue, in the inbox. |
+| **"About a document" filter** | Nearly every thread is about a document, so it filtered almost nothing out. Gone. |
+| **A conversation with no case on it** | The list said which client; the open thread did not. It now carries the client, the form, the stage and a link to the return — firm side only, since a client has exactly one case and the link goes somewhere they cannot follow. |
+| **A questionnaire with no ending** | Only the new client's had a send action. Every questionnaire has one now, with a confirmation — a form that records answers and then says nothing leaves the client unsure whether they are finished. |
+| **One working set for everybody** | Keyed by persona now. |
+| **Seven personas in the switcher** | Four: Priya, Marcus, Owen, Carla. Theo and Dana still exist as *data* — the by-assignee view needs a firm to manage — but they are not sittings, and `can()` already carries their reasons. |

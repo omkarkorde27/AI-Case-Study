@@ -15,7 +15,7 @@ import { can, Action } from '@/lib/capabilities/can';
    real role architecture rather than swapping a stylesheet.
    ================================================================== */
 
-const STORAGE_KEY = 'meridian.session.v1';
+const STORAGE_KEY = 'meridian.session.v2';
 const DEFAULT_USER = 'u_priya';
 
 export type Workspace = 'firm' | 'personal';
@@ -25,9 +25,18 @@ type SessionState = {
   workspace: Workspace;
   /** A firm user previewing exactly what the client sees — challenge 02. */
   viewAsClient: boolean;
-  /** Objects touched this session. A working set, not a history log. */
-  workingSet: string[];
-  pinned: string[];
+  /**
+   * Objects touched this session, per persona. A working set, not a history log
+   * — and one person's is not another's, so it is keyed by who was working.
+   */
+  workingSets: Record<string, string[]>;
+  pinnedSets: Record<string, string[]>;
+  /**
+   * Today's list, per persona and scope. Chosen once and kept, because a day's
+   * work does not re-plan itself every time you navigate back to the dashboard
+   * — and a list that refilled on remount was why the headline never moved.
+   */
+  todayLists: Record<string, string[]>;
   /**
    * Challenge 03 — an override only. Whether a client is new is normally
    * derived from their return still sitting in Intake; this exists so the
@@ -40,13 +49,20 @@ const initialState: SessionState = {
   userId: DEFAULT_USER,
   workspace: 'firm',
   viewAsClient: false,
-  workingSet: [],
-  pinned: [],
+  workingSets: {},
+  pinnedSets: {},
+  todayLists: {},
   replayFirstRun: false,
 };
 
-type SessionContextValue = SessionState & {
+type SessionContextValue = Omit<SessionState, 'workingSets' | 'pinnedSets'> & {
+  /** Today's chosen returns for a given scope key, and a way to set it once. */
+  todayList: (key: string) => string[] | null;
+  setTodayList: (key: string, ids: string[]) => void;
   user: User;
+  /** This persona's working set. */
+  workingSet: string[];
+  pinned: string[];
   /** The effective viewer: "view as client" swaps in the client contact. */
   effectiveSide: 'firm' | 'client';
   density: 'dense' | 'comfortable';
@@ -63,19 +79,49 @@ type SessionContextValue = SessionState & {
   why: (action: Action, target?: Ref) => string;
 };
 
+/** Fresh entries first, stored history behind them, per key. */
+function mergeLists(
+  stored: Record<string, string[]> = {},
+  fresh: Record<string, string[]> = {},
+): Record<string, string[]> {
+  const out: Record<string, string[]> = { ...stored };
+  for (const [key, list] of Object.entries(fresh)) {
+    out[key] = [...new Set([...list, ...(stored[key] ?? [])])].slice(0, 12);
+  }
+  return out;
+}
+
 const SessionContext = createContext<SessionContextValue | null>(null);
 
 export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<SessionState>(initialState);
   const [hydrated, setHydrated] = useState(false);
+  const router = useRouter();
+  const pathname = usePathname();
   const search = useSearchParams();
 
   // Hydrate from storage after mount so server and client first paint agree.
+  //
+  // Storage merges UNDER anything already written this tick, never over it. A
+  // plain spread meant a deep link to a return recorded itself in the working
+  // set on mount and then had that write erased by the hydration read a
+  // millisecond later — the same race as the work store's, in a third place, and
+  // invisible on client-side navigation because the provider only mounts once
+  // per full page load.
   useEffect(() => {
     const id = window.setTimeout(() => {
       try {
         const raw = window.localStorage.getItem(STORAGE_KEY);
-        if (raw) setState((s) => ({ ...s, ...JSON.parse(raw) }));
+        if (raw) {
+          const stored = JSON.parse(raw) as Partial<SessionState>;
+          setState((s) => ({
+            ...s,
+            ...stored,
+            workingSets: mergeLists(stored.workingSets, s.workingSets),
+            pinnedSets: mergeLists(stored.pinnedSets, s.pinnedSets),
+            todayLists: { ...stored.todayLists, ...s.todayLists },
+          }));
+        }
       } catch { /* storage unavailable — defaults are fine */ }
       setHydrated(true);
     }, 0);
@@ -103,52 +149,80 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!hydrated || !overrideUser) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setState((s) => {
-      // A client persona never wears the personal-return hat. The amber band is
-      // a signal for firm staff who also have a return of their own; left over
-      // from a previous persona it greets a brand-new client with "welcome back
-      // to your personal return", which is two wrong things at once.
-      const workspace = overrideUser.side === 'client' ? 'firm' : s.workspace;
-      if (s.userId === overrideUser.id && s.workspace === workspace) return s;
-      return { ...s, userId: overrideUser.id, workspace };
-    });
+    setState((s) => (s.userId === overrideUser.id ? s : { ...s, userId: overrideUser.id, viewAsClient: false }));
   }, [overrideUser, hydrated]);
 
   const user = overrideUser ?? getUser(state.userId) ?? getUser(DEFAULT_USER)!;
 
-  // The personal workspace belongs to people who actually have a return of
-  // their own. Carried over from another persona it put a review manager behind
-  // an amber "your personal return" band with a client's navigation — so it is
-  // derived from the user rather than trusted from stored state.
-  const workspace: Workspace = state.workspace === 'personal' && user.personalReturnId ? 'personal' : 'firm';
+  /**
+   * Which hat you are wearing is a fact about where you are, not a setting.
+   *
+   * Stored, it had to be kept in step with the route by an effect on one side
+   * and a click handler on the other, and they fought: pressing "Firm
+   * workspace" set the flag, the client layout's effect set it straight back,
+   * and the amber band only cleared on the second press. It also survived a
+   * persona switch, so arriving as Priya landed on her personal return instead
+   * of her queue.
+   *
+   * Derived from the path, all of that stops being possible. You are wearing
+   * the taxpayer hat when you are on a client screen and you are firm staff
+   * with a return of your own. Nothing to set, nothing to keep in step.
+   */
+  const onClientRoute = pathname.startsWith('/client');
+  const workspace: Workspace =
+    user.side === 'firm' && user.personalReturnId && onClientRoute ? 'personal' : 'firm';
   const effectiveSide: 'firm' | 'client' =
     state.viewAsClient || user.side === 'client' || workspace === 'personal' ? 'client' : 'firm';
+
+  const workingSets = state.workingSets;
+  const pinnedSets = state.pinnedSets;
+  const workingSet = useMemo(() => workingSets[user.id] ?? [], [workingSets, user.id]);
+  const pinned = useMemo(() => pinnedSets[user.id] ?? [], [pinnedSets, user.id]);
 
   const value = useMemo<SessionContextValue>(() => ({
     ...state,
     workspace,
+    workingSet,
+    pinned,
     userId: user.id,
     user,
     effectiveSide,
     density: effectiveSide === 'client' ? 'comfortable' : 'dense',
-    setUserId: (id) => setState((s) => ({
-      ...s, userId: id, viewAsClient: false, workspace: 'firm',
-    })),
-    setWorkspace: (workspace) => setState((s) => ({ ...s, workspace })),
+    setUserId: (id) => setState((s) => ({ ...s, userId: id, viewAsClient: false })),
+    // Switching hats is navigation now. The band and the nav follow the route.
+    setWorkspace: (next) => router.push(next === 'personal' ? '/client' : '/firm'),
     setViewAsClient: (viewAsClient) => setState((s) => ({ ...s, viewAsClient })),
     touch: (r) => setState((s) => {
       const key = refKey(r);
-      const next = [key, ...s.workingSet.filter((k) => k !== key)].slice(0, 12);
-      return { ...s, workingSet: next };
+      const mine = s.workingSets[user.id] ?? [];
+      return {
+        ...s,
+        workingSets: { ...s.workingSets, [user.id]: [key, ...mine.filter((k) => k !== key)].slice(0, 12) },
+      };
     }),
-    pin: (r) => setState((s) => ({ ...s, pinned: [...new Set([refKey(r), ...s.pinned])].slice(0, 8) })),
-    unpin: (r) => setState((s) => ({ ...s, pinned: s.pinned.filter((k) => k !== refKey(r)) })),
-    clearWorkingSet: () => setState((s) => ({ ...s, workingSet: [] })),
+    pin: (r) => setState((s) => ({
+      ...s,
+      pinnedSets: {
+        ...s.pinnedSets,
+        [user.id]: [...new Set([refKey(r), ...(s.pinnedSets[user.id] ?? [])])].slice(0, 8),
+      },
+    })),
+    unpin: (r) => setState((s) => ({
+      ...s,
+      pinnedSets: {
+        ...s.pinnedSets,
+        [user.id]: (s.pinnedSets[user.id] ?? []).filter((k) => k !== refKey(r)),
+      },
+    })),
+    clearWorkingSet: () => setState((s) => ({ ...s, workingSets: { ...s.workingSets, [user.id]: [] } })),
+    todayList: (key) => state.todayLists[key] ?? null,
+    setTodayList: (key, ids) => setState((s) =>
+      (s.todayLists[key] ? s : { ...s, todayLists: { ...s.todayLists, [key]: ids } })),
     setReplayFirstRun: (replayFirstRun) => setState((s) => ({ ...s, replayFirstRun })),
     resetSession: () => setState(initialState),
     allows: (action, target) => can(user, action, target).allowed,
     why: (action, target) => can(user, action, target).reason,
-  }), [state, user, workspace, effectiveSide]);
+  }), [state, user, workspace, workingSet, pinned, effectiveSide, router]);
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

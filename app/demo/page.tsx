@@ -68,8 +68,8 @@ const CHALLENGES: ChallengeCard[] = [
     evaluating: 'Role architecture, permission clarity, and context-switching design.',
     jumps: [
       { label: 'A preparer with a personal return', href: '/firm', persona: 'u_priya', note: 'Then use “My return” in the top bar. The chrome band changes; she cannot self-review.' },
-      { label: 'Seasonal staff hit a wall', href: '/firm/returns', persona: 'u_theo', note: 'Denied with a named reason and who to ask — not a greyed-out door.' },
-      { label: 'A reviewer’s view of the same book', href: '/firm', persona: 'u_marcus', note: '“Whole firm” scope and the by-assignee bottleneck view unlock.' },
+      { label: 'A reviewer’s own queue and screen', href: '/firm', persona: 'u_marcus', note: 'A different book, a different unit of work, and one thing he cannot do: retype a figure.' },
+      { label: 'The reviewer’s verdict', href: `${R}/review`, persona: 'u_marcus', note: 'Use “Hand Ramirez to Marcus” above first. Six changed lines, sign off or send back.' },
     ],
   },
   {
@@ -84,7 +84,7 @@ const CHALLENGES: ChallengeCard[] = [
     evaluating: 'Action-orientation, prioritisation logic, and dashboard information design.',
     jumps: [
       { label: 'The ranked queue', href: '/firm', persona: 'u_priya', note: 'Open the score chip on any row for the terms that put it there.' },
-      { label: 'Manager view over 320 returns', href: '/firm', persona: 'u_marcus', note: 'Switch to “Whole firm”, then “By assignee” for bottleneck detection.' },
+      { label: 'A reviewer’s queue over the same book', href: '/firm', persona: 'u_marcus', note: 'Returns to review and lines escalated to him by name. “Whole firm” then “By assignee” for bottleneck detection.' },
     ],
   },
   {
@@ -194,7 +194,7 @@ export default function DemoPage() {
               </Meta>
             </div>
             <div className="flex flex-wrap gap-1.5 border-t border-line px-3 py-2.5">
-              {['u_priya', 'u_marcus', 'u_theo', 'u_dana', 'u_carla', 'u_owen', 'u_rosa'].map((id) => {
+              {['u_priya', 'u_marcus', 'u_owen', 'u_carla'].map((id) => {
                 const u = getUser(id)!;
                 return (
                   <button

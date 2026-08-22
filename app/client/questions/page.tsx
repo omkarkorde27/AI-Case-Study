@@ -24,7 +24,7 @@ import { useSession } from '@/components/shell/session';
 export default function ClientQuestions() {
   const { user } = useSession();
   const router = useRouter();
-  const { work, answerQuestion, sendQuestionnaire, onboarding } = useWork();
+  const { work, answerQuestion, sendQuestionnaire, onboarding, questionnaireSent } = useWork();
   const rtn = returnForClientUser(user.id);
   if (!rtn) return <Empty icon="info" title="No return for this persona" />;
 
@@ -35,7 +35,7 @@ export default function ClientQuestions() {
   const ob = onboarding(rtn.id);
   const step = ob?.steps.find((s) => s.key === 'questions') ?? null;
   const preparer = getUser(rtn.preparerId);
-  const sent = step?.state === 'done';
+  const sent = questionnaireSent(rtn.id);
 
   return (
     <div className="h-full overflow-y-auto">
@@ -44,12 +44,14 @@ export default function ClientQuestions() {
           <h1 className="text-xl font-semibold tracking-tight text-ink">A few questions</h1>
           <p className="mt-1 text-sm text-ink-muted">
             These help {preparer?.name.split(' ')[0]} catch deductions you might otherwise miss.
-            {step && !sent && ' Answer all six and send them over — it is one trip, not six.'}
+            {!sent && ` Answer what you can and send them over — it is one trip, not ${questions.length}.`}
           </p>
         </header>
 
-        {step && (
-          <Panel className={sent ? 'border-ok-line' : 'border-brand-line'}>
+        {/* Every questionnaire gets the bar, not only a new client's. A form
+            that records answers and then says nothing leaves you unsure whether
+            you are done. */}
+        <Panel className={sent ? 'border-ok-line' : 'border-brand-line'}>
             <div className="flex flex-wrap items-center gap-3 px-4 py-3.5">
               <Icon
                 name={sent ? 'check' : 'task'}
@@ -59,7 +61,7 @@ export default function ClientQuestions() {
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium text-ink">
                   {sent
-                    ? `Sent to ${preparer?.name.split(' ')[0]}.`
+                    ? `All answered and sent to ${preparer?.name.split(' ')[0]}.`
                     : `${settled.length} of ${questions.length} answered`}
                 </p>
                 <Meta className="mt-0.5 block">
@@ -76,14 +78,13 @@ export default function ClientQuestions() {
                   size="md"
                   icon="arrowRight"
                   disabled={outstanding.length > 0}
-                  onClick={() => { sendQuestionnaire(rtn.id); router.push('/client'); }}
+                  onClick={() => { sendQuestionnaire(rtn.id); if (step) router.push('/client'); }}
                 >
                   Send to {preparer?.name.split(' ')[0]}
                 </Button>
               )}
             </div>
           </Panel>
-        )}
 
         {SECTIONS.map((s) => {
           const items = questions.filter((q) => q.sectionKey === s.key);

@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { AppShell } from '@/components/shell/AppShell';
 import { Thread } from '@/lib/types';
-import { allReturns, getClient, resolveRef, returnForClientUser, returnsForPreparer } from '@/lib/graph';
+import { allReturns, getClient, resolveRef, returnForClientUser, returnsForUser } from '@/lib/graph';
 import { useWork } from '@/lib/work/store';
 import { formatDay } from '@/lib/format';
 import { daysBetween } from '@/lib/seed/rng';
@@ -30,7 +30,6 @@ const FILTERS = [
   { key: 'awaiting', label: 'Outstanding requests', icon: 'clock' },
   { key: 'overdue', label: 'Overdue', icon: 'alert' },
   { key: 'internal', label: 'Internal only', icon: 'lock' },
-  { key: 'documents', label: 'About a document', icon: 'doc' },
 ] as const;
 
 export default function MessagesPage() {
@@ -53,8 +52,11 @@ function MessagesInner() {
   // absent from their own inbox — which is how the flagship return had no
   // conversations here at all.
   const all = useMemo(() => {
+    // Capacity-aware, like the queue: a reviewer's conversations live on the
+    // returns he reviews, and scoping by `preparerId` left Marcus with an empty
+    // inbox on a book of a hundred and sixty-six returns.
     const scope = user.side === 'firm'
-      ? returnsForPreparer(user.id)
+      ? returnsForUser(user.id)
       : [returnForClientUser(user.id)].filter(Boolean) as ReturnType<typeof allReturns>;
     const rows: { thread: Thread; returnId: string }[] = [];
     for (const r of scope) {
@@ -69,7 +71,6 @@ function MessagesInner() {
       case 'awaiting': return thread.requests.some((r) => r.status === 'open');
       case 'overdue': return thread.requests.some((r) => r.status === 'open' && daysBetween(r.dueDate) < 0);
       case 'internal': return thread.visibility === 'internal';
-      case 'documents': return thread.anchor.type === 'document';
       default: return true;
     }
   }), [all, filter, canSeeInternal]);

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { allReturns, documentsFor, getClient, threadsFor, tasksFor } from '@/lib/graph';
+import { allReturns, documentsFor, getClient, returnForClientUser, threadsFor, tasksFor } from '@/lib/graph';
 import { Icon, IconName } from '@/components/ds/Icon';
 import { cx } from '@/components/ds/primitives';
 import { useSession } from './session';
@@ -17,6 +17,30 @@ import { useSession } from './session';
 
 type Hit = { icon: IconName; title: string; subtitle: string; href: string; group: string };
 
+/**
+ * What a person can search is what they can reach.
+ *
+ * The firm index is the book. A client's is their own return, their own
+ * documents and their own conversations — searching used to hand Owen a route
+ * into `/firm/returns`, which is a capability hole dressed as a convenience.
+ */
+function buildClientIndex(userId: string): Hit[] {
+  const rtn = returnForClientUser(userId);
+  if (!rtn) return [];
+  const hits: Hit[] = [
+    { icon: 'list', group: 'Your return', title: `Your ${rtn.taxYear} return`, subtitle: 'The headline figures', href: '/client/return' },
+    { icon: 'doc', group: 'Your return', title: 'Your documents', subtitle: 'What we hold, and what we still need', href: '/client/documents' },
+    { icon: 'task', group: 'Your return', title: 'Your questions', subtitle: 'The questionnaire', href: '/client/questions' },
+  ];
+  for (const d of documentsFor(rtn.id).slice(0, 60)) {
+    hits.push({ icon: 'doc', group: 'Documents', title: d.title, subtitle: d.kind, href: '/client/documents' });
+  }
+  for (const t of threadsFor(rtn.id).filter((x) => x.visibility === 'shared')) {
+    hits.push({ icon: 'message', group: 'Messages', title: t.subject, subtitle: 'With your preparer', href: '/client/messages' });
+  }
+  return hits;
+}
+
 function buildIndex(): Hit[] {
   const hits: Hit[] = [];
   for (const r of allReturns()) {
@@ -25,7 +49,10 @@ function buildIndex(): Hit[] {
       icon: 'list', group: 'Returns',
       title: client?.name ?? r.id,
       subtitle: `Form ${r.formType} · TY${r.taxYear} · ${r.documentCount} documents`,
-      href: `/firm/returns/${r.id}/review`,
+      // The overview, not the review screen. Searching for a client is asking
+      // "where is this return", and the answer is the brief — not the middle of
+      // somebody's exception queue.
+      href: `/firm/returns/${r.id}`,
     });
   }
   // Documents from the deep returns only — indexing all 2,600 up front would cost
@@ -65,7 +92,7 @@ export function CommandPalette() {
   const [cursor, setCursor] = useState(0);
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const { workingSet } = useSession();
+  const { workingSet, user, effectiveSide } = useSession();
 
   // Opening resets the query and cursor at the point of opening rather than in
   // an effect watching `open` — one update instead of a render, then a cascade.
@@ -86,13 +113,18 @@ export function CommandPalette() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  const scoped = useMemo(
+    () => (effectiveSide === 'client' ? buildClientIndex(user.id) : index()),
+    [effectiveSide, user.id],
+  );
+
   const results = useMemo(() => {
-    if (!q.trim()) return index().slice(0, 8);
+    if (!q.trim()) return scoped.slice(0, 8);
     const needle = q.toLowerCase();
-    return index()
+    return scoped
       .filter((h) => h.title.toLowerCase().includes(needle) || h.subtitle.toLowerCase().includes(needle))
       .slice(0, 40);
-  }, [q]);
+  }, [q, scoped]);
 
   const grouped = useMemo(() => {
     const m = new Map<string, Hit[]>();
@@ -122,7 +154,9 @@ export function CommandPalette() {
               if (e.key === 'ArrowUp') { e.preventDefault(); setCursor((c) => Math.max(c - 1, 0)); }
               if (e.key === 'Enter' && flat[cursor]) { setOpen(false); router.push(flat[cursor].href); }
             }}
-            placeholder="Search returns, documents, conversations, tasks…"
+            placeholder={effectiveSide === 'client'
+              ? 'Search your documents and messages…'
+              : 'Search returns, documents, conversations, tasks…'}
             className="h-11 flex-1 bg-transparent text-sm outline-none placeholder:text-ink-subtle"
           />
           <kbd className="rounded-xs border border-line px-1 text-2xs text-ink-subtle">esc</kbd>

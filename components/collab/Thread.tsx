@@ -1,8 +1,9 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { Thread as ThreadT, RequestItem, Ref } from '@/lib/types';
-import { getUser, resolveRef } from '@/lib/graph';
+import { getClient, getReturn, getUser, resolveRef, STAGE_LABELS } from '@/lib/graph';
 import { formatDay, relativeDays } from '@/lib/format';
 import { Avatar, Button, Chip, cx, Meta } from '@/components/ds/primitives';
 import { Icon } from '@/components/ds/Icon';
@@ -60,7 +61,8 @@ function RequestCard({ request }: { request: RequestItem }) {
 export function ThreadView({
   thread, onOpenRef, compact,
 }: { thread: ThreadT; onOpenRef?: (r: Ref) => void; compact?: boolean }) {
-  const { user, viewAsClient, allows, why } = useSession();
+  const { user, viewAsClient, effectiveSide, allows, why } = useSession();
+  const isFirm = effectiveSide === 'firm';
   const canSeeInternal = allows('view-internal-notes') && !viewAsClient;
   const [internalDraft, setInternalDraft] = useState(false);
   const [draft, setDraft] = useState('');
@@ -69,10 +71,29 @@ export function ThreadView({
   const messages = thread.messages.filter((m) => m.visibility === 'shared' || canSeeInternal);
   const hiddenCount = thread.messages.length - messages.length;
   const anchor = resolveRef(thread.anchor, thread.returnId);
+  const rtn = getReturn(thread.returnId);
+  const client = rtn ? getClient(rtn.clientId) : null;
 
   return (
     <div className="flex h-full min-h-0 flex-col">
       <header className="shrink-0 border-b border-line px-3 py-2.5">
+        {/* Which case this belongs to, above the subject.
+            A conversation with no client on it is a conversation you have to
+            remember the context of — and the whole point of anchoring threads
+            was that you never should. */}
+        {/* Firm side only. A client has exactly one case, so naming it tells
+            them nothing — and the link behind it goes somewhere they cannot go. */}
+        {isFirm && rtn && client && (
+          <p className="mb-1 flex flex-wrap items-center gap-1.5">
+            <Link
+              href={`/firm/returns/${thread.returnId}`}
+              className="text-2xs font-medium text-brand hover:underline"
+            >
+              {client.name}
+            </Link>
+            <Meta>Form {rtn.formType} · TY {rtn.taxYear} · {STAGE_LABELS[rtn.stage]}</Meta>
+          </p>
+        )}
         <h3 className="text-sm font-semibold text-ink">{thread.subject}</h3>
         <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
           {/* The anchor is the point: a thread is always ABOUT something. */}

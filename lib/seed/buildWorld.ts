@@ -206,8 +206,14 @@ function buildTasksFor(rtn: TaxReturn, rng: Rng, clientUserId: string): Task[] {
     // A return does not reach review with the client still holding something —
     // that is the gate review exists behind. Leaving those open made a
     // reviewer's queue read "review 7 lines · waiting on Freya" on the same row.
+    // Both rolls happen unconditionally. Short-circuiting an `rng` call shifts
+    // the whole stream from that point on, which silently reshuffles 320
+    // returns and the queue built on them — the seed is only deterministic if
+    // every path through this loop draws the same number of times.
+    const rolledDone = rng.bool(0.4);
+    const rolledBlocking = rng.bool(0.55);
     const past = STAGES.indexOf(rtn.stage) >= STAGES.indexOf('internal-review');
-    const done = past ? true : rng.bool(0.4);
+    const done = past ? true : rolledDone;
     tasks.push({
       id: `t_${rtn.id.slice(2)}_${pad(i, 2)}`,
       returnId: rtn.id,
@@ -216,7 +222,7 @@ function buildTasksFor(rtn: TaxReturn, rng: Rng, clientUserId: string): Task[] {
       ownerSide: toClient ? 'client' : 'firm',
       dueDate: daysFromToday(rng.int(-14, 21)),
       status: done ? 'done' : 'open',
-      blocking: !done && rng.bool(0.55),
+      blocking: !done && rolledBlocking,
       anchor: ref('return', rtn.id),
       createdAt: daysFromToday(-rng.int(5, 40)),
     });
