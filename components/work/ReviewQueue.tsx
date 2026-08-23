@@ -29,7 +29,7 @@ import { useSession, useUrlState } from '@/components/shell/session';
    re-read the whole return is a reviewer who rubber-stamps it.
    ================================================================== */
 
-export function ReviewQueue({ returnId }: { returnId: string }) {
+export function ReviewQueue({ returnId, readOnly = false }: { returnId: string; readOnly?: boolean }) {
   const { review, approveLine, queryLine, releaseToClient, stageOf } = useWork();
   const { user, why } = useSession();
   const { push } = useUrlState();
@@ -38,6 +38,7 @@ export function ReviewQueue({ returnId }: { returnId: string }) {
   const summary = review(returnId);
   const rtn = getReturn(returnId)!;
   const preparer = getUser(rtn.preparerId);
+  const reviewer = getUser(rtn.reviewerId);
   const client = clientContactFor(returnId);
   const stage = stageOf(returnId);
 
@@ -55,12 +56,16 @@ export function ReviewQueue({ returnId }: { returnId: string }) {
         <header>
           <Meta className="block font-semibold tracking-wide uppercase">Internal review</Meta>
           <h1 className="mt-0.5 text-2xl font-semibold tracking-tight text-ink">
-            Is this return safe to release?
+            {readOnly ? `What ${reviewer?.name.split(' ')[0]} is looking at` : 'Is this return safe to release?'}
           </h1>
           <p className="mt-1.5 text-sm text-ink-muted">
-            {preparer?.name} touched <strong className="text-ink">{needed} line
-            {needed === 1 ? '' : 's'}</strong> on this return. The other {summary.untouched} came
-            straight off a document and nobody has changed them.
+            {readOnly
+              ? `The ${needed} line${needed === 1 ? '' : 's'} you touched, and where ${reviewer?.name.split(' ')[0]} has got to on each. You will get anything he queries back as an exception.`
+              : <>
+                  {preparer?.name} touched <strong className="text-ink">{needed} line
+                  {needed === 1 ? '' : 's'}</strong> on this return. The other {summary.untouched} came
+                  straight off a document and nobody has changed them.
+                </>}
           </p>
         </header>
 
@@ -68,7 +73,9 @@ export function ReviewQueue({ returnId }: { returnId: string }) {
             under all six cards. */}
         <p className="flex items-start gap-1.5 rounded-sm border border-line bg-sunken px-3 py-2 text-xs text-ink-muted">
           <Icon name="lock" size={13} className="mt-px shrink-0 text-ink-subtle" />
-          {why('edit-field', { type: 'return', id: returnId })}
+          {readOnly
+            ? `This return is with ${reviewer?.name}. You can see where he has got to, but it is not yours to change until he sends something back.`
+            : why('edit-field', { type: 'return', id: returnId })}
         </p>
 
         <Panel>
@@ -93,6 +100,7 @@ export function ReviewQueue({ returnId }: { returnId: string }) {
             item={item}
             returnId={returnId}
             viewerId={user.id}
+            readOnly={readOnly}
             editDeniedReason={why('edit-field', { type: 'return', id: returnId })}
             onOpenRef={(r) => push(r)}
             onApprove={() => approveLine(returnId, item.field.id)}
@@ -137,14 +145,18 @@ export function ReviewQueue({ returnId }: { returnId: string }) {
               <p className="mt-1 text-sm text-ink-muted">
                 {/* The permission that matters most on this screen, stated
                     rather than implied by a missing button. */}
-                {summary.ready
+                {readOnly
+                  ? summary.ready
+                    ? `${reviewer?.name.split(' ')[0]} has signed everything off. He releases it to ${client?.name.split(' ')[0]} for signature.`
+                    : `Nothing needed from you while this is with him.`
+                  : summary.ready
                   ? why('sign-off')
                   : summary.queried.length > 0
                     ? `${preparer?.name.split(' ')[0]} has them back with your notes. This return is hers again until she returns it.`
                     : 'Sign off or send back every changed line before the return can leave review.'}
               </p>
             </div>
-            {summary.ready && stage === 'internal-review' && (
+            {!readOnly && summary.ready && stage === 'internal-review' && (
               <Button
                 variant="primary" size="md" iconRight="arrowRight"
                 onClick={() => { releaseToClient(returnId); router.push(`/firm/returns/${returnId}`); }}
@@ -164,11 +176,12 @@ export function ReviewQueue({ returnId }: { returnId: string }) {
  * ------------------------------------------------------------------ */
 
 function ReviewCard({
-  item, returnId, viewerId, editDeniedReason, onOpenRef, onApprove, onQuery,
+  item, returnId, viewerId, readOnly, editDeniedReason, onOpenRef, onApprove, onQuery,
 }: {
   item: ReviewItem;
   returnId: string;
   viewerId: string;
+  readOnly: boolean;
   editDeniedReason: string;
   onOpenRef: (r: Ref) => void;
   onApprove: () => void;
@@ -301,6 +314,11 @@ function ReviewCard({
             </Button>
             <Button variant="ghost" onClick={() => { setQuerying(false); setNote(''); }}>Cancel</Button>
           </div>
+        </div>
+      ) : readOnly ? (
+        <div className="flex items-center gap-2 border-t border-line px-4 py-2.5">
+          <Icon name="clock" size={13} className="shrink-0 text-ink-subtle" />
+          <Meta>Waiting on the reviewer</Meta>
         </div>
       ) : (
         <div className="flex flex-wrap items-center gap-1.5 border-t border-line px-4 py-2.5">

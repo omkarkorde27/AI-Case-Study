@@ -33,9 +33,16 @@ export default function ReviewPage() {
   // Same URL, same shell, same components — a different question over the same
   // data. The reviewer's job is not the preparer's job with other words on it,
   // so it does not get the preparer's screen.
-  return isReviewing(returnId) && stageOf(returnId) === 'internal-review'
-    ? <ReviewQueue returnId={returnId} />
-    : <ExceptionQueue returnId={returnId} />;
+  //
+  // And once a return is in review the preparer's exception queue is empty by
+  // definition, so sending her there showed her a finished list and told her
+  // nothing. She gets the reviewer's view, read-only: what he has signed off,
+  // what he has not, and nothing to press.
+  if (stageOf(returnId) === 'internal-review') {
+    if (isReviewing(returnId)) return <ReviewQueue returnId={returnId} />;
+    return <ReviewQueue returnId={returnId} readOnly />;
+  }
+  return <ExceptionQueue returnId={returnId} />;
 }
 
 /* ------------------------------------------------------------------ *

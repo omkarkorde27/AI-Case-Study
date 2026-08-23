@@ -4,7 +4,7 @@ import {
 } from '@/lib/types';
 import { Rng, daysFromToday, hashString } from './rng';
 import { FORM_1040, QUESTION_BANK } from './fixtures';
-import { FLAGSHIP_RETURN_ID } from './buildWorld';
+import { FLAGSHIP_RETURN_ID, PRIYA_PERSONAL_RETURN_ID } from './buildWorld';
 import { NEW_CLIENT_QUESTIONS, NEW_CLIENT_RETURN_ID } from './onboarding';
 import { regionId } from './documents';
 
@@ -449,15 +449,38 @@ function generateContent(returnId: string): ReturnContent {
  * evidence is the dependants answer, so it cannot be randomly "unanswered".
  */
 const FLAGSHIP_ANSWERS: Record<number, { state: Question['state']; answer?: string }> = {
-  5: { state: 'answered', answer: 'Yes — one child, born 14 November 2009' },
-  10: { state: 'answered', answer: 'Yes — one rental property via Kestrel Property Group' },
+  0: { state: 'answered', answer: 'Yes — some consulting work for Fairmount University' },
   1: { state: 'answered', answer: 'Yes — brokerage account at Vantage Securities' },
-  0: { state: 'needs-followup', answer: 'Yes — some consulting work for Fairmount University' },
+  2: { state: 'answered', answer: 'Yes — $1,400 to the Ridgeway Trust' },
+  3: { state: 'answered', answer: 'Yes — Pinnacle Federal, primary residence' },
+  4: { state: 'answered', answer: 'No' },
+  5: { state: 'answered', answer: 'Yes — one child, born 14 November 2009' },
+  6: { state: 'answered', answer: 'No' },
+  7: { state: 'answered', answer: 'Yes — four quarterly payments' },
+  8: { state: 'answered', answer: 'No' },
+  9: { state: 'answered', answer: 'No' },
+  10: { state: 'answered', answer: 'Yes — one rental property via Kestrel Property Group' },
+  11: { state: 'answered', answer: 'No' },
 };
+
+/**
+ * A firm employee's own return is a demo surface too.
+ *
+ * Left to the generator it opened with four unanswered questions and nothing in
+ * the story to explain them — noise on the one screen whose whole point is the
+ * two-hats permission case. Her questionnaire is done; the single thing she owes
+ * is the task on her home screen.
+ */
+const PERSONAL_ANSWERS: Record<number, { state: Question['state']; answer?: string }> =
+  Object.fromEntries(
+    Array.from({ length: 12 }, (_, i) => [i, { state: 'answered' as const, answer: i % 3 === 0 ? 'Yes' : 'No' }]),
+  );
 
 function generateQuestions(returnId: string, rng: Rng): Question[] {
   const digits = returnId.slice(2);
-  const pinned = returnId === FLAGSHIP_RETURN_ID ? FLAGSHIP_ANSWERS : {};
+  const pinned = returnId === FLAGSHIP_RETURN_ID ? FLAGSHIP_ANSWERS
+    : returnId === PRIYA_PERSONAL_RETURN_ID ? PERSONAL_ANSWERS
+    : {};
   return QUESTION_BANK.map((q, i) => {
     const override = (pinned as Record<number, { state: Question['state']; answer?: string }>)[i];
     if (override) {

@@ -40,6 +40,22 @@ type Row = RankedReturn & { action: NextAction };
 const hrefFor = (r: Row) =>
   r.action.kind === 'work' ? `/firm/returns/${r.rtn.id}/review` : `/firm/returns/${r.rtn.id}`;
 
+/**
+ * A whole card that behaves as one control.
+ *
+ * The click target was already the card rather than the button in the corner of
+ * it, but only for a mouse — a div with an onClick is invisible to the keyboard,
+ * which makes the primary action of the primary screen unreachable without one.
+ */
+const asCard = (go: () => void) => ({
+  role: 'button' as const,
+  tabIndex: 0,
+  onClick: go,
+  onKeyDown: (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); }
+  },
+});
+
 export default function TodayPage() {
   const { user, allows, todayList, setTodayList } = useSession();
   const { nextAction, status: workStatus, escalatedToMe } = useWork();
@@ -214,8 +230,8 @@ export default function TodayPage() {
                 score popover inside it stops the click so "why is this first?"
                 does not double as "open it". */}
             <div
-              onClick={() => router.push(hrefFor(top))}
-              className="mt-1.5 flex cursor-pointer flex-wrap items-center gap-3 rounded-md border border-brand-line bg-surface px-3.5 py-3 transition-colors hover:border-brand"
+              {...asCard(() => router.push(hrefFor(top)))}
+              className="mt-1.5 flex cursor-pointer flex-wrap items-center gap-3 rounded-md border border-brand-line bg-surface px-3.5 py-3 transition-colors hover:border-brand focus-visible:border-brand focus-visible:outline-2 focus-visible:outline-brand"
             >
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold text-ink">{getClient(top.rtn.clientId)?.name}</p>
@@ -239,8 +255,8 @@ export default function TodayPage() {
                 <div className="grid gap-1.5 sm:grid-cols-3">
                   {alsoToday.map((r) => (
                     <div key={r.rtn.id}
-                      onClick={() => router.push(hrefFor(r))}
-                      className="cursor-pointer rounded-sm border border-line bg-surface px-2.5 py-2 text-left transition-colors hover:border-brand-line">
+                      {...asCard(() => router.push(hrefFor(r)))}
+                      className="cursor-pointer rounded-sm border border-line bg-surface px-2.5 py-2 text-left transition-colors hover:border-brand-line focus-visible:border-brand focus-visible:outline-2 focus-visible:outline-brand">
                       <span className="block max-w-full truncate text-2xs font-medium text-ink">
                         {getClient(r.rtn.clientId)?.name}
                       </span>
@@ -350,13 +366,10 @@ function QueueRow({ row, index }: { row: Row; index: number }) {
   const router = useRouter();
   const client = getClient(row.rtn.clientId);
   const urgent = row.status.daysToDeadline <= 7 && row.rtn.stage !== 'filed';
-  const href = row.action.kind === 'work'
-    ? `/firm/returns/${row.rtn.id}/review`
-    : `/firm/returns/${row.rtn.id}`;
 
   return (
-    <div onClick={() => router.push(href)}
-      className="flex h-[52px] cursor-pointer items-center gap-3 border-b border-line px-3 hover:bg-sunken">
+    <div {...asCard(() => router.push(hrefFor(row)))}
+      className="flex h-[52px] cursor-pointer items-center gap-3 border-b border-line px-3 hover:bg-sunken focus-visible:bg-sunken focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand">
       <span className="tnum w-8 text-2xs text-ink-subtle">{index + 1}</span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-xs font-medium text-ink">{client?.name}</span>

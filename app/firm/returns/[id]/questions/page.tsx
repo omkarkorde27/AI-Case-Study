@@ -1,7 +1,7 @@
 'use client';
 
 import { useParams } from 'next/navigation';
-import { getUser, questionsFor } from '@/lib/graph';
+import { clientContactFor, getUser, questionsFor } from '@/lib/graph';
 import { relativeDays } from '@/lib/format';
 import { daysBetween } from '@/lib/seed/rng';
 import { useWork } from '@/lib/work/store';
@@ -18,8 +18,22 @@ import { useUrlState } from '@/components/shell/session';
 export default function QuestionsPage() {
   const { id: returnId } = useParams<{ id: string }>();
   const { push } = useUrlState();
-  const { threads } = useWork();
-  const questions = questionsFor(returnId);
+  const { threads, work } = useWork();
+  const contact = clientContactFor(returnId);
+
+  /**
+   * The client's own answers count here too.
+   *
+   * Reading only the seeded state meant a questionnaire the client had just
+   * filled in and sent still read "3 outstanding" on the preparer's tab —
+   * the two sides of one conversation disagreeing about whether it had
+   * happened.
+   */
+  const questions = questionsFor(returnId).map((q) => {
+    const given = work.questionAnswers[q.id];
+    if (!given) return q;
+    return { ...q, answer: given, state: 'answered' as const };
+  });
 
   // Anything asked from the exception queue lands here too. The questionnaire is
   // what we asked up front; these are what we asked because the work threw them
@@ -92,7 +106,7 @@ export default function QuestionsPage() {
                         value={null}
                         text={q.answer ?? (q.state === 'needs-followup' ? 'Needs follow-up' : 'Not answered')}
                         align="left"
-                        verifiedBy={q.state === 'answered' ? 'CR' : undefined}
+                        verifiedBy={q.state === 'answered' ? contact?.initials : undefined}
                       />
                     </span>
                   </li>

@@ -21,6 +21,20 @@ import { useSession } from '@/components/shell/session';
  * finished, and the preparer with no idea whether to wait. So the answers are
  * *sent*, once, deliberately — and sending is what raises the next thing.
  */
+/**
+ * Single choice, chosen exactly.
+ *
+ * A seeded answer can be richer than the option ("Yes — Harbourline Savings"),
+ * so the match is on the leading word — but "Not sure" must never count as
+ * "No", which a prefix test cannot express.
+ */
+function isChosen(answer: string, option: string): boolean {
+  if (!answer) return false;
+  if (answer === option) return true;
+  const lead = answer.split(/[\s—–-]+/)[0].toLowerCase();
+  return lead === option.split(' ')[0].toLowerCase() && option.split(' ').length === 1;
+}
+
 export default function ClientQuestions() {
   const { user } = useSession();
   const router = useRouter();
@@ -133,12 +147,20 @@ export default function ClientQuestions() {
                               <p className="text-xs text-ink">
                                 <span className="font-semibold">You told us:</span> {q.answer}
                               </p>
-                              <p className="mt-1.5 text-xs text-ink-muted">{q.helpText}</p>
+                              {/* The state is "answered, and still not
+                                  finished". Showing the generic help here read
+                                  as advice rather than as a request, so the ask
+                                  is stated first and the help sits under it. */}
+                              <p className="mt-1.5 text-xs font-medium text-warn">
+                                {preparer?.name.split(' ')[0]} needs a little more detail before this
+                                can go on your return.
+                              </p>
+                              {q.helpText && <p className="mt-1 text-xs text-ink-muted">{q.helpText}</p>}
                               <input
                                 value={given[q.id] ?? ''}
                                 onChange={(e) => answerQuestion(q.id, e.target.value)}
                                 disabled={sent}
-                                placeholder="e.g. eight months"
+                                placeholder="Type the detail here…"
                                 className="mt-2 w-full rounded-sm border border-line bg-surface px-2.5 py-1.5 text-xs outline-none focus:border-brand disabled:opacity-60"
                               />
                             </div>
@@ -155,7 +177,12 @@ export default function ClientQuestions() {
                                     onClick={() => answerQuestion(q.id, opt)}
                                     className={cx(
                                       'rounded-sm border px-3 py-1.5 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-60',
-                                      answer.startsWith(opt)
+                                      // Exact, or the answer's own leading word.
+                                      // `startsWith` lit up both No and Not
+                                      // sure, because "Not sure" starts with
+                                      // "No" — two options selected at once on
+                                      // a single-choice control.
+                                      isChosen(answer, opt)
                                         ? 'border-brand bg-brand text-white'
                                         : 'border-line bg-surface text-ink-muted hover:border-brand-line',
                                     )}

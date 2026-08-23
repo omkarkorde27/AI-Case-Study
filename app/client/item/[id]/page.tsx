@@ -282,7 +282,11 @@ export default function ClientItemPage() {
                 : item.answerKind === 'approve' ? 'Anything you want to raise before signing?'
                 : 'Anything to add?'}
             </span>
-            {item.answerKind === 'text' && (
+            {/* Yes / No / I'm not sure only where the thing being asked is
+                actually a yes-or-no question. "Confirm your mailing address"
+                offered them, which is the interface asking something it cannot
+                use — and leaves the client wondering what "No" would mean. */}
+            {item.answerKind === 'text' && isPolar(item.title) && (
               <span className="mt-1.5 mb-2 flex gap-1.5">
                 {['Yes', 'No', 'I’m not sure'].map((quick) => (
                   <button
@@ -302,7 +306,9 @@ export default function ClientItemPage() {
               value={text}
               onChange={(e) => setText(e.target.value)}
               rows={item.answerKind === 'text' ? 3 : 2}
-              placeholder={item.answerKind === 'text' ? 'Type your answer…' : 'Optional'}
+              placeholder={item.answerKind !== 'text' ? 'Optional'
+                : isPolar(item.title) ? 'Type your answer…'
+                : `Type your ${item.title.toLowerCase().replace(/^(confirm|verify|provide|check)\s+(your\s+)?/, '')}…`}
               className="mt-1.5 w-full resize-none rounded-sm border border-line bg-surface px-3 py-2.5 text-sm outline-none focus:border-brand"
             />
           </label>
@@ -357,6 +363,16 @@ export default function ClientItemPage() {
     </div>
   );
 }
+
+/**
+ * Is this a yes-or-no question?
+ *
+ * Polar questions in English start with an auxiliary or a form of "to be".
+ * Everything else — "confirm your address", "provide the receipts" — is a
+ * request for a thing, and the answer is that thing.
+ */
+const POLAR_OPENERS = /^(did|do|does|have|has|had|is|are|was|were|will|would|can|could|should|any)\b/i;
+const isPolar = (title: string) => POLAR_OPENERS.test(title.trim());
 
 /**
  * What she is signing for.

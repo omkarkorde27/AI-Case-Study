@@ -65,6 +65,8 @@ export type WorkState = {
   threadAppends: Record<string, ThreadAppend[]>;
   /** Requests the user withdrew by deciding without an answer. */
   withdrawnRequests: string[];
+  /** Firm-owned requests settled by the work moving on. */
+  resolvedRequests: string[];
   /** Answers the client has given. Facts they contributed, not decisions. */
   clientAnswers: Record<string, ClientAnswer>;
   /** Documents the client has put on file this session. Ids, not copies. */
@@ -104,7 +106,8 @@ export type ThreadAppend = {
 };
 
 export const emptyWork: WorkState = {
-  resolutions: {}, reruns: {}, threadAppends: {}, withdrawnRequests: [], completedTasks: [],
+  resolutions: {}, reruns: {}, threadAppends: {}, withdrawnRequests: [], resolvedRequests: [],
+  completedTasks: [],
   clientAnswers: {}, dueOverrides: {}, uploads: [], questionAnswers: {},
   questionnaireSent: [], reviews: {},
   recompute: [], stages: {}, threads: [], tasks: [], events: [],

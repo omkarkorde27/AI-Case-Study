@@ -29,10 +29,11 @@ export function AppShell({
   deferred?: Record<string, string>;
 }) {
   const session = useSession();
-  const { workspace, viewAsClient, effectiveSide, density } = session;
+  const { workspace, viewAsClient, navSide, density } = session;
   const pathname = usePathname();
   const personal = workspace === 'personal';
-  const items = nav ?? (effectiveSide === 'firm' ? FIRM_NAV : CLIENT_NAV);
+  // Navigation follows the persona and the route, never the preview toggle.
+  const items = nav ?? (navSide === 'firm' ? FIRM_NAV : CLIENT_NAV);
 
   return (
     <div data-density={density} className="flex h-screen flex-col overflow-hidden bg-canvas">
@@ -141,7 +142,10 @@ function TopBar() {
   const session = useSession();
   const { user, workspace, viewAsClient } = session;
   const router = useRouter();
+  const pathname = usePathname();
   const [menu, setMenu] = useState(false);
+  // "As the client" only means something on a screen that belongs to one.
+  const previewable = pathname.startsWith('/firm/returns/') || pathname.startsWith('/messages');
 
   return (
     <header className="flex h-11 shrink-0 items-center gap-3 border-b border-line bg-surface px-3">
@@ -166,7 +170,11 @@ function TopBar() {
         <kbd className="rounded-xs border border-line px-1 font-sans">⌘K</kbd>
       </button>
 
-      {user.side === 'firm' && (
+      {/* Only where there is a client to view as. On Today or the returns list
+          there is no single client whose view this could be, and offering it
+          there is what let a reviewer preview himself into a return he does not
+          have. */}
+      {user.side === 'firm' && previewable && (
         <Button
           variant={viewAsClient ? 'primary' : 'ghost'}
           icon="eye"

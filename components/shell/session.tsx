@@ -65,6 +65,8 @@ type SessionContextValue = Omit<SessionState, 'workingSets' | 'pinnedSets'> & {
   pinned: string[];
   /** The effective viewer: "view as client" swaps in the client contact. */
   effectiveSide: 'firm' | 'client';
+  /** Which product you are in — unaffected by the client-view preview. */
+  navSide: 'firm' | 'client';
   density: 'dense' | 'comfortable';
   setUserId: (id: string) => void;
   setWorkspace: (w: Workspace) => void;
@@ -171,8 +173,30 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const onClientRoute = pathname.startsWith('/client');
   const workspace: Workspace =
     user.side === 'firm' && user.personalReturnId && onClientRoute ? 'personal' : 'firm';
+  /**
+   * Two different questions, which used to share one answer.
+   *
+   *  effectiveSide — whose eyes is this CONTENT rendered for? "View as client"
+   *                  belongs here: it hides internal notes and firm-only
+   *                  controls.
+   *  navSide       — whose product am I IN? That is a fact about the persona
+   *                  and the route, and a preview toggle must not change it.
+   *
+   * Conflating them meant pressing "View as client" on the firm's messages
+   * screen swapped the sidebar for a client's, so the next press of "Messages"
+   * navigated a preparer into her own personal return — and did the same to a
+   * reviewer who has no personal return at all, stranding him on "no return for
+   * this persona" with no way back but re-picking himself in the menu.
+   */
+  const navSide: 'firm' | 'client' =
+    user.side === 'client' || workspace === 'personal' ? 'client' : 'firm';
+  // The preview only applies where there is a client whose view it could be, so
+  // it cannot follow you onto a dashboard and sit there as a band you have to
+  // find your way out of.
+  const previewable = pathname.startsWith('/firm/returns/') || pathname.startsWith('/messages');
+  const viewAsClient = state.viewAsClient && previewable;
   const effectiveSide: 'firm' | 'client' =
-    state.viewAsClient || user.side === 'client' || workspace === 'personal' ? 'client' : 'firm';
+    viewAsClient || navSide === 'client' ? 'client' : 'firm';
 
   const workingSets = state.workingSets;
   const pinnedSets = state.pinnedSets;
@@ -181,13 +205,15 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo<SessionContextValue>(() => ({
     ...state,
+    viewAsClient,
     workspace,
     workingSet,
     pinned,
     userId: user.id,
     user,
     effectiveSide,
-    density: effectiveSide === 'client' ? 'comfortable' : 'dense',
+    navSide,
+    density: navSide === 'client' ? 'comfortable' : 'dense',
     setUserId: (id) => setState((s) => ({ ...s, userId: id, viewAsClient: false })),
     // Switching hats is navigation now. The band and the nav follow the route.
     setWorkspace: (next) => router.push(next === 'personal' ? '/client' : '/firm'),
@@ -222,7 +248,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     resetSession: () => setState(initialState),
     allows: (action, target) => can(user, action, target).allowed,
     why: (action, target) => can(user, action, target).reason,
-  }), [state, user, workspace, workingSet, pinned, effectiveSide, router]);
+  }), [state, user, workspace, viewAsClient, workingSet, pinned, effectiveSide, navSide, router]);
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

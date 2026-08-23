@@ -247,7 +247,8 @@ export function WorkProvider({ children }: { children: React.ReactNode }) {
     const mergeThread = (t: Thread): Thread => {
       const appends = work.threadAppends[t.id] ?? [];
       const touched = t.requests.some((r) =>
-        work.withdrawnRequests.includes(r.id) || work.clientAnswers[r.id] || work.dueOverrides[r.id]);
+        work.withdrawnRequests.includes(r.id) || work.resolvedRequests.includes(r.id)
+        || work.clientAnswers[r.id] || work.dueOverrides[r.id]);
       if (!appends.length && !touched) return t;
       return {
         ...t,
@@ -255,6 +256,9 @@ export function WorkProvider({ children }: { children: React.ReactNode }) {
         requests: t.requests.map((r) => {
           if (work.withdrawnRequests.includes(r.id)) {
             return { ...r, status: 'rejected' as const, fulfilledNote: 'Withdrawn — the line was decided without an answer' };
+          }
+          if (work.resolvedRequests.includes(r.id)) {
+            return { ...r, status: 'fulfilled' as const, fulfilledNote: 'Done before the return went to review' };
           }
           const answer = work.clientAnswers[r.id];
           if (answer) {
@@ -948,12 +952,26 @@ export function WorkProvider({ children }: { children: React.ReactNode }) {
         });
       },
 
-      advance: (returnId, to) =>
+      /**
+       * Sending a return on asserts that your own side of it is done.
+       *
+       * An internal note asking yourself to re-run extraction is a to-do, and
+       * carrying it past the gate left the questions tab reading "1
+       * outstanding" on a return whose preparer had already done the thing.
+       */
+      advance: (returnId, to) => {
+        const closing = to === 'internal-review'
+          ? threads(returnId)
+            .filter((t) => t.visibility === 'internal')
+            .flatMap((t) => t.requests.filter((r) => r.status === 'open').map((r) => r.id))
+          : [];
         setWork((w) => ({
           ...w,
           stages: { ...w.stages, [returnId]: to },
+          resolvedRequests: [...new Set([...w.resolvedRequests, ...closing])],
           events: [...w.events, logEvent(returnId, `Advanced to ${to.replace('-', ' ')}`)],
-        })),
+        }));
+      },
 
       review, isReviewing,
 
@@ -1164,6 +1182,9 @@ export function WorkProvider({ children }: { children: React.ReactNode }) {
           }
         }
         for (const t of tasksFor(returnId)) if (t.status === 'open') closing.push(t.id);
+        const closingRequests = threadsFor(returnId)
+          .filter((t) => t.visibility === 'internal')
+          .flatMap((t) => t.requests.filter((r) => r.status === 'open').map((r) => r.id));
 
         setWork((w) => ({
           ...w,
@@ -1172,6 +1193,7 @@ export function WorkProvider({ children }: { children: React.ReactNode }) {
           clientAnswers: { ...w.clientAnswers, ...clientAnswers },
           threadAppends: { ...w.threadAppends, ...threadAppends },
           completedTasks: [...new Set([...w.completedTasks, ...closing])],
+          resolvedRequests: [...new Set([...w.resolvedRequests, ...closingRequests])],
           reviews: {},
           stages: { ...w.stages, [returnId]: 'internal-review' as Stage },
           events: [...w.events, logEvent(returnId, 'Sent to internal review')],

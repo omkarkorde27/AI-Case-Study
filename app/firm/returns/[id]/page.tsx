@@ -141,6 +141,14 @@ export default function ReturnOverview() {
                 See the open question
               </Button>
             )}
+            {/* Now that the Review tab renders his view read-only for her, this
+                goes somewhere that answers the question it asks. It used to
+                open her own exception queue — a finished list under his name. */}
+            {action.kind === 'blocked' && !reviewing && stage === 'internal-review' && reviewProgress.total > 0 && (
+              <Button size="md" icon="eye" onClick={() => router.push(`/firm/returns/${returnId}/review`)}>
+                See the lines he is on
+              </Button>
+            )}
 
           </div>
 
