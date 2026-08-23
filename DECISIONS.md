@@ -337,6 +337,13 @@ the second press. It also survived a persona switch, so arriving as Priya landed
 on her personal return rather than her queue. Derived from the path, none of
 that is expressible.
 
+**A button that navigates somewhere it does not describe is worse than no
+button.** *"See what Marcus has"* on the preparer's overview opened her own
+exception queue — her cleared work, under his name. The overview states what he
+has actually done instead: *"Marcus has signed off 2 of 6 changed lines"*, or
+that he has sent lines back. She cannot open his screen, and she does not need
+to; she needs to know where it is.
+
 **A denial has to describe something reachable.** `/firm/returns` refused every
 preparer with *"preparers see returns assigned to them"* — a reason that named a
 view the product did not have. The capability belongs on the **scope**, not the
@@ -466,6 +473,12 @@ should be.
 bottleneck detection, over the whole 320-return book.
 
 ---
+
+**A row that reads as one object behaves as one.** The whole queue card is the
+target, not the button in the corner of it — the button stays, because it names
+what the click does, but it is no longer the only place the click works. The
+score popover inside the card stops the event, so *"why is this first?"* does
+not double as *"open it"*.
 
 **A day's work is chosen once and does not refill.** The focus set was the top
 four of a live ranking, so clearing one pulled the next in behind it and the

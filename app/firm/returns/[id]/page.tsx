@@ -41,6 +41,12 @@ export default function ReturnOverview() {
   const reviewer = getUser(rtn.reviewerId);
   const reviewing = isReviewing(returnId);
   const rev = reviewing ? review(returnId) : null;
+  // The preparer cannot open his screen, but she can be told where he is.
+  const reviewProgress = (() => {
+    if (stage !== 'internal-review') return { approved: 0, queried: 0, total: 0 };
+    const r = review(returnId);
+    return { approved: r.approved.length, queried: r.queried.length, total: r.items.filter((i) => i.blocking).length };
+  })();
   // Through the work layer, so a document a client uploaded a minute ago is on
   // the preparer's screen too. Reading the seed here is what let Owen's W-2 be
   // visible on his own side and missing on hers.
@@ -90,7 +96,17 @@ export default function ReturnOverview() {
                       : reviewing && stage === 'e-file'
                         ? `${contact?.name.split(' ')[0]} has signed. This return is ready to go to the IRS.`
                         : `Everything has been decided. ${reviewer?.name} reviews this return.`
-                    : action.detail ?? `This return is in ${STAGE_LABELS[stage].toLowerCase()}.`}
+                    : reviewing || stage !== 'internal-review'
+                      ? action.detail ?? `This return is in ${STAGE_LABELS[stage].toLowerCase()}.`
+                      // What the reviewer has actually done, stated. The button
+                      // that used to sit here said "see what Marcus has" and
+                      // then opened her own exception queue — the preparer's
+                      // screen, showing her own cleared work under his name.
+                      : reviewProgress.total === 0
+                        ? `${reviewer?.name.split(' ')[0]} has it. Nothing is needed from you until it comes back.`
+                        : reviewProgress.queried > 0
+                          ? `${reviewer?.name.split(' ')[0]} has sent ${reviewProgress.queried} line${reviewProgress.queried === 1 ? '' : 's'} back — they are in your queue.`
+                          : `${reviewer?.name.split(' ')[0]} has signed off ${reviewProgress.approved} of ${reviewProgress.total} changed lines. Nothing is needed from you until it comes back.`}
               </p>
             </div>
 
@@ -125,11 +141,7 @@ export default function ReturnOverview() {
                 See the open question
               </Button>
             )}
-            {action.kind === 'blocked' && !outstanding && stage === 'internal-review' && (
-              <Button size="md" icon="user" onClick={() => router.push(`/firm/returns/${returnId}/review`)}>
-                See what {reviewer?.name.split(' ')[0]} has
-              </Button>
-            )}
+
           </div>
 
           {summary.total > 0 && (

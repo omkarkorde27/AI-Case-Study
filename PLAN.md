@@ -878,4 +878,6 @@ deadline window. Urgency does not discriminate at that point; **capacity does.**
 | **A conversation with no case on it** | The list said which client; the open thread did not. It now carries the client, the form, the stage and a link to the return — firm side only, since a client has exactly one case and the link goes somewhere they cannot follow. |
 | **A questionnaire with no ending** | Only the new client's had a send action. Every questionnaire has one now, with a confirmation — a form that records answers and then says nothing leaves the client unsure whether they are finished. |
 | **One working set for everybody** | Keyed by persona now. |
+| **Only the button was clickable** | The whole queue card is the target now. The score popover inside it stops the event, so "why is this first?" does not double as "open it". |
+| **"See what Marcus has"** opened her own queue | A button that navigates somewhere it does not describe is worse than no button. The overview states what he has actually done — *"signed off 2 of 6 changed lines"* — and offers nothing to press, because there is nothing for her to do. |
 | **Seven personas in the switcher** | Four: Priya, Marcus, Owen, Carla. Theo and Dana still exist as *data* — the by-assignee view needs a firm to manage — but they are not sittings, and `can()` already carries their reasons. |

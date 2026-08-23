@@ -36,6 +36,10 @@ const BUCKETS = [
 
 type Row = RankedReturn & { action: NextAction };
 
+/** Straight to the work where there is work, the brief otherwise. */
+const hrefFor = (r: Row) =>
+  r.action.kind === 'work' ? `/firm/returns/${r.rtn.id}/review` : `/firm/returns/${r.rtn.id}`;
+
 export default function TodayPage() {
   const { user, allows, todayList, setTodayList } = useSession();
   const { nextAction, status: workStatus, escalatedToMe } = useWork();
@@ -205,11 +209,18 @@ export default function TodayPage() {
         {top && !managerView && (
           <section className="border-b border-line bg-brand-soft/40 px-4 py-3">
             <Meta className="font-semibold tracking-wide text-brand-ink uppercase">Start here</Meta>
-            <div className="mt-1.5 flex flex-wrap items-center gap-3 rounded-md border border-brand-line bg-surface px-3.5 py-3">
+            {/* The whole card is the target, not the button in the corner of
+                it. A row that reads as one object should behave as one — and the
+                score popover inside it stops the click so "why is this first?"
+                does not double as "open it". */}
+            <div
+              onClick={() => router.push(hrefFor(top))}
+              className="mt-1.5 flex cursor-pointer flex-wrap items-center gap-3 rounded-md border border-brand-line bg-surface px-3.5 py-3 transition-colors hover:border-brand"
+            >
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold text-ink">{getClient(top.rtn.clientId)?.name}</p>
                 <p className="mt-0.5 text-lg font-semibold tracking-tight text-brand-ink">{top.action.label}</p>
-                <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                <div className="mt-1.5 flex flex-wrap items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
                   <StatusTriplet status={top.status} viewerId={user.id} />
                   <Chip tone={top.status.daysToDeadline <= 7 ? 'danger' : 'neutral'} icon="clock">
                     Due {relativeDays(top.rtn.deadline)}
@@ -217,10 +228,7 @@ export default function TodayPage() {
                   <WhyPopover row={top} />
                 </div>
               </div>
-              <Button variant="primary" size="md" iconRight="arrowRight"
-                onClick={() => router.push(top.action.kind === 'work'
-                  ? `/firm/returns/${top.rtn.id}/review`
-                  : `/firm/returns/${top.rtn.id}`)}>
+              <Button variant="primary" size="md" iconRight="arrowRight">
                 {top.action.kind === 'work' ? 'Start' : 'Open'}
               </Button>
             </div>
@@ -231,14 +239,12 @@ export default function TodayPage() {
                 <div className="grid gap-1.5 sm:grid-cols-3">
                   {alsoToday.map((r) => (
                     <div key={r.rtn.id}
-                      className="rounded-sm border border-line bg-surface px-2.5 py-2 text-left transition-colors hover:border-brand-line">
-                      <button
-                        onClick={() => router.push(r.action.kind === 'work'
-                          ? `/firm/returns/${r.rtn.id}/review` : `/firm/returns/${r.rtn.id}`)}
-                        className="block max-w-full truncate text-2xs font-medium text-ink hover:underline">
+                      onClick={() => router.push(hrefFor(r))}
+                      className="cursor-pointer rounded-sm border border-line bg-surface px-2.5 py-2 text-left transition-colors hover:border-brand-line">
+                      <span className="block max-w-full truncate text-2xs font-medium text-ink">
                         {getClient(r.rtn.clientId)?.name}
-                      </button>
-                      <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                      </span>
+                      <span className="mt-0.5 flex flex-wrap items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
                         <Chip tone={ACTION_TONE[r.action.kind]}>{r.action.label}</Chip>
                         <Meta className={r.status.daysToDeadline <= 7 ? 'text-danger' : ''}>{relativeDays(r.rtn.deadline)}</Meta>
                         <WhyPopover row={r} />
