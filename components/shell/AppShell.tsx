@@ -9,7 +9,7 @@ import { Avatar, Button, Chip, cx, Meta } from '@/components/ds/primitives';
 import { Icon } from '@/components/ds/Icon';
 import { CommandPalette } from './CommandPalette';
 import { CLIENT_NAV, FIRM_NAV, NavSpec, UTILITY_NAV } from './nav';
-import { useSession } from './session';
+import { canPreviewAsClient, useSession } from './session';
 
 /**
  * One shell. It is re-skinned by role and density — never forked.
@@ -144,8 +144,9 @@ function TopBar() {
   const router = useRouter();
   const pathname = usePathname();
   const [menu, setMenu] = useState(false);
-  // "As the client" only means something on a screen that belongs to one.
-  const previewable = pathname.startsWith('/firm/returns/') || pathname.startsWith('/messages');
+  // One definition, shared with the session that enforces it — two copies of a
+  // rule like this drift the moment either one is edited.
+  const previewable = canPreviewAsClient(pathname);
 
   return (
     <header className="flex h-11 shrink-0 items-center gap-3 border-b border-line bg-surface px-3">

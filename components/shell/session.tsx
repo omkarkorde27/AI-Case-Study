@@ -93,6 +93,19 @@ function mergeLists(
   return out;
 }
 
+/**
+ * Where "view as client" means something.
+ *
+ * Inside a return there is exactly one client, so "this is what Carla sees" is a
+ * claim you can check. `/messages` spans the whole book, and hiding internal
+ * threads there leaves a list of shared conversations across forty different
+ * clients — a view no client has, because no client has an inbox containing
+ * other people's returns. It *did* something, which is not the same as meaning
+ * something, and that was the mistake: the test is whether there is a single
+ * client whose eyes these are, not whether the toggle changes pixels.
+ */
+export const canPreviewAsClient = (pathname: string) => pathname.startsWith('/firm/returns/');
+
 const SessionContext = createContext<SessionContextValue | null>(null);
 
 export function SessionProvider({ children }: { children: React.ReactNode }) {
@@ -190,11 +203,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
    */
   const navSide: 'firm' | 'client' =
     user.side === 'client' || workspace === 'personal' ? 'client' : 'firm';
-  // The preview only applies where there is a client whose view it could be, so
-  // it cannot follow you onto a dashboard and sit there as a band you have to
-  // find your way out of.
-  const previewable = pathname.startsWith('/firm/returns/') || pathname.startsWith('/messages');
-  const viewAsClient = state.viewAsClient && previewable;
+  const viewAsClient = state.viewAsClient && canPreviewAsClient(pathname);
   const effectiveSide: 'firm' | 'client' =
     viewAsClient || navSide === 'client' ? 'client' : 'firm';
 

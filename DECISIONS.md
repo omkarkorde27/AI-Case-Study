@@ -132,6 +132,14 @@ type an internal note believing it is public.
 `display:none` — genuinely filtered out of the data the client's session can
 reach. That is the difference between a permission and a costume.
 
+**And it only exists inside a return**, because that is the only place with a
+single client whose view it could be. On the firm-wide message list it still
+*did* something — internal threads disappeared — but what remained was shared
+conversations across forty different clients, a view no client has, since none
+of them has an inbox containing other people's returns. Doing something is not
+the same as meaning something; the test is whether there is one person whose
+eyes these are.
+
 **Ownership is derived.** Every thread header shows who holds the next
 unfulfilled request. It is computed, never hand-set, so it cannot go stale.
 

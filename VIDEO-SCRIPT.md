@@ -115,11 +115,18 @@ Back to **`/firm/returns/r_0142/review`**, line 1a.
 ### 7:30 — Challenges 02 + 05 · Collaboration and roles (75s)
 
 - **`/messages`** — > "This isn't an inbox. Every thread is anchored to a
-  document, a line, or a question, and there's deliberately no compose button."
-- Open the **internal thread** (`th_0142_b`). Point at the hatching.
+  document, a line, or a question, and there's deliberately no compose button.
+  Each one carries the client, the form and the stage, so you never have to
+  remember which case you're reading."
+- Back on **Ramirez**, open the **internal thread** on line 8 (`th_0142_b`) from
+  the review screen. Point at the hatching.
 - Hit **View as client** in the top bar.
   - > "Those notes aren't blurred — they're gone from the DOM. That's the
     > difference between a permission and a costume."
+  - > "And the toggle only exists here, inside a return. On the firm-wide
+    > message list there's no single client whose view it could be — hiding
+    > internal threads there would leave you looking at forty people's
+    > conversations at once, which is nobody's view of anything."
 - **`/firm/returns`** as Priya → point at the scope toggle.
   - > "Her own book is hers. *Whole firm* is locked, with the reason on the
     > control and who to ask — not a greyed-out door, and not a denial that
