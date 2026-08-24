@@ -546,10 +546,21 @@ export function WorkProvider({ children }: { children: React.ReactNode }) {
 
       onboarding: (returnId) => onboardingFor(returnId, tasks(returnId)),
 
+      /**
+       * A questionnaire that arrived fully answered was sent before you got
+       * here — nobody answers twelve questions and then walks away without
+       * pressing the button. Deriving it from the seeded state is what stops a
+       * client's home reading "nothing needed from you" while the questions tab
+       * one click away still offers to send something.
+       *
+       * Owen's is genuinely unfinished, so his still needs sending.
+       */
       questionnaireSent: (returnId) => {
         const ob = onboardingFor(returnId, tasks(returnId));
         if (ob) return ob.steps.find((st) => st.key === 'questions')?.state === 'done';
-        return work.questionnaireSent.includes(returnId);
+        if (work.questionnaireSent.includes(returnId)) return true;
+        const qs = questionsFor(returnId);
+        return qs.length > 0 && qs.every((q) => q.state === 'answered');
       },
 
       answerQuestion: (questionId, answer) =>

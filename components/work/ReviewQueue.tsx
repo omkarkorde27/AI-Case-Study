@@ -78,7 +78,14 @@ export function ReviewQueue({ returnId, readOnly = false }: { returnId: string; 
             : why('edit-field', { type: 'return', id: returnId })}
         </p>
 
-        <Panel>
+        {/* The bar follows you down the list.
+            A progress meter that scrolls away is a progress meter you cannot
+            read while making the progress — and the moment you sign off the
+            last line is the moment it is furthest off screen. It carries the
+            release action too once everything is signed off, so finishing and
+            acting on it are the same place rather than another scroll. */}
+        <div className="sticky top-0 z-10 bg-canvas pb-2">
+        <Panel className="w-full shadow-sm">
           <div className="flex flex-wrap items-center gap-3 px-4 py-3">
             <span className="h-1.5 min-w-32 flex-1 overflow-hidden rounded-full bg-sunken">
               <span className="block h-full rounded-full bg-ok transition-all duration-500" style={{ width: `${pct}%` }} />
@@ -90,8 +97,17 @@ export function ReviewQueue({ returnId, readOnly = false }: { returnId: string; 
             <Tag tone={rtn.deadline && new Date(rtn.deadline) < new Date('2026-04-16') ? 'danger' : 'neutral'} icon="clock">
               Due {relativeDays(rtn.deadline)}
             </Tag>
+            {!readOnly && summary.ready && stage === 'internal-review' && (
+              <Button
+                variant="primary" iconRight="arrowRight"
+                onClick={() => { releaseToClient(returnId); router.push(`/firm/returns/${returnId}`); }}
+              >
+                Release to {client?.name.split(' ')[0]}
+              </Button>
+            )}
           </div>
         </Panel>
+        </div>
 
         {/* ---------------------------------------- the diff */}
         {summary.items.filter((i) => i.blocking).map((item) => (

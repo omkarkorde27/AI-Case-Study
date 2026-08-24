@@ -64,8 +64,14 @@ export default function ClientQuestions() {
 
         {/* Every questionnaire gets the bar, not only a new client's. A form
             that records answers and then says nothing leaves you unsure whether
-            you are done. */}
-        <Panel className={sent ? 'ring-ok-line' : 'ring-brand-line'}>
+            you are done.
+
+            While there is still something to send, the bar follows you down the
+            page. The last question is the one that completes the set, and it is
+            the furthest possible point from a button pinned to the top — so the
+            moment you finish is the moment the action is off screen. */}
+        <div className={cx(!sent && 'sticky top-0 z-10 bg-canvas pb-2')}>
+        <Panel className={cx('w-full', sent ? 'ring-ok-line' : 'shadow-sm ring-brand-line')}>
             <div className="flex flex-wrap items-center gap-3 px-4 py-3.5">
               <Icon
                 name={sent ? 'check' : 'task'}
@@ -99,6 +105,7 @@ export default function ClientQuestions() {
               )}
             </div>
           </Panel>
+        </div>
 
         {SECTIONS.map((s) => {
           const items = questions.filter((q) => q.sectionKey === s.key);
