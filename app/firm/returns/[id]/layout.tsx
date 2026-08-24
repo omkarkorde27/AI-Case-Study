@@ -6,7 +6,7 @@ import { useEffect } from 'react';
 import { getClient, getReturn, getUser } from '@/lib/graph';
 import { useWork } from '@/lib/work/store';
 import { relativeDays } from '@/lib/format';
-import { Chip, cx, Empty, Meta } from '@/components/ds/primitives';
+import { cx, Empty, Meta, Tag } from '@/components/ds/primitives';
 import { Icon } from '@/components/ds/Icon';
 import { StatusTriplet } from '@/components/ds/StatusTriplet';
 import { OverlayStack, StackBreadcrumb } from '@/components/shell/OverlayStack';
@@ -86,12 +86,12 @@ export default function ReturnLayout({ children }: { children: React.ReactNode }
             </div>
             <h1 className="mt-0.5 truncate text-lg font-semibold tracking-tight text-ink">{client.name}</h1>
             <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-              <Chip tone="neutral">Form {rtn.formType}</Chip>
-              <Chip tone="neutral">TY {rtn.taxYear}</Chip>
+              <Tag tone="neutral">Form {rtn.formType}</Tag>
+              <Tag tone="neutral">TY {rtn.taxYear}</Tag>
               <StatusTriplet status={status} />
-              <Chip tone={status.daysToDeadline <= 7 ? 'danger' : 'neutral'} icon="clock">
+              <Tag tone={status.daysToDeadline <= 7 ? 'danger' : 'neutral'} icon="clock">
                 Due {relativeDays(rtn.deadline)}
-              </Chip>
+              </Tag>
             </div>
           </div>
           <dl className="hidden shrink-0 grid-cols-4 gap-4 text-right lg:grid">

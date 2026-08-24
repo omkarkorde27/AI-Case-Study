@@ -7,7 +7,7 @@ import {
 } from '@/lib/graph';
 import { daysBetween } from '@/lib/seed/rng';
 import { useWork } from '@/lib/work/store';
-import { Button, Chip, cx, Empty, Meta, Panel, PanelHeader } from '@/components/ds/primitives';
+import { Button, Chip, Count, Empty, Meta, Panel, PanelHeader, cx } from '@/components/ds/primitives';
 import { Icon } from '@/components/ds/Icon';
 import { StageRail } from '@/components/ds/StatusTriplet';
 import { useUrlState } from '@/components/shell/session';
@@ -193,7 +193,7 @@ export default function ReturnOverview() {
           <Panel>
             <PanelHeader
               icon="alert" title="Blocking completion"
-              actions={<Chip tone={st.blockers.length ? 'danger' : 'ok'}>{st.blockers.length}</Chip>}
+              actions={<Count value={st.blockers.length} tone={st.blockers.length ? 'danger' : 'ok'} />}
             />
             {st.blockers.length === 0 ? (
               <p className="px-4 py-4 text-xs text-ink-muted">Nothing is blocking this return.</p>

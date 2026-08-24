@@ -5,7 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { getUser, resolveRef } from '@/lib/graph';
 import { parseRefKey } from '@/lib/types';
-import { Avatar, Button, Chip, cx, Meta } from '@/components/ds/primitives';
+import { Avatar, Button, cx, Meta, Tag } from '@/components/ds/primitives';
 import { Icon } from '@/components/ds/Icon';
 import { CommandPalette } from './CommandPalette';
 import { CLIENT_NAV, FIRM_NAV, NavSpec, UTILITY_NAV } from './nav';
@@ -232,7 +232,7 @@ function TopBar() {
                       <span className="block truncate text-xs font-medium text-ink">{u.name}</span>
                       <span className="block truncate text-xs text-ink-subtle">{u.title}</span>
                     </span>
-                    {u.personalReturnId && <Chip tone="neutral">2 hats</Chip>}
+                    {u.personalReturnId && <Tag tone="neutral">2 hats</Tag>}
                   </button>
                 );
               })}

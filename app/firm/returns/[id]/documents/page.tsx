@@ -6,7 +6,7 @@ import { DocumentKind, SourceDocument } from '@/lib/types';
 import { getDocument, getUser } from '@/lib/graph';
 import { useWork } from '@/lib/work/store';
 import { formatDay } from '@/lib/format';
-import { Button, Chip, cx, Empty, Meta } from '@/components/ds/primitives';
+import { Button, Chip, Count, Empty, Meta, Tag, cx } from '@/components/ds/primitives';
 import { Icon } from '@/components/ds/Icon';
 import { VirtualList } from '@/components/ds/VirtualList';
 import { useUrlState } from '@/components/shell/session';
@@ -173,11 +173,11 @@ function DocRow({
           <Chip tone="danger" title={`Replaced by ${supersedes.title}`}>Superseded</Chip>
         )}
         {flagged && <Chip tone="danger" icon="alert">Needs review</Chip>}
-        {threadCount > 0 && <Chip tone="brand" icon="message">{threadCount}</Chip>}
+        {threadCount > 0 && <Count value={threadCount} icon="message" />}
         {!summary && (
-          <Chip tone={doc.confidence === 'high' ? 'ok' : doc.confidence === 'medium' ? 'warn' : 'danger'}>
+          <Tag dot tone={doc.confidence === 'high' ? 'ok' : doc.confidence === 'medium' ? 'warn' : 'danger'}>
             {doc.confidence === 'needs-review' ? 'Low' : doc.confidence} confidence
-          </Chip>
+          </Tag>
         )}
       </span>
       <Icon name="chevronRight" size={13} className="shrink-0 text-ink-subtle" />

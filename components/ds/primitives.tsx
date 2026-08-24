@@ -44,7 +44,19 @@ export function Button({
   );
 }
 
-/* ----------------------------------------------------------------- Chip */
+/* --------------------------------------------------- Chip / Tag / Count
+
+   Three labelling primitives, deliberately kept apart. Chip used to be the
+   only one, so it absorbed status, provenance, counts, dates, line numbers
+   and role flags alike — five bordered pills to a row, none of them
+   dominant, and no way to tell a lifecycle stage from a form type.
+
+     Chip   status — stage, owner, blockers. It has a box because it changes.
+     Tag    attributes — provenance, form type, line number, due date.
+     Count  quantities — a numeral and its unit, nothing drawn around it.
+
+   The test is whether the thing moves as work progresses. "Waiting on Carla"
+   is a Chip. "Form 1040" will be Form 1040 forever, so it is a Tag.         */
 
 export function Chip({
   tone = 'neutral', icon, children, className, title,
@@ -67,12 +79,64 @@ export function Chip({
     <span
       title={title}
       className={cx(
-        'inline-flex items-center gap-1 rounded-xs border px-1.5 py-px text-xs font-medium whitespace-nowrap',
+        'inline-flex h-5 items-center gap-1 rounded-sm border px-1.5 text-xs font-medium whitespace-nowrap',
         tones[tone], className,
       )}
     >
       {icon && <Icon name={icon} size={11} />}
       {children}
+    </span>
+  );
+}
+
+/* An attribute. No border, no fill — colour and an optional dot carry it. */
+export function Tag({
+  tone = 'neutral', dot, icon, children, className, title,
+}: {
+  tone?: 'neutral' | 'brand' | 'ai' | 'ok' | 'warn' | 'danger';
+  dot?: boolean;
+  icon?: IconName;
+  children: ReactNode;
+  className?: string;
+  title?: string;
+}) {
+  const tones = {
+    neutral: 'text-ink-subtle', brand: 'text-brand-ink', ai: 'text-ai',
+    ok: 'text-ok', warn: 'text-warn', danger: 'text-danger',
+  };
+  const dots = {
+    neutral: 'bg-ink-subtle', brand: 'bg-brand', ai: 'bg-ai',
+    ok: 'bg-ok', warn: 'bg-warn', danger: 'bg-danger',
+  };
+  return (
+    <span
+      title={title}
+      className={cx('inline-flex items-center gap-1 text-xs font-medium whitespace-nowrap', tones[tone], className)}
+    >
+      {dot && <span className={cx('size-1 shrink-0 rounded-full', dots[tone])} />}
+      {icon && <Icon name={icon} size={11} className="shrink-0" />}
+      {children}
+    </span>
+  );
+}
+
+/* A quantity. Tabular so a column of these lines up. */
+export function Count({
+  value, tone = 'neutral', label, icon, className, title,
+}: {
+  value: number;
+  tone?: 'neutral' | 'warn' | 'danger' | 'ok';
+  label?: string;
+  icon?: IconName;
+  className?: string;
+  title?: string;
+}) {
+  const tones = { neutral: 'text-ink-muted', warn: 'text-warn', danger: 'text-danger', ok: 'text-ok' };
+  return (
+    <span title={title} className={cx('inline-flex items-baseline gap-1 text-xs whitespace-nowrap', tones[tone], className)}>
+      {icon && <Icon name={icon} size={11} className="shrink-0 self-center" />}
+      <span className="tnum font-semibold">{value}</span>
+      {label && <span className="text-ink-subtle">{label}</span>}
     </span>
   );
 }

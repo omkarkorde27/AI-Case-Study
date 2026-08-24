@@ -8,7 +8,7 @@ import { REVIEW_KIND_LABEL, REVIEW_KIND_TONE, ReviewItem } from '@/lib/work/revi
 import { displayedInsight } from '@/lib/work/insights';
 import { useWork } from '@/lib/work/store';
 import { AICard } from '@/components/ds/AICard';
-import { Avatar, Button, Chip, cx, Meta, Panel, PanelHeader } from '@/components/ds/primitives';
+import { Avatar, Button, Count, cx, Meta, Panel, PanelHeader, Tag } from '@/components/ds/primitives';
 import { Icon } from '@/components/ds/Icon';
 import { Value } from '@/components/ds/Value';
 import { useSession, useUrlState } from '@/components/shell/session';
@@ -85,11 +85,11 @@ export function ReviewQueue({ returnId, readOnly = false }: { returnId: string; 
             </span>
             <Meta className="tnum shrink-0">{signedOff} of {needed} signed off</Meta>
             {summary.queried.length > 0 && (
-              <Chip tone="warn" icon="undo">{summary.queried.length} sent back</Chip>
+              <Count value={summary.queried.length} tone="warn" label="sent back" icon="undo" />
             )}
-            <Chip tone={rtn.deadline && new Date(rtn.deadline) < new Date('2026-04-16') ? 'danger' : 'neutral'} icon="clock">
+            <Tag tone={rtn.deadline && new Date(rtn.deadline) < new Date('2026-04-16') ? 'danger' : 'neutral'} icon="clock">
               Due {relativeDays(rtn.deadline)}
-            </Chip>
+            </Tag>
           </div>
         </Panel>
 
@@ -116,15 +116,15 @@ export function ReviewQueue({ returnId, readOnly = false }: { returnId: string; 
               title={`${checked.length} lines the AI read and ${preparer?.name.split(' ')[0]} agreed with`}
               subtitle="Nothing was changed on these, so they are not review work. Open the form view to see them."
             />
-            <ul className="flex flex-wrap gap-1.5 px-4 py-3">
-              {checked.map((i) => (
-                <li key={i.field.id}>
-                  <Chip tone="neutral" icon="check">
-                    Line <span className="ident">{i.field.line}</span> · {i.field.label.slice(0, 28)}
-                  </Chip>
-                </li>
+            <p className="px-4 py-3 text-xs leading-relaxed text-ink-muted">
+              {checked.map((i, n) => (
+                <span key={i.field.id}>
+                  {n > 0 && <span className="text-ink-subtle">, </span>}
+                  <span className="ident text-ink">{i.field.line}</span>
+                  <span className="text-ink-subtle"> {i.field.label}</span>
+                </span>
               ))}
-            </ul>
+            </p>
           </Panel>
         )}
 
@@ -210,7 +210,7 @@ function ReviewCard({
       <div className="flex flex-wrap items-start gap-3 border-b border-line px-4 py-3">
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-1.5">
-            <Chip tone={REVIEW_KIND_TONE[item.kind]}>{REVIEW_KIND_LABEL[item.kind]}</Chip>
+            <Tag tone={REVIEW_KIND_TONE[item.kind]} dot>{REVIEW_KIND_LABEL[item.kind]}</Tag>
             <Meta>Line <span className="ident">{field.line}</span></Meta>
           </p>
           <h3 className="mt-1 text-base font-semibold text-ink">{field.label}</h3>

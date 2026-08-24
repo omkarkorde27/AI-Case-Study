@@ -5,7 +5,7 @@ import {
   getInsight, getUser, relatedTo, resolveRef, traceField,
 } from '@/lib/graph';
 import { formatDate, formatDay, formatMoney } from '@/lib/format';
-import { Chip, cx, Meta, Panel, PanelHeader } from '@/components/ds/primitives';
+import { Chip, cx, Meta, Panel, PanelHeader, Tag } from '@/components/ds/primitives';
 import { Icon } from '@/components/ds/Icon';
 import { AICard } from '@/components/ds/AICard';
 import { PROVENANCE_META, STATE_META, ConfidenceDot } from '@/components/ds/Value';
@@ -73,8 +73,8 @@ export function TracePanel({
           >
             {meta.label}
           </Chip>
-          <Chip tone="neutral" title={prov.hint}>{prov.label}</Chip>
-          {field.needsRecompute && <Chip tone="warn" icon="alert">Needs recompute</Chip>}
+          <Tag tone="neutral" title={prov.hint}>{prov.label}</Tag>
+          {field.needsRecompute && <Tag tone="warn" dot>Needs recompute</Tag>}
         </div>
       </header>
 

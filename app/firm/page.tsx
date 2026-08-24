@@ -7,7 +7,7 @@ import { api } from '@/lib/api';
 import { NextAction } from '@/lib/work/model';
 import { useWork } from '@/lib/work/store';
 import { TODAY } from '@/lib/seed/rng';
-import { Avatar, Button, Chip, cx, Empty, Meta, Panel, PanelHeader } from '@/components/ds/primitives';
+import { Avatar, Button, Chip, Count, Empty, Meta, Panel, PanelHeader, cx } from '@/components/ds/primitives';
 import { Icon } from '@/components/ds/Icon';
 import { Popover } from '@/components/ds/Popover';
 import { StatusTriplet } from '@/components/ds/StatusTriplet';
@@ -466,7 +466,7 @@ function ManagerView({ rows }: { rows: Row[] }) {
           <PanelHeader
             title={<span className="flex items-center gap-2 normal-case"><Avatar initials={p.user.initials} size={20} tone="brand" />{p.user.name}</span>}
             subtitle={p.user.title}
-            actions={<Chip tone={p.urgent > 2 ? 'danger' : 'neutral'}>{p.rows.length} returns</Chip>}
+            actions={<Count value={p.rows.length} tone={p.urgent > 2 ? 'danger' : 'neutral'} label="returns" />}
           />
           <div className="grid grid-cols-3 gap-px bg-line">
             {[

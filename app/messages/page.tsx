@@ -7,7 +7,7 @@ import { allReturns, getClient, resolveRef, returnForClientUser, returnsForUser 
 import { useWork } from '@/lib/work/store';
 import { formatDay } from '@/lib/format';
 import { daysBetween } from '@/lib/seed/rng';
-import { Chip, cx, Empty, Meta } from '@/components/ds/primitives';
+import { Chip, cx, Empty, Meta, Tag } from '@/components/ds/primitives';
 import { Icon } from '@/components/ds/Icon';
 import { OwnerChip, ThreadView } from '@/components/collab/Thread';
 import { useSession } from '@/components/shell/session';
@@ -132,9 +132,9 @@ function MessagesInner() {
               </span>
               <Meta className="truncate">{client?.name}</Meta>
               <span className="flex flex-wrap items-center gap-1">
-                <Chip tone="neutral" icon={thread.anchor.type === 'document' ? 'doc' : 'link'}>
+                <Tag tone="neutral" icon={thread.anchor.type === 'document' ? 'doc' : 'link'}>
                   <span className="max-w-[130px] truncate">{anchor.title}</span>
-                </Chip>
+                </Tag>
                 {thread.visibility === 'internal' && <Chip tone="warn" icon="lock">Internal</Chip>}
                 <OwnerChip thread={thread} />
               </span>

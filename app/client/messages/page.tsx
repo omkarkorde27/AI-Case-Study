@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { resolveRef, returnForClientUser } from '@/lib/graph';
 import { formatDay } from '@/lib/format';
 import { useWork } from '@/lib/work/store';
-import { Chip, cx, Empty, Meta } from '@/components/ds/primitives';
+import { cx, Empty, Meta, Tag } from '@/components/ds/primitives';
 import { ThreadView } from '@/components/collab/Thread';
 import { useSession } from '@/components/shell/session';
 
@@ -48,7 +48,7 @@ export default function ClientMessages() {
                 <span className="min-w-0 flex-1 truncate text-sm font-medium text-ink">{t.subject}</span>
                 <Meta>{formatDay(t.updatedAt)}</Meta>
               </span>
-              <Chip tone="neutral" icon="link"><span className="max-w-[180px] truncate">{anchor.title}</span></Chip>
+              <Tag tone="neutral" icon="link"><span className="max-w-[180px] truncate">{anchor.title}</span></Tag>
             </button>
           );
         })}

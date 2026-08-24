@@ -6,7 +6,7 @@ import { relativeDays } from '@/lib/format';
 import { daysBetween } from '@/lib/seed/rng';
 import { useWork } from '@/lib/work/store';
 import { SECTIONS } from '@/lib/seed/fixtures';
-import { Chip, cx, Meta, Panel, PanelHeader } from '@/components/ds/primitives';
+import { Chip, Count, Meta, Panel, PanelHeader, cx } from '@/components/ds/primitives';
 import { Icon } from '@/components/ds/Icon';
 import { Value } from '@/components/ds/Value';
 import { useUrlState } from '@/components/shell/session';
@@ -50,7 +50,7 @@ export default function QuestionsPage() {
               icon="clock"
               title="Asked during review"
               subtitle="Raised from a specific line while preparing the return"
-              actions={<Chip tone="warn">{openRequests.length} outstanding</Chip>}
+              actions={<Count value={openRequests.length} tone="warn" label="outstanding" />}
             />
             <ul>
               {openRequests.map(({ request, thread }) => {
@@ -83,7 +83,7 @@ export default function QuestionsPage() {
               <PanelHeader
                 title={s.title}
                 subtitle={`${items.length} question${items.length > 1 ? 's' : ''}`}
-                actions={outstanding > 0 ? <Chip tone="warn">{outstanding} outstanding</Chip> : <Chip tone="ok" icon="check">Complete</Chip>}
+                actions={outstanding > 0 ? <Count value={outstanding} tone="warn" label="outstanding" /> : <Chip tone="ok" icon="check">Complete</Chip>}
               />
               <ul>
                 {items.map((q) => (

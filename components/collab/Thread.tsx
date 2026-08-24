@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Thread as ThreadT, RequestItem, Ref } from '@/lib/types';
 import { getClient, getReturn, getUser, resolveRef, STAGE_LABELS } from '@/lib/graph';
 import { formatDay, relativeDays } from '@/lib/format';
-import { Avatar, Button, Chip, cx, Meta } from '@/components/ds/primitives';
+import { Avatar, Button, Chip, Meta, Tag, cx } from '@/components/ds/primitives';
 import { Icon } from '@/components/ds/Icon';
 import { useSession } from '@/components/shell/session';
 import { daysBetween } from '@/lib/seed/rng';
@@ -25,7 +25,7 @@ import { daysBetween } from '@/lib/seed/rng';
 export function OwnerChip({ thread }: { thread: ThreadT }) {
   const openRequest = thread.requests.find((r) => r.status === 'open');
   if (!openRequest) {
-    return <Chip tone="neutral" icon="check">No open request</Chip>;
+    return <Tag tone="neutral" icon="check">No open request</Tag>;
   }
   const owner = getUser(openRequest.ownerId);
   const overdue = daysBetween(openRequest.dueDate) < 0;
