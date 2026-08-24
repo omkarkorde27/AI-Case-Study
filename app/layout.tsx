@@ -3,6 +3,7 @@ import { Suspense } from 'react';
 import { Inter_Tight, JetBrains_Mono } from 'next/font/google';
 import { SessionProvider } from '@/components/shell/session';
 import { WorkProvider } from '@/lib/work/store';
+import { Analytics } from '@vercel/analytics/next';
 import './globals.css';
 
 // Inter Tight over Inter: the tighter default fit reads as deliberate at UI
@@ -25,6 +26,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
             <WorkProvider>{children}</WorkProvider>
           </SessionProvider>
         </Suspense>
+        <Analytics />
       </body>
     </html>
   );
