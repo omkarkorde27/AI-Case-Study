@@ -15,6 +15,11 @@ Start at **[/demo](http://localhost:3000/demo)** — it maps every challenge to 
 direct link, including the edge cases that are otherwise easy to miss on a
 412-document return.
 
+If you would rather see it work than poke at it,
+**[VIDEO-SCRIPT.md](VIDEO-SCRIPT.md)** walks one return from the single client
+question holding it up to the moment it is filed. Every challenge shows up where
+the work needs it, which is the argument the product is making.
+
 ---
 
 ## What is genuinely wired up vs simulated
