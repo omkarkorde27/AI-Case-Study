@@ -41,6 +41,76 @@ of working.
 
 ---
 
+## The visual system
+
+The brief grades the frontend, and the first judgement anyone makes about a tool
+is made before they read a word of it. The information architecture below was
+already right long before the product looked like it: every decision rendered at
+the same weight, in the same bordered pill, at 10–12px. Six moves fixed that, and
+each of them is doing structural work rather than decoration.
+
+**One meaning per hue, enforced by never lending one out.** `brand` is selection
+and primary action, `ai` is machine-produced-and-unconfirmed, `ok` is verified,
+`warn` is *waiting on someone who is not you* — not urgent, not wrong — and
+`danger` is blocking. Everything with no signal is neutral, which is most things.
+Two hues belong to the chrome rather than to the work, because they answer *which
+hat am I wearing* rather than *what is the state of this figure*: the
+personal-return band and the client-preview band used to borrow `warn` and `ai`,
+so the product said "someone is late" and "a machine made this" about a person's
+identity. Two new meanings got two new hues. Adding to the palette is what the
+rule looks like working, not an exception to it.
+
+**Dark chrome, light work surface.** The bar and the rail are near-black, so the
+frame recedes and the return is the only lit object on screen. It also buys
+contrast for every accent for free. Focus rings switch to a brighter brand inside
+the chrome — a 0.455-lightness outline on a 0.212-lightness ground is a ring
+nobody can see — which is a `--focus-ring` variable the chrome overrides rather
+than a second rule to keep in step.
+
+**The figure a screen is about is the largest thing on it.** A return's outcome
+renders at 44px in tabular mono: everyone who opens a return, on either side, is
+asking that first. It is derived from the return's own outcome lines rather than
+stored, so correcting a figure upstream moves the headline — a stored total is a
+total that can lie.
+
+**A type scale with a midrange.** The first one ran 11/12/13/14 and then jumped
+to 26, so about nine tenths of the interface rendered at four sizes two points
+apart and nothing could be emphasised without shouting.
+
+**Three labelling primitives, not one.** `Chip` was the only one, so it absorbed
+status, provenance, counts, dates, line numbers and role flags alike — five
+bordered pills to a row, none dominant. `Chip` is now status only (it has a box
+because it changes), `Tag` is attributes, `Count` is quantities. The test is
+whether the thing moves as work progresses: *"Waiting on Carla"* is a Chip;
+*Form 1040* will be Form 1040 for ever, so it is a Tag.
+
+**Density with contrast, not an average.** Firm rows are 32px with hairline
+dividers; section headings get a full line of air above them. The jump between
+the two is the signature — uniform medium spacing is what makes a dense tool read
+as a bland one. Client surfaces run the same components at 44px, the touch-target
+floor, one CSS variable apart. The row heights live in `lib/density.ts` because
+the virtual lists position rows by arithmetic, and a CSS floor taller than the
+number the list was given makes every row overflow its slot silently.
+
+**Split panes where both halves are the work.** Value and source document,
+decision and evidence. A centred 768px column is the shape of an article, and a
+return is not an article. The divider is a real one: draggable, focusable,
+arrow-driven, double-click to reset, and the width is remembered per surface
+because widening the document to compare two figures and widening the list to
+scan thirty lines are different jobs.
+
+**⌘K is the product's identity, so it is in the middle of the bar at full
+width**, where a browser puts its address field — not a 56px search box in a
+corner. Keyboard-first is the clearest available statement that this is a tool
+for someone who lives in it eight hours a day.
+
+**Motion has a budget**: opacity and a 2–4px translate, 140ms, one easing curve.
+No scale, no spring. In a filing tool motion signals responsiveness, not
+personality — and the whole budget collapses to zero under `prefers-reduced-
+motion` from a single pair of variables.
+
+---
+
 ## 01 · Source Document Traceability
 > *Evaluating: traceability, transparency, side-by-side review, and how defensible AI output feels.*
 
@@ -335,6 +405,15 @@ current hat is never ambiguous. The defensible detail: her preparer capabilities
 do **not** apply inside her own return. She cannot self-review, and the UI says
 so by name.
 
+**The band has its own hue, because it is not a status.** It rendered `warn`, so
+the loudest colour in the product said *"waiting on someone"* about which hat a
+person was wearing — and the client-preview band rendered `ai`, which said *"a
+machine produced this"* about a way of looking. Both are chrome modes and now
+have chrome hues of their own, which is what let `warn` and `ai` go back to
+meaning only what they say. Same bug class as the client avatar, which used to
+render `warn` and therefore announced *"this person is a problem"* on every
+screen they appeared on.
+
 ---
 
 **Which hat you are wearing is a fact about where you are, not a setting.**
@@ -498,6 +577,26 @@ Uncapping it to be honest was worse: *"37 returns are urgent today"*, because in
 April every 1040 is inside the deadline window. **Urgency stops discriminating
 at that point; capacity does not.** Four is what fits in a morning.
 
+**But not refilling is not the same as not listening**, and the difference is
+where this first got it wrong. Priya sent Ramirez to internal review; it became
+the single highest-ranked thing Marcus had, sat at the top of his book at 159 —
+and his day still read *"4 returns left today"*, listing four returns that
+Ramirez outranked. The page was arguing with itself on the one question it
+exists to answer.
+
+The distinction the fix turns on is **refilling versus arriving**. A return that
+moves up because you cleared something above it did not become more important;
+one that was **not yours to act on when the day was planned and is now** did not
+move at all — it landed on your desk. So the plan stores two things: the list you
+committed to, and everything that was already actionable when you committed to
+it. Anything newly actionable is appended, and says so — *"New since you
+started"*, and *"1 arrived since"* beside the count, so a number going **up** is
+never unexplained either. Clearing an item cannot make another one newly
+actionable, so the treadmill stays shut.
+
+It is also the one moment in the demo where two people's screens visibly connect:
+release a return as Priya, switch to Marcus, and his day is one longer.
+
 **A reviewer has two units of work at two altitudes**, and collapsing them is
 how single figures wait a fortnight inside a return nobody has opened. Whole
 returns needing a verdict sit in the ranked queue; individual lines escalated to
@@ -505,8 +604,8 @@ him **by name** get their own strip. A line escalated to you by name also
 outranks a return that merely landed in your stage — a real term in the scoring
 function, and one that only exists because the reviewer role exists.
 
-**His dashboard states his actual problem.** *"4 returns need you today · 24
-overall · 13 have been with you a week or more."* A review manager is usually
+**His dashboard states his actual problem.** *"4 returns left today · 20
+returns need your time overall · 10 have been with you a week or more."* A review manager is usually
 the firm's bottleneck, and his own dashboard is the last place that should be
 quiet about it.
 
@@ -537,6 +636,16 @@ column of mixed states shifts horizontally as values change state and a return
 stops scanning as a column of numbers. Tabular numerals do the same job
 vertically. Small detail; it is the difference between a table that feels
 engineered and one that feels assembled.
+
+**One vocabulary, two renderings — and the second is where it earns its keep.**
+Beside a single figure the state reads as an accent rule plus an icon. In the
+forty-seven-line form view that is forty-seven icons scattered beside
+forty-seven numbers, and the question a preparer actually asks — *which of these
+still needs a person* — is answered by reading **down**, not across. So in a
+table the rule moves from the figure to the row, and the state gets its own
+terse monospaced column: `ai ✓ ml`, `∑`, `lock`, `≠`, `ovrd`. Same nine
+meanings, not a tenth; `/design-system` shows both renderings side by side so a
+divergence would be visible there first.
 
 **The client sees the same nine states in her own language.** Identical
 treatments, different words: *ai-verified* reads "checked by your preparer",
@@ -577,15 +686,32 @@ filter over the same list rather than a different screen, and every filter is
 URL-encoded, so a filtered view is shareable.
 
 **"Exceptions only" is the mechanism a professional actually lives in.** It
-collapses 412 rows to the ~19 that still need a person, and the same toggle on
-the return itself collapses 33 lines to the 8 that are unresolved. That is the
+collapses 412 rows to the 20 that still need a person, and on the return itself
+*Needs a person* collapses 33 lines to the 7 that are unresolved. That is the
 honest answer to the challenge: the complexity is still all there, one click
 away.
+
+**The form view is a table, and its facets are chips.** *All lines 33 · Needs a
+person 7 · Unverified AI 5 · Touched 0* — four readings of the same forty-seven
+lines, each a URL parameter, so a filtered reading of a return is a link you can
+send. Rows are 32px; section headings get a full line of air above them. The
+sidebar of section anchors it replaced was a third column the split pane could
+not afford, and section navigation matters less when the whole return is one
+scroll.
+
+**Two readings of one return need a door that opens both ways.** Queue and Form
+are modes over the same data, and the way into Form was a stat on the overview
+while the only way out was a ghost button in a sidebar corner — so people escaped
+by clicking the tab they were already on. Both are now a segmented control that
+stays on screen inside either, with the current option marked. **A control that
+takes you into a view belongs inside that view.**
 
 **Collapsing never loses signal.** A collapsed section still reports
 `14 lines · 2 need review`, so you can close it without losing track of it.
 
-Plus ⌘K across every object type, grouped by type.
+Plus ⌘K across every object type, grouped by type — and it sits at full width in
+the middle of the chrome, because it is the fastest path from anywhere to
+anything and a corner is not where you put that.
 
 ---
 

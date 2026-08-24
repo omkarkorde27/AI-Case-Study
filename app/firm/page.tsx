@@ -57,8 +57,8 @@ const asCard = (go: () => void) => ({
 });
 
 export default function TodayPage() {
-  const { user, allows, todayList, setTodayList } = useSession();
-  const { nextAction, status: workStatus, escalatedToMe } = useWork();
+  const { user, allows, todayPlan, planToday, addToToday } = useSession();
+  const { nextAction, status: workStatus, escalatedToMe, ready } = useWork();
   const router = useRouter();
   const canSeeAll = allows('view-all-returns');
   const [scope, setScope] = useState<'mine' | 'firm'>('mine');
@@ -119,7 +119,7 @@ export default function TodayPage() {
    * something. The rest of the book is a scroll away, not gone.
    */
   /**
-   * Today's list is chosen once, and does not refill.
+   * Today's list is planned once, and does not refill.
    *
    * Taking the top four of a live ranking meant clearing one pulled the next in
    * behind it, so the headline read "4 returns need you today" for ever — a
@@ -130,30 +130,60 @@ export default function TodayPage() {
    * do today changes how much of today is left rather than what today is.
    * "Urgent" alone does not discriminate in April: every 1040 is inside the
    * deadline window, so the honest limit is capacity, not risk.
+   *
+   * `ready` gates the planning: the work store reads this session back from
+   * storage a tick after mount, and a plan captured before that read records
+   * the seeded world as "what was on my plate this morning".
    */
-  const stored = todayList(requestKey);
+  const actionable = useMemo(
+    () => (rows ?? []).filter((r) => r.action.kind === 'work' || r.action.kind === 'ready'),
+    [rows],
+  );
+  const plan = todayPlan(requestKey);
   useEffect(() => {
-    if (!rows || stored) return;
-    setTodayList(requestKey, rows
-      .filter((r) => r.action.kind === 'work' || r.action.kind === 'ready')
-      .slice(0, 4)
-      .map((r) => r.rtn.id));
-  }, [rows, requestKey, stored, setTodayList]);
-  const todayIds = useMemo(() => stored ?? [], [stored]);
+    if (!rows || !ready || plan) return;
+    planToday(requestKey, {
+      list: actionable.slice(0, 4).map((r) => r.rtn.id),
+      known: actionable.map((r) => r.rtn.id),
+    });
+  }, [rows, ready, plan, actionable, requestKey, planToday]);
+
+  /**
+   * Not refilling is not the same as not listening.
+   *
+   * A return that was not yours to act on when the day was planned, and is now,
+   * did not move up a ranking — it landed on your desk. Marcus's day really does
+   * get longer the moment Priya sends him a return, and the dashboard saying
+   * "4 left today" while ranking a fifth above all four is the page arguing with
+   * itself on the one question it exists to answer.
+   *
+   * Only genuinely new work qualifies. Clearing an item cannot make another one
+   * newly actionable, so the treadmill stays shut.
+   */
+  useEffect(() => {
+    if (!plan) return;
+    for (const r of actionable) {
+      if (!plan.known.includes(r.rtn.id)) addToToday(requestKey, r.rtn.id);
+    }
+  }, [plan, actionable, requestKey, addToToday]);
+
+  const todayIds = useMemo(() => plan?.list ?? [], [plan]);
 
   const todaysList = useMemo(
     () => (rows ?? []).filter((r) => todayIds.includes(r.rtn.id)),
     [rows, todayIds],
+  );
+  /** Landed after the day was planned — worth saying, so the count changing is explained. */
+  const arrivals = useMemo(
+    () => new Set(plan ? plan.list.filter((id) => !plan.known.includes(id)) : []),
+    [plan],
   );
   const focus = useMemo(
     () => todaysList.filter((r) => r.action.kind === 'work' || r.action.kind === 'ready'),
     [todaysList],
   );
   const clearedToday = todaysList.length - focus.length;
-  const actionableTotal = useMemo(
-    () => (rows ?? []).filter((r) => r.action.kind === 'work' || r.action.kind === 'ready').length,
-    [rows],
-  );
+  const actionableTotal = actionable.length;
   const top = focus[0];
   const alsoToday = focus.slice(1);
 
@@ -191,6 +221,7 @@ export default function TodayPage() {
             {rows && (
               <Meta className="mt-0.5 block">
                 {clearedToday > 0 && `${clearedToday} cleared · `}
+                {arrivals.size > 0 && `${arrivals.size} arrived since · `}
                 {`Filing deadline in ${top ? relativeDays(top.rtn.deadline).replace('in ', '') : '8 days'} · ${actionableTotal} returns need your time overall`}
                 {/* A reviewer's real problem is not today's four — it is the
                     backlog behind them, and his own dashboard is the last place
@@ -241,6 +272,7 @@ export default function TodayPage() {
                   <Chip tone={top.status.daysToDeadline <= 7 ? 'danger' : 'neutral'} icon="clock">
                     Due {relativeDays(top.rtn.deadline)}
                   </Chip>
+                  {arrivals.has(top.rtn.id) && <Chip tone="brand">New since you started</Chip>}
                   <WhyPopover row={top} />
                 </div>
               </div>
@@ -262,6 +294,7 @@ export default function TodayPage() {
                       </span>
                       <span className="mt-0.5 flex flex-wrap items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
                         <Chip tone={ACTION_TONE[r.action.kind]}>{r.action.label}</Chip>
+                        {arrivals.has(r.rtn.id) && <Chip tone="brand">New</Chip>}
                         <Meta className={r.status.daysToDeadline <= 7 ? 'text-danger' : ''}>{relativeDays(r.rtn.deadline)}</Meta>
                         <WhyPopover row={r} />
                       </span>

@@ -31,6 +31,16 @@ const parseMoney = (raw: string) => Number(raw.replace(/[^0-9.-]/g, '')) || 0;
 
 type WorkContextValue = {
   work: WorkState;
+  /**
+   * Whether this session's work has been read back from storage yet.
+   *
+   * Anything that takes a ONE-TIME reading of the world has to wait for this.
+   * Today's plan is the case that made it necessary: captured before the read
+   * lands, it records the seeded state as "what was on my plate this morning",
+   * and every return the session had already moved then looks like it arrived
+   * in the last millisecond.
+   */
+  ready: boolean;
   accept: (returnId: string, fieldId: string, value?: number | null) => void;
   correct: (returnId: string, fieldId: string, next: number) => void;
   escalate: (returnId: string, fieldId: string, toUserId: string) => void;
@@ -541,6 +551,7 @@ export function WorkProvider({ children }: { children: React.ReactNode }) {
 
     return {
       work,
+      ready: hydrated,
       stageOf, fields, exceptions, exceptionCounts, openRequestFor, threads, tasks, documents,
       status, nextAction, completeStep,
 
@@ -1213,7 +1224,7 @@ export function WorkProvider({ children }: { children: React.ReactNode }) {
 
       resetWork: () => setWork(emptyWork),
     };
-  }, [work, user.id, now, logEvent]);
+  }, [work, hydrated, user.id, now, logEvent]);
 
   return <WorkContext.Provider value={value}>{children}</WorkContext.Provider>;
 }

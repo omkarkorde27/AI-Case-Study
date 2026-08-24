@@ -15,10 +15,30 @@ import { can, Action } from '@/lib/capabilities/can';
    real role architecture rather than swapping a stylesheet.
    ================================================================== */
 
-const STORAGE_KEY = 'meridian.session.v2';
+const STORAGE_KEY = 'meridian.session.v3';
 const DEFAULT_USER = 'u_priya';
 
 export type Workspace = 'firm' | 'personal';
+
+/**
+ * A day's work, planned once — and then honest about what turns up.
+ *
+ * `list` never refills. Clearing something takes it off the list and leaves it
+ * off, because a list that replaces what you finish as fast as you finish it is
+ * a treadmill rather than a day: the headline could never move.
+ *
+ * `known` is everything that was already on your plate when the day was
+ * planned, and it is what makes the difference between refilling and arriving.
+ * A return that was NOT yours to act on this morning and IS now did not move up
+ * a ranking — it landed. Marcus's day genuinely gets longer when Priya sends
+ * him a return, and a dashboard that says "4 left today" while ranking a fifth
+ * above all four is contradicting itself on the one screen whose whole job is
+ * to say what to do next.
+ */
+export type TodayPlan = {
+  list: string[];
+  known: string[];
+};
 
 type SessionState = {
   userId: string;
@@ -32,11 +52,9 @@ type SessionState = {
   workingSets: Record<string, string[]>;
   pinnedSets: Record<string, string[]>;
   /**
-   * Today's list, per persona and scope. Chosen once and kept, because a day's
-   * work does not re-plan itself every time you navigate back to the dashboard
-   * — and a list that refilled on remount was why the headline never moved.
+   * Today's plan, per persona and scope. See `TodayPlan`.
    */
-  todayLists: Record<string, string[]>;
+  todayPlans: Record<string, TodayPlan>;
   /**
    * Challenge 03 — an override only. Whether a client is new is normally
    * derived from their return still sitting in Intake; this exists so the
@@ -51,14 +69,16 @@ const initialState: SessionState = {
   viewAsClient: false,
   workingSets: {},
   pinnedSets: {},
-  todayLists: {},
+  todayPlans: {},
   replayFirstRun: false,
 };
 
 type SessionContextValue = Omit<SessionState, 'workingSets' | 'pinnedSets'> & {
-  /** Today's chosen returns for a given scope key, and a way to set it once. */
-  todayList: (key: string) => string[] | null;
-  setTodayList: (key: string, ids: string[]) => void;
+  /** Today's plan for a given scope key, planned once and added to since. */
+  todayPlan: (key: string) => TodayPlan | null;
+  planToday: (key: string, plan: TodayPlan) => void;
+  /** Something landed on your plate after the day was planned. */
+  addToToday: (key: string, id: string) => void;
   user: User;
   /** This persona's working set. */
   workingSet: string[];
@@ -134,7 +154,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
             ...stored,
             workingSets: mergeLists(stored.workingSets, s.workingSets),
             pinnedSets: mergeLists(stored.pinnedSets, s.pinnedSets),
-            todayLists: { ...stored.todayLists, ...s.todayLists },
+            todayPlans: { ...stored.todayPlans, ...s.todayPlans },
           }));
         }
       } catch { /* storage unavailable — defaults are fine */ }
@@ -250,9 +270,21 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       },
     })),
     clearWorkingSet: () => setState((s) => ({ ...s, workingSets: { ...s.workingSets, [user.id]: [] } })),
-    todayList: (key) => state.todayLists[key] ?? null,
-    setTodayList: (key, ids) => setState((s) =>
-      (s.todayLists[key] ? s : { ...s, todayLists: { ...s.todayLists, [key]: ids } })),
+    todayPlan: (key) => state.todayPlans[key] ?? null,
+    planToday: (key, plan) => setState((s) =>
+      (s.todayPlans[key] ? s : { ...s, todayPlans: { ...s.todayPlans, [key]: plan } })),
+    addToToday: (key, id) => setState((s) => {
+      const plan = s.todayPlans[key];
+      if (!plan || plan.list.includes(id)) return s;
+      // `known` is deliberately left alone: it is the record of what the day
+      // looked like when it was planned, and that does not change afterwards.
+      // Being on the list is what stops a second add — and it is the gap
+      // between the two that lets the page say "this one arrived".
+      return {
+        ...s,
+        todayPlans: { ...s.todayPlans, [key]: { ...plan, list: [...plan.list, id] } },
+      };
+    }),
     setReplayFirstRun: (replayFirstRun) => setState((s) => ({ ...s, replayFirstRun })),
     resetSession: () => setState(initialState),
     allows: (action, target) => can(user, action, target).allowed,
