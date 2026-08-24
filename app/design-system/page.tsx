@@ -3,10 +3,10 @@
 import { useState } from 'react';
 import { ValueState } from '@/lib/types';
 import { AppShell } from '@/components/shell/AppShell';
-import { Button, Chip, Meta, Panel, PanelHeader } from '@/components/ds/primitives';
+import { Avatar, Button, Chip, Count, Meta, Panel, PanelHeader, Tag } from '@/components/ds/primitives';
 import { Icon } from '@/components/ds/Icon';
 import {
-  BAND_META, PROVENANCE_META, STATE_META, Value, ConfidenceDot,
+  BAND_META, CLIENT_STATE_META, PROVENANCE_META, STATE_META, Value, ConfidenceDot, bandOf,
 } from '@/components/ds/Value';
 
 /* ==================================================================
@@ -46,10 +46,13 @@ export default function DesignSystemPage() {
           </header>
 
           <StatesTable />
+          <ClientVoiceTable />
           <ProvenanceTable />
           <ConfidenceSection />
           <AlignmentNote />
+          <LabellingSection />
           <ToneSection />
+          <ButtonSection />
           <DensitySection />
         </div>
       </div>
@@ -107,6 +110,45 @@ function StatesTable() {
   );
 }
 
+/* The strongest single argument that the system does not fork by audience:
+   the same nine states, the same rendering, two vocabularies. Rendered from
+   both constants side by side so a divergence would be visible here first. */
+function ClientVoiceTable() {
+  return (
+    <Panel>
+      <PanelHeader
+        icon="user" title="The same nine, in the client's voice"
+        subtitle="One state model, two vocabularies. A taxpayer is never shown the word “unverified” — but they are looking at the same value in the same state."
+      />
+      <div className="grid grid-cols-[150px_1fr_1fr] gap-x-3 border-b border-line bg-raised px-3 py-1.5">
+        <Meta className="font-semibold tracking-wide uppercase">Rendering</Meta>
+        <Meta className="font-semibold tracking-wide uppercase">Firm reads</Meta>
+        <Meta className="font-semibold tracking-wide uppercase">Client reads</Meta>
+      </div>
+      {(Object.keys(STATE_META) as ValueState[]).map((state) => (
+        <div key={state} className="grid grid-cols-[150px_1fr_1fr] items-start gap-x-3 border-b border-line px-3 py-2 last:border-0">
+          <span className="w-[150px]">
+            <Value state={state} value={EXAMPLES[state].value} {...EXAMPLES[state].props} />
+          </span>
+          <span>
+            <span className="block text-xs font-medium text-ink">{STATE_META[state].label}</span>
+            <Meta className="mt-0.5 block">{STATE_META[state].meaning}</Meta>
+          </span>
+          <span>
+            <span className="block text-xs font-medium text-ink">{CLIENT_STATE_META[state].label}</span>
+            <Meta className="mt-0.5 block">{CLIENT_STATE_META[state].meaning}</Meta>
+          </span>
+        </div>
+      ))}
+      <p className="border-t border-line px-3 py-2 text-2xs text-ink-subtle">
+        Both columns come from the constants the components themselves read, so
+        this page cannot drift from what ships. Adding a tenth state without
+        writing client copy for it would show up here as a hole.
+      </p>
+    </Panel>
+  );
+}
+
 function ProvenanceTable() {
   return (
     <Panel>
@@ -134,11 +176,11 @@ function ConfidenceSection() {
         subtitle="A raw 0.87 asks the reader to invent a threshold. A band states the one the product already uses."
       />
       <div className="flex flex-wrap gap-3 px-3 py-3">
-        {([0.97, 0.84, 0.42] as const).map((c) => (
-          <div key={c} className="flex items-center gap-2 rounded-sm border border-line px-2.5 py-2">
+        {([[0.97, 92], [0.84, 75], [0.42, 0]] as const).map(([c, floor]) => (
+          <div key={c} className="flex items-center gap-2 rounded-sm bg-sunken px-2.5 py-2">
             <ConfidenceDot confidence={c} />
-            <span className="text-xs text-ink">{BAND_META[c >= 0.92 ? 'high' : c >= 0.75 ? 'medium' : 'needs-review'].label}</span>
-            <Meta>≥ {c >= 0.92 ? '92' : c >= 0.75 ? '75' : '0'}%</Meta>
+            <span className="text-xs text-ink">{BAND_META[bandOf(c)].label}</span>
+            <Meta className="tnum">≥ {floor}%</Meta>
           </div>
         ))}
       </div>
@@ -174,26 +216,135 @@ function AlignmentNote() {
   );
 }
 
+/* Written down because the rule is the whole point: Chip was once the only
+   labelling primitive, so it absorbed everything and every row read flat. */
+function LabellingSection() {
+  const rows = [
+    {
+      name: 'Chip', use: 'Status — stage, action owner, blockers.',
+      test: 'It moves as work progresses.',
+      demo: <span className="flex flex-wrap gap-1.5">
+        <Chip tone="brand">Preparation</Chip>
+        <Chip tone="warn" icon="user">Waiting on Carla</Chip>
+        <Chip tone="danger" icon="alert">1 late</Chip>
+      </span>,
+    },
+    {
+      name: 'Tag', use: 'Attributes — provenance, form type, line number, due date.',
+      test: 'It will still be true when the return is filed.',
+      demo: <span className="flex flex-wrap gap-2.5">
+        <Tag>Form 1040</Tag>
+        <Tag>TY 2025</Tag>
+        <Tag tone="ok" dot>High confidence</Tag>
+        <Tag tone="neutral" icon="clock">Due in 8 days</Tag>
+      </span>,
+    },
+    {
+      name: 'Count', use: 'Quantities — a numeral and its unit.',
+      test: 'You would read it aloud as a number.',
+      demo: <span className="flex flex-wrap gap-3">
+        <Count value={12} label="returns" />
+        <Count value={3} tone="warn" label="outstanding" />
+        <Count value={2} tone="danger" label="overdue" />
+      </span>,
+    },
+  ];
+  return (
+    <Panel>
+      <PanelHeader
+        icon="list" title="Chip, Tag, Count"
+        subtitle="Three labelling primitives kept apart. When one of them is the only one available it absorbs the other two, and every row ends up flat."
+      />
+      {rows.map((r) => (
+        <div key={r.name} className="grid grid-cols-[86px_1fr] items-start gap-x-3 border-b border-line px-3 py-2.5 last:border-0">
+          <code className="ident rounded-xs bg-sunken px-1 py-px text-xs text-ink">{r.name}</code>
+          <div className="min-w-0">
+            <p className="text-xs text-ink">{r.use}</p>
+            <p className="mt-0.5 text-xs text-ink-subtle">Test: <em>{r.test}</em></p>
+            <div className="mt-1.5">{r.demo}</div>
+          </div>
+        </div>
+      ))}
+      <p className="border-t border-line px-3 py-2 text-2xs text-ink-subtle">
+        Only Chip draws a box, because only Chip is reporting something that
+        changes. On the message list this took the average boxed pill count per
+        row from two to under one — so the rows that say “waiting on someone”
+        are now the only loud ones.
+      </p>
+    </Panel>
+  );
+}
+
 function ToneSection() {
+  /* One meaning per hue. The rule matters because warn used to carry five
+     unrelated ones at once — client-owned, needs-approval, queried, overdue,
+     and "this person has two roles" — at which point the colour stopped
+     being information. */
   const tones = [
-    { name: 'brand', use: 'Product chrome, primary actions, selection' },
-    { name: 'ai', use: 'AI-generated content only. Never decorative.' },
-    { name: 'ok', use: 'Verified, complete, accepted' },
-    { name: 'warn', use: 'Needs approval, internal-only, client action due' },
-    { name: 'danger', use: 'Conflict, overdue, blocking' },
-    { name: 'neutral', use: 'Everything that carries no signal' },
+    { name: 'brand', means: 'Selection, focus, current position, primary action.' },
+    { name: 'ai', means: 'Machine-produced, not yet confirmed by a person.' },
+    { name: 'ok', means: 'Verified, signed off, filed, complete.' },
+    { name: 'warn', means: 'Waiting on someone who is not you. Not urgent, not wrong.' },
+    { name: 'danger', means: 'Blocking, overdue, conflicting, wrong.' },
+    { name: 'neutral', means: 'No signal — which should be most things.' },
   ] as const;
   return (
     <Panel>
-      <PanelHeader icon="filter" title="Six tones" subtitle="Semantic hues are used only where they carry meaning. Nothing here is decorative." />
+      <PanelHeader
+        icon="filter" title="One meaning per hue"
+        subtitle="A hue that means five things means nothing. Each of these carries exactly one, and anything with no signal stays neutral."
+      />
+      {tones.map((t) => (
+        <div key={t.name} className="grid grid-cols-[150px_1fr] items-center gap-x-3 border-b border-line px-3 py-2 last:border-0">
+          <span><Chip tone={t.name}>{t.name}</Chip></span>
+          <span className="text-xs text-ink-muted">{t.means}</span>
+        </div>
+      ))}
+      <div className="grid grid-cols-[150px_1fr] items-center gap-x-3 border-t border-line bg-raised px-3 py-2">
+        <span className="flex items-center gap-1.5">
+          <Avatar initials="CR" tone="client" size={20} />
+          <code className="ident text-xs text-ink-muted">client</code>
+        </span>
+        <span className="text-xs text-ink-muted">
+          An identity colour for client avatars, not a status. It exists because
+          they used to render in <code className="ident">warn</code>, which said
+          “this person is a problem” on every screen they appeared on.
+        </span>
+      </div>
+    </Panel>
+  );
+}
+
+function ButtonSection() {
+  return (
+    <Panel>
+      <PanelHeader
+        icon="check" title="One primary per view"
+        subtitle="A list of six cards each with a primary button has no primary. Card-level actions are secondary; the screen-level verdict keeps the emphasis."
+      />
+      <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-3">
+        <Button variant="primary" iconRight="arrowRight">Release to Carla</Button>
+        <Button icon="check">Sign this off</Button>
+        <Button variant="ghost" icon="undo">Send back</Button>
+        <Button variant="danger" icon="alert">Withdraw filing</Button>
+      </div>
       <div className="grid gap-px bg-line sm:grid-cols-2">
-        {tones.map((t) => (
-          <div key={t.name} className="flex items-center gap-2.5 bg-surface px-3 py-2">
-            <Chip tone={t.name}>{t.name}</Chip>
-            <span className="text-2xs text-ink-muted">{t.use}</span>
+        {[
+          ['primary', 'The one action this screen exists for. Filled, and the only button carrying a shadow.'],
+          ['secondary', 'Everything else that acts. A ring, not a border, so it never reads as a label.'],
+          ['ghost', 'Reversals and dismissals. No chrome until you reach for it.'],
+          ['danger', 'Destructive and irreversible. Never the default focus.'],
+        ].map(([name, use]) => (
+          <div key={name} className="bg-surface px-3 py-2">
+            <code className="ident text-xs text-ink">{name}</code>
+            <p className="mt-0.5 text-xs text-ink-subtle">{use}</p>
           </div>
         ))}
       </div>
+      <p className="border-t border-line px-3 py-2 text-2xs text-ink-subtle">
+        The same rule governs elevation: one raised Panel per screen, and it is
+        the primary action. Everything else sits flat on the canvas.
+      </p>
     </Panel>
   );
 }
@@ -209,7 +360,7 @@ function DensitySection() {
         {(['dense', 'comfortable'] as const).map((d) => (
           <div key={d} data-density={d} className="bg-surface">
             <div className="border-b border-line px-3 py-1.5">
-              <Chip tone={d === 'dense' ? 'brand' : 'warn'}>{d === 'dense' ? 'Firm surfaces' : 'Client surfaces'}</Chip>
+              <Tag tone="neutral">{d === 'dense' ? 'Firm surfaces' : 'Client surfaces'}</Tag>
             </div>
             <div className="p-[var(--pad-x)]">
               <div className="flex items-center justify-between gap-3" style={{ minHeight: 'var(--row-h)' }}>
