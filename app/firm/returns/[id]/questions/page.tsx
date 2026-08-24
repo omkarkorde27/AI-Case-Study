@@ -57,7 +57,7 @@ export default function QuestionsPage() {
                 const overdue = daysBetween(request.dueDate) < 0;
                 return (
                   <li key={request.id} className="flex items-start gap-3 border-b border-line px-3 py-2.5 last:border-0">
-                    <Icon name="message" size={13} className={cx('mt-0.5 shrink-0', overdue ? 'text-danger' : 'text-warn')} />
+                    <Icon name="message" size={14} className={cx('mt-0.5 shrink-0', overdue ? 'text-danger' : 'text-warn')} />
                     <span className="min-w-0 flex-1">
                       <button onClick={() => push({ type: 'thread', id: thread.id })}
                         className="block text-left text-xs font-medium text-ink hover:underline">
@@ -90,7 +90,7 @@ export default function QuestionsPage() {
                   <li key={q.id} className="flex items-start gap-3 border-b border-line px-3 py-2 last:border-0">
                     <Icon
                       name={q.state === 'answered' ? 'check' : q.state === 'needs-followup' ? 'alert' : 'dot'}
-                      size={13}
+                      size={14}
                       className={cx('mt-0.5 shrink-0',
                         q.state === 'answered' ? 'text-ok' : q.state === 'needs-followup' ? 'text-warn' : 'text-ink-subtle')}
                     />

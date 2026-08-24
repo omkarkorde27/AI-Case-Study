@@ -101,7 +101,7 @@ export function ThreadView({
             onClick={() => onOpenRef?.(thread.anchor)}
             className="inline-flex items-center gap-1 rounded-xs border border-line bg-sunken px-1.5 py-px text-xs text-ink-muted hover:border-brand-line hover:text-brand"
           >
-            <Icon name="link" size={11} />
+            <Icon name="link" size={14} />
             {anchor.title}
           </button>
           {thread.visibility === 'internal' && canSeeInternal && (
@@ -134,7 +134,7 @@ export function ThreadView({
               </div>
               {internal && (
                 <p className="mt-1.5 flex items-center gap-1 text-xs font-semibold tracking-wide text-warn uppercase">
-                  <Icon name="lock" size={10} /> Internal — not visible to the client
+                  <Icon name="lock" size={14} /> Internal — not visible to the client
                 </p>
               )}
               <p className={cx('mt-1 text-xs leading-relaxed', mine ? 'text-ink' : 'text-ink')}>{m.body}</p>

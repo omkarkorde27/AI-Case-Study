@@ -43,7 +43,7 @@ export function StackBreadcrumb({ rootLabel, returnId }: { rootLabel: string; re
         const last = i === stack.length - 1;
         return (
           <span key={`${r.type}:${r.id}`} className="flex shrink-0 items-center gap-1">
-            <Icon name="chevronRight" size={11} className="text-ink-subtle" />
+            <Icon name="chevronRight" size={14} className="text-ink-subtle" />
             <button
               onClick={() => popTo(i)}
               className={cx('max-w-[220px] truncate', last ? 'font-medium text-ink' : 'text-ink-muted hover:text-brand hover:underline')}
@@ -234,9 +234,9 @@ function OverlayBody({
               <Chip tone="neutral" icon="clock">Due {relativeDays(task.dueDate)}</Chip>
             </div>
             <button onClick={() => onOpenRef(task.anchor)} className="flex w-full items-center gap-1.5 rounded-sm border border-line px-2 py-1.5 text-left hover:bg-sunken">
-              <Icon name="link" size={12} className="text-ink-subtle" />
+              <Icon name="link" size={14} className="text-ink-subtle" />
               <span className="min-w-0 flex-1 truncate text-xs">{anchor.title}</span>
-              <Icon name="arrowRight" size={11} className="text-ink-subtle" />
+              <Icon name="arrowRight" size={14} className="text-ink-subtle" />
             </button>
           </div>
         </Panel>

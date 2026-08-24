@@ -156,7 +156,7 @@ function FormView({ returnId }: { returnId: string }) {
                   })}
                   className="flex w-full items-center gap-2 rounded-t-md border border-line bg-raised px-3 py-2 text-left hover:bg-sunken"
                 >
-                  <Icon name={isCollapsed ? 'chevronRight' : 'chevronDown'} size={13} className="text-ink-subtle" />
+                  <Icon name={isCollapsed ? 'chevronRight' : 'chevronDown'} size={14} className="text-ink-subtle" />
                   <h2 className="text-xs font-semibold tracking-wide text-ink uppercase">{s.title}</h2>
                   <Meta className="ml-auto">
                     {s.total} line{s.total === 1 ? '' : 's'}

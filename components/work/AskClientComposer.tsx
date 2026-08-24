@@ -68,7 +68,7 @@ export function AskClientComposer({
         <Icon name="message" size={14} className="text-brand" />
         <span className="text-xs font-semibold text-ink">Ask {first} about line {exception.field.line}</span>
         <span className="inline-flex items-center gap-1 rounded-xs border border-line bg-sunken px-1.5 py-px text-xs text-ink-muted">
-          <Icon name="link" size={10} />{anchorLabel}
+          <Icon name="link" size={14} />{anchorLabel}
         </span>
         <span className="ml-auto flex items-center gap-1.5">
           <Meta>Due in</Meta>

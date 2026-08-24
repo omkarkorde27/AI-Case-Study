@@ -126,7 +126,7 @@ export default function ClientQuestions() {
                       <div className="flex items-start gap-2">
                         <Icon
                           name={isSettled ? 'check' : 'dot'}
-                          size={13}
+                          size={14}
                           className={cx('mt-0.5 shrink-0', isSettled ? 'text-ok' : 'text-ink-subtle')}
                         />
                         <div className="min-w-0 flex-1">
@@ -169,14 +169,14 @@ export default function ClientQuestions() {
                               {q.helpText && !fromSignup && (
                                 <p className="mt-1 text-xs text-ink-muted">{q.helpText}</p>
                               )}
-                              <div className="mt-2 flex gap-1.5">
+                              <div className="mt-2 flex flex-wrap gap-2">
                                 {['Yes', 'No', 'Not sure'].map((opt) => (
                                   <button
                                     key={opt}
                                     disabled={sent}
                                     onClick={() => answerQuestion(q.id, opt)}
                                     className={cx(
-                                      'rounded-sm border px-3 py-1.5 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-60',
+                                      'min-h-11 min-w-16 rounded-sm border px-4 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-60',
                                       // Exact, or the answer's own leading word.
                                       // `startsWith` lit up both No and Not
                                       // sure, because "Not sure" starts with

@@ -120,6 +120,15 @@ export const BAND_META: Record<ConfidenceBand, { label: string; dot: string; tex
   'needs-review': { label: 'Needs review', dot: 'bg-danger', text: 'text-danger' },
 };
 
+/* A dot immediately left of the number, for the three states where the reader
+   has to act. Deliberately not every state: a dot on all nine would be
+   wallpaper, and the states that need nothing from you should look like it. */
+const STATE_DOT: Partial<Record<ValueState, string>> = {
+  'ai-unverified': 'bg-ai',
+  'needs-approval': 'bg-warn',
+  conflict: 'bg-danger',
+};
+
 export function ConfidenceDot({ confidence, className }: { confidence: number; className?: string }) {
   const band = bandOf(confidence);
   return (
@@ -201,7 +210,7 @@ export function Value({
           inputMode="decimal"
           aria-label="Edit value"
           className={cx(
-            'tnum w-full rounded-xs border border-brand bg-surface px-1 py-px text-sm outline-none',
+            'tnum w-full rounded-sm border border-brand bg-surface px-1 py-px text-sm outline-none ring-2 ring-brand/20',
             align === 'right' ? 'text-right' : 'text-left',
           )}
         />
@@ -241,8 +250,13 @@ export function Value({
       {/* Leading indicators sit left of the number so the numeric column stays flush. */}
       {align === 'right' && (
         <span className="flex items-center gap-1">
-          {stale && <Icon name="refresh" size={12} className="text-danger" aria-label="Source changed since extraction" />}
-          {needsRecompute && <Icon name="alert" size={12} className="text-warn" aria-label="Needs recompute" />}
+          {state === 'ai-unverified' && confidence != null
+            ? <ConfidenceDot confidence={confidence} />
+            : STATE_DOT[state] && (
+                <span className={cx('size-1.5 shrink-0 rounded-full', STATE_DOT[state])} aria-hidden="true" />
+              )}
+          {stale && <Icon name="refresh" size={14} className="text-danger" aria-label="Source changed since extraction" />}
+          {needsRecompute && <Icon name="alert" size={14} className="text-warn" aria-label="Needs recompute" />}
           {overriddenFrom != null && selected && (
             <span className="tnum text-xs text-ink-subtle line-through">{formatMoney(overriddenFrom)}</span>
           )}
@@ -256,22 +270,21 @@ export function Value({
 
       <span className={cx(
         'tnum tabular-nums',
-        state === 'derived' && 'border-b border-dotted border-ink-subtle',
+        state === 'derived' && 'underline decoration-ink-subtle/70 decoration-dotted underline-offset-[3px]',
         state === 'conflict' && 'text-danger',
         canEdit && 'group-hover/value:underline group-hover/value:decoration-dotted group-hover/value:underline-offset-2',
       )}>
         {display}
       </span>
 
-      <span className="flex w-9 shrink-0 items-center justify-start gap-0.5">
-        {confidence != null && state === 'ai-unverified' && <ConfidenceDot confidence={confidence} />}
+      <span className="flex min-w-5 shrink-0 items-center justify-start gap-0.5">
         {verifiedBy && <span className="text-xs font-semibold text-ok">{verifiedBy}</span>}
         {overriddenBy && <span className="text-xs font-semibold text-ink-subtle">{overriddenBy}</span>}
         {/* The pencil is a promise. Showing it to someone who cannot edit — a
             reviewer, or a client — is the exact confusion challenge 08 is about,
             so the affordance follows the capability rather than the state. */}
         {meta.icon && !(meta.icon === 'pencil' && !canEdit) && (
-          <Icon name={meta.icon} size={12} className={meta.iconClass} />
+          <Icon name={meta.icon} size={14} className={meta.iconClass} />
         )}
       </span>
     </Wrapper>

@@ -83,7 +83,7 @@ export function StageRail({
               s.done ? 'border-ok bg-ok text-white'
                 : s.current ? 'border-brand bg-surface' : 'border-line bg-surface',
             )}>
-              {s.done && <Icon name="check" size={9} />}
+              {s.done && <Icon name="check" size={14} />}
               {s.current && <span className="size-1.5 rounded-full bg-brand" />}
             </span>
             <span className={cx(

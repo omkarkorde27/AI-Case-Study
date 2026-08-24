@@ -202,7 +202,7 @@ export function ExceptionQueue({ returnId }: { returnId: string }) {
             {kind === 'stale' && (
               <div className="mt-3 rounded-md border border-danger-line bg-danger-soft px-3 py-2.5">
                 <p className="flex items-start gap-1.5 text-xs text-danger">
-                  <Icon name="refresh" size={13} className="mt-px shrink-0" />
+                  <Icon name="refresh" size={14} className="mt-px shrink-0" />
                   <span>
                     <span className="font-semibold">The source behind this figure was replaced. </span>
                     {client?.name.split(' ')[0]} uploaded an amended copy after extraction ran, so this
@@ -215,7 +215,7 @@ export function ExceptionQueue({ returnId }: { returnId: string }) {
             {rerunRecord?.kind === 'recomputed' && (
               <div className="mt-3 rounded-md border border-ok-line bg-ok-soft px-3 py-2.5">
                 <p className="flex items-start gap-1.5 text-xs text-ok">
-                  <Icon name="check" size={13} className="mt-px shrink-0" />
+                  <Icon name="check" size={14} className="mt-px shrink-0" />
                   <span>
                     Recomputed from the amended figures — {formatMoney(rerunRecord.from)} became{' '}
                     {formatMoney(rerunRecord.to)}. Every total below it on the return has re-run itself.
@@ -228,7 +228,7 @@ export function ExceptionQueue({ returnId }: { returnId: string }) {
             {clientReply && !resolution && (
               <div className="mt-3 rounded-md border border-ok-line bg-ok-soft px-3 py-2.5">
                 <p className="flex items-start gap-1.5 text-xs text-ok">
-                  <Icon name="message" size={13} className="mt-px shrink-0" />
+                  <Icon name="message" size={14} className="mt-px shrink-0" />
                   <span>
                     <span className="font-semibold">{client?.name.split(' ')[0]} answered. </span>
                     “{clientReply.answer.text}”
@@ -247,7 +247,7 @@ export function ExceptionQueue({ returnId }: { returnId: string }) {
             {sentBack && !resolution && (
               <div className="mt-3 rounded-md border border-warn-line bg-warn-soft px-3 py-2.5">
                 <p className="flex items-start gap-1.5 text-xs text-warn">
-                  <Icon name="undo" size={13} className="mt-px shrink-0" />
+                  <Icon name="undo" size={14} className="mt-px shrink-0" />
                   <span>
                     <span className="font-semibold">
                       {getUser(sentBack.by)?.name.split(' ')[0] ?? 'The reviewer'} sent this back.{' '}
@@ -265,7 +265,7 @@ export function ExceptionQueue({ returnId }: { returnId: string }) {
             {waiting && !askedByUs && outstanding && (
               <div className="mt-3 rounded-md border border-warn-line bg-warn-soft px-3 py-2.5">
                 <p className="flex items-start gap-1.5 text-xs text-warn">
-                  <Icon name="clock" size={13} className="mt-px shrink-0" />
+                  <Icon name="clock" size={14} className="mt-px shrink-0" />
                   <span>
                     <span className="font-semibold">Already with {client?.name.split(' ')[0]}. </span>
                     You asked about this on {formatDay(outstanding.thread.messages[0]?.createdAt ?? outstanding.due)} and it was
@@ -277,7 +277,7 @@ export function ExceptionQueue({ returnId }: { returnId: string }) {
             {rerunRecord?.kind === 'rerun' && (
               <div className="mt-3 rounded-md border border-ok-line bg-ok-soft px-3 py-2.5">
                 <p className="flex items-start gap-1.5 text-xs text-ok">
-                  <Icon name="check" size={13} className="mt-px shrink-0" />
+                  <Icon name="check" size={14} className="mt-px shrink-0" />
                   <span>
                     Re-extracted against the amended document — {formatMoney(rerunRecord.from)} became{' '}
                     {formatMoney(rerunRecord.to)}. Anything else reading that document has been flagged
@@ -327,7 +327,7 @@ export function ExceptionQueue({ returnId }: { returnId: string }) {
                             {sub && <span className="text-ink-subtle line-through">{formatMoney(sub.from)}</span>}
                             <span className={sub ? 'text-ok' : undefined}>{formatInput(sub ? sub.to : step.input.value)}</span>
                           </span>
-                          {isSource && <Icon name="arrowRight" size={12} className="shrink-0 text-brand" />}
+                          {isSource && <Icon name="arrowRight" size={14} className="shrink-0 text-brand" />}
                         </button>
                       </li>
                     );
@@ -335,13 +335,13 @@ export function ExceptionQueue({ returnId }: { returnId: string }) {
                 </ol>
                 {trace.isStale && !rerunRecord && (
                   <p className="flex items-start gap-1.5 border-t border-danger-line bg-danger-soft px-3 py-2 text-xs text-danger">
-                    <Icon name="refresh" size={12} className="mt-px shrink-0" />
+                    <Icon name="refresh" size={14} className="mt-px shrink-0" />
                     The source document was re-uploaded after this value was extracted.
                   </p>
                 )}
                 {rerunRecord && (
                   <p className="flex items-start gap-1.5 border-t border-ok-line bg-ok-soft px-3 py-2 text-xs text-ok">
-                    <Icon name="check" size={12} className="mt-px shrink-0" />
+                    <Icon name="check" size={14} className="mt-px shrink-0" />
                     {rerunRecord.kind === 'rerun' ? 'Re-extracted' : 'Recomputed'} {formatDay(rerunRecord.at)} against the amended document.
                   </p>
                 )}
@@ -359,7 +359,7 @@ export function ExceptionQueue({ returnId }: { returnId: string }) {
 
             {field.lockedReason && (
               <p className="mt-3 flex items-start gap-1.5 rounded-sm bg-sunken px-3 py-2 text-xs text-ink-muted">
-                <Icon name="lock" size={13} className="mt-px shrink-0" />{field.lockedReason}
+                <Icon name="lock" size={14} className="mt-px shrink-0" />{field.lockedReason}
               </p>
             )}
           </div>
@@ -621,7 +621,7 @@ function QueueComplete({ returnId }: { returnId: string }) {
           <ul className="mt-4 space-y-1 rounded-md border border-warn-line bg-warn-soft px-3 py-2.5 text-left">
             {summary.waiting.map((e) => (
               <li key={e.field.id} className="flex items-center gap-2 text-xs text-warn">
-                <Icon name="clock" size={12} className="shrink-0" />
+                <Icon name="clock" size={14} className="shrink-0" />
                 <span className="min-w-0 flex-1 truncate">Line {e.field.line} — {e.field.label}</span>
                 {e.resolution?.kind === 'asked' && <Meta className="text-warn">due {relativeDays(e.resolution.due)}</Meta>}
               </li>
@@ -643,7 +643,7 @@ function QueueComplete({ returnId }: { returnId: string }) {
           {!sent && !gate.allowed && !override && (
             <div className="rounded-md border border-warn-line bg-warn-soft px-3 py-2.5 text-left">
               <p className="flex items-start gap-1.5 text-xs text-warn">
-                <Icon name="lock" size={13} className="mt-px shrink-0" />
+                <Icon name="lock" size={14} className="mt-px shrink-0" />
                 <span><span className="font-semibold">Not ready for review. </span>{gate.reason}</span>
               </p>
               <button onClick={() => setOverride(true)} className="mt-1.5 text-xs text-warn underline hover:text-ink">

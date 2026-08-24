@@ -96,7 +96,7 @@ function MessagesInner() {
                   filter === f.key ? 'bg-brand-soft font-medium text-brand-ink' : 'text-ink-muted hover:bg-sunken hover:text-ink',
                 )}
               >
-                <Icon name={f.icon} size={13} />
+                <Icon name={f.icon} size={14} />
                 <span className="flex-1 text-left">{f.label}</span>
                 {f.key === 'awaiting' && counts.awaiting > 0 && <span className="tnum text-xs text-ink-subtle">{counts.awaiting}</span>}
                 {f.key === 'overdue' && counts.overdue > 0 && <span className="tnum text-xs text-danger">{counts.overdue}</span>}

@@ -369,7 +369,7 @@ function QueueRow({ row, index }: { row: Row; index: number }) {
 
   return (
     <div {...asCard(() => router.push(hrefFor(row)))}
-      className="flex h-[52px] cursor-pointer items-center gap-3 border-b border-line px-3 hover:bg-sunken focus-visible:bg-sunken focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand">
+      className="row min-h-[52px] cursor-pointer gap-3 border-b border-line hover:bg-sunken focus-visible:bg-sunken focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand">
       <span className="tnum w-8 text-xs text-ink-subtle">{index + 1}</span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-xs font-medium text-ink">{client?.name}</span>
@@ -392,7 +392,7 @@ function QueueRow({ row, index }: { row: Row; index: number }) {
         {relativeDays(row.rtn.deadline)}
       </span>
       <span className="flex w-14 justify-end"><WhyPopover row={row} /></span>
-      <Icon name="chevronRight" size={13} className="w-8 shrink-0 text-ink-subtle" />
+      <Icon name="chevronRight" size={14} className="w-8 shrink-0 text-ink-subtle" />
     </div>
   );
 }
@@ -402,7 +402,7 @@ function WhyPopover({ row }: { row: RankedReturn }) {
     <Popover width={280} trigger={(open) => (
       <span className={cx('tnum inline-flex items-center gap-1 rounded-xs border px-1.5 py-px text-xs font-medium transition-colors',
         open ? 'border-brand bg-brand-soft text-brand' : 'border-line bg-sunken text-ink-muted hover:border-brand-line')}>
-        {Math.round(row.score)}<Icon name="info" size={10} />
+        {Math.round(row.score)}<Icon name="info" size={14} />
       </span>
     )}>
       <p className="mb-1.5 text-xs font-semibold tracking-wide text-ink uppercase">Why this ranks here</p>
@@ -482,7 +482,7 @@ function ManagerView({ rows }: { rows: Row[] }) {
           </div>
           {(p.urgent > 2 || p.needsThem > 8) && (
             <p className="flex items-start gap-1.5 border-t border-line bg-warn-soft px-2.5 py-1.5 text-xs text-warn">
-              <Icon name="alert" size={12} className="mt-px shrink-0" />
+              <Icon name="alert" size={14} className="mt-px shrink-0" />
               Bottleneck: {p.urgent} due within a week{p.needsThem > 8 ? `, ${p.needsThem} still needing their time` : ''}. Consider reassigning.
             </p>
           )}

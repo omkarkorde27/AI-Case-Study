@@ -81,7 +81,7 @@ export default function ReturnLayout({ children }: { children: React.ReactNode }
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <Link href="/firm" className="text-xs text-ink-subtle hover:text-brand hover:underline">Today</Link>
-              <Icon name="chevronRight" size={10} className="text-ink-subtle" />
+              <Icon name="chevronRight" size={14} className="text-ink-subtle" />
               <Meta>Returns</Meta>
             </div>
             <h1 className="mt-0.5 truncate text-lg font-semibold tracking-tight text-ink">{client.name}</h1>
@@ -117,7 +117,7 @@ export default function ReturnLayout({ children }: { children: React.ReactNode }
                   active ? 'border-brand font-medium text-ink' : 'border-transparent text-ink-muted hover:text-ink',
                 )}
               >
-                <Icon name={t.icon} size={13} />
+                <Icon name={t.icon} size={14} />
                 {t.label}
               </Link>
             );

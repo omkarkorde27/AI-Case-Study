@@ -83,7 +83,7 @@ export function TracePanel({
         {isStale && (
           <div className="rounded-sm border border-danger-line bg-danger-soft px-2.5 py-2">
             <p className="flex items-start gap-1.5 text-xs text-danger">
-              <Icon name="refresh" size={13} className="mt-px shrink-0" />
+              <Icon name="refresh" size={14} className="mt-px shrink-0" />
               <span>
                 <span className="font-semibold">Source changed since extraction. </span>
                 The document behind this figure was re-uploaded on {formatDay(derivation!.staleSince!)}.
@@ -99,7 +99,7 @@ export function TracePanel({
             <Meta className="font-semibold tracking-wide uppercase">Chain broken by a person</Meta>
             <p className="mt-1 text-xs text-ink">
               <span className="tnum text-ink-subtle line-through">{formatMoney(derivation.supersededValue)}</span>
-              <Icon name="arrowRight" size={11} className="mx-1.5 inline text-ink-subtle" />
+              <Icon name="arrowRight" size={14} className="mx-1.5 inline text-ink-subtle" />
               <span className="tnum font-semibold">{formatMoney(field.value)}</span>
             </p>
             <Meta className="mt-1 block">
@@ -161,7 +161,7 @@ export function TracePanel({
                             : formatMoney(step.input.value, { sign: step.input.value > 0 && steps.length > 1 && derivation.kind === 'sum' })}
                         </span>
                         {isExtraction && step.region && (
-                          <Icon name="arrowRight" size={12} className="shrink-0 text-brand" />
+                          <Icon name="arrowRight" size={14} className="shrink-0 text-brand" />
                         )}
                       </button>
                     </li>
@@ -198,7 +198,7 @@ export function TracePanel({
         {/* --- locked reason -------------------------------------- */}
         {field.lockedReason && (
           <div className="flex items-start gap-1.5 rounded-sm border border-line bg-sunken px-2.5 py-2">
-            <Icon name="lock" size={13} className="mt-px shrink-0 text-ink-subtle" />
+            <Icon name="lock" size={14} className="mt-px shrink-0 text-ink-subtle" />
             <p className="text-xs text-ink-muted">{field.lockedReason}</p>
           </div>
         )}
@@ -215,7 +215,7 @@ export function TracePanel({
 
         {!editVerdict && (
           <p className="flex items-start gap-1.5 rounded-sm border border-line bg-sunken px-2.5 py-2 text-xs text-ink-muted">
-            <Icon name="info" size={12} className="mt-px shrink-0" />
+            <Icon name="info" size={14} className="mt-px shrink-0" />
             {why('edit-field', { type: 'return', id: returnId })}
           </p>
         )}
@@ -239,10 +239,10 @@ export function TracePanel({
                         >
                           <Icon
                             name={r.type === 'document' ? 'doc' : r.type === 'thread' ? 'message' : r.type === 'task' ? 'task' : 'list'}
-                            size={12} className="shrink-0 text-ink-subtle"
+                            size={14} className="shrink-0 text-ink-subtle"
                           />
                           <span className="min-w-0 flex-1 truncate text-xs text-ink">{res.title}</span>
-                          <Icon name="arrowRight" size={11} className="shrink-0 text-ink-subtle" />
+                          <Icon name="arrowRight" size={14} className="shrink-0 text-ink-subtle" />
                         </button>
                       );
                     })}

@@ -208,7 +208,7 @@ export default function ReturnOverview() {
                         className={cx('flex w-full items-center gap-2 rounded-sm border px-2 py-1.5 text-left hover:bg-sunken',
                           overdue ? 'border-danger-line bg-danger-soft' : 'border-line')}
                       >
-                        <Icon name="alert" size={12} className={overdue ? 'text-danger' : 'text-ink-subtle'} />
+                        <Icon name="alert" size={14} className={overdue ? 'text-danger' : 'text-ink-subtle'} />
                         <span className="min-w-0 flex-1 truncate text-xs text-ink">{t.title}</span>
                         <Chip tone={t.ownerSide === 'client' ? 'warn' : 'neutral'}>{getUser(t.ownerId)?.name.split(' ')[0]}</Chip>
                         <Meta className={overdue ? 'font-medium text-danger' : ''}>{relativeDays(t.dueDate)}</Meta>
@@ -250,7 +250,7 @@ export default function ReturnOverview() {
               onClick={() => router.push(s.href)}
               className="rounded-md border border-line bg-surface px-3 py-2.5 text-left transition-colors hover:border-brand-line"
             >
-              <Icon name={s.icon} size={13} className="text-ink-subtle" />
+              <Icon name={s.icon} size={14} className="text-ink-subtle" />
               <p className="tnum mt-1 text-lg font-semibold text-ink">{s.value}</p>
               <Meta className="block">{s.label}</Meta>
               <Meta className="block text-ink-subtle">{s.hint}</Meta>

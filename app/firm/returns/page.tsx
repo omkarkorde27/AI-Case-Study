@@ -62,7 +62,7 @@ export default function ReturnsPage() {
                       : 'text-ink-muted hover:bg-sunken')}
                 >
                   {sc === 'mine' ? 'Your work' : 'Whole firm'}
-                  {sc === 'firm' && !canSeeAll && <Icon name="lock" size={10} className="ml-1 inline" />}
+                  {sc === 'firm' && !canSeeAll && <Icon name="lock" size={14} className="ml-1 inline" />}
                 </button>
               ))}
             </div>
@@ -73,7 +73,7 @@ export default function ReturnsPage() {
         )}
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <span className="flex h-7 w-64 items-center gap-1.5 rounded-sm border border-line bg-raised px-2">
-            <Icon name="search" size={13} className="text-ink-subtle" />
+            <Icon name="search" size={14} className="text-ink-subtle" />
             <input
               value={q} onChange={(e) => setQ(e.target.value)}
               placeholder="Filter by client or form…"
@@ -110,7 +110,7 @@ export default function ReturnsPage() {
                 row.status.daysToDeadline <= 7 && row.rtn.stage !== 'filed' ? 'font-medium text-danger' : 'text-ink-muted')}>
                 {relativeDays(row.rtn.deadline)}
               </span>
-              <Icon name="chevronRight" size={13} className="text-ink-subtle" />
+              <Icon name="chevronRight" size={14} className="text-ink-subtle" />
             </div>
           );
         }}

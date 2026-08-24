@@ -84,7 +84,7 @@ function StatesTable() {
               className="grid cursor-pointer grid-cols-[190px_150px_1fr] items-center gap-x-3 px-3 py-2 hover:bg-sunken"
             >
               <span className="flex items-center gap-1.5">
-                <Icon name={open ? 'chevronDown' : 'chevronRight'} size={11} className="text-ink-subtle" />
+                <Icon name={open ? 'chevronDown' : 'chevronRight'} size={14} className="text-ink-subtle" />
                 <code className="rounded-xs bg-sunken px-1 py-px font-mono text-2xs text-ink">{state}</code>
               </span>
               <span className="w-[150px]">

@@ -9,6 +9,7 @@ import { formatDay } from '@/lib/format';
 import { Button, Chip, Count, Empty, Meta, Tag, cx } from '@/components/ds/primitives';
 import { Icon } from '@/components/ds/Icon';
 import { VirtualList } from '@/components/ds/VirtualList';
+import { ROW_H, ROW_H_TWO_LINE } from '@/lib/density';
 import { useUrlState } from '@/components/shell/session';
 
 /* ==================================================================
@@ -67,14 +68,14 @@ export default function DocumentsPage() {
       <header className="shrink-0 border-b border-line bg-surface px-4 py-2.5">
         <div className="flex flex-wrap items-center gap-2">
           <span className="flex h-7 w-72 items-center gap-1.5 rounded-sm border border-line bg-raised px-2">
-            <Icon name="search" size={13} className="text-ink-subtle" />
+            <Icon name="search" size={14} className="text-ink-subtle" />
             <input
               value={q}
               onChange={(e) => set({ q: e.target.value || null }, { replace: true })}
               placeholder={`Search ${docs.length} documents…`}
               className="flex-1 bg-transparent text-xs outline-none placeholder:text-ink-subtle"
             />
-            {q && <button onClick={() => set({ q: null }, { replace: true })}><Icon name="x" size={12} className="text-ink-subtle" /></button>}
+            {q && <button onClick={() => set({ q: null }, { replace: true })}><Icon name="x" size={14} className="text-ink-subtle" /></button>}
           </span>
 
           <select
@@ -128,7 +129,7 @@ export default function DocumentsPage() {
 
       <VirtualList
         items={filtered}
-        rowHeight={density === 'summary' ? 32 : 52}
+        rowHeight={density === 'summary' ? ROW_H.dense : ROW_H_TWO_LINE}
         className="min-h-0 flex-1"
         empty={<Empty icon="search" title="Nothing matches those filters" hint="Clear a facet to widen the search." />}
         renderRow={(doc) => (
@@ -154,8 +155,8 @@ function DocRow({
     <div
       onClick={onOpen}
       className={cx(
-        'flex cursor-pointer items-center gap-3 border-b border-line px-4 hover:bg-sunken',
-        summary ? 'h-8' : 'h-[52px]',
+        'row cursor-pointer gap-3 border-b border-line hover:bg-sunken',
+        summary ? '' : 'min-h-[52px]',
       )}
     >
       <Icon name="doc" size={14} className={cx('shrink-0', flagged ? 'text-danger' : 'text-ink-subtle')} />
@@ -180,7 +181,7 @@ function DocRow({
           </Tag>
         )}
       </span>
-      <Icon name="chevronRight" size={13} className="shrink-0 text-ink-subtle" />
+      <Icon name="chevronRight" size={14} className="shrink-0 text-ink-subtle" />
     </div>
   );
 }

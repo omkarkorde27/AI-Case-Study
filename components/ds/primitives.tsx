@@ -38,7 +38,7 @@ export function Button({
       className={cx(
         'inline-flex items-center gap-1.5 rounded-sm font-medium transition-colors',
         'disabled:opacity-45 disabled:cursor-not-allowed',
-        size === 'sm' ? 'h-8 px-2.5 text-sm' : 'h-10 px-3.5 text-base',
+        size === 'sm' ? 'h-8 px-2.5 text-sm' : 'h-11 px-4 text-base',
         BUTTON_VARIANTS[variant],
         className,
       )}
@@ -90,7 +90,7 @@ export function Chip({
         tones[tone], className,
       )}
     >
-      {icon && <Icon name={icon} size={11} />}
+      {icon && <Icon name={icon} size={14} />}
       {children}
     </span>
   );
@@ -121,7 +121,7 @@ export function Tag({
       className={cx('inline-flex items-center gap-1 text-xs font-medium whitespace-nowrap', tones[tone], className)}
     >
       {dot && <span className={cx('size-1 shrink-0 rounded-full', dots[tone])} />}
-      {icon && <Icon name={icon} size={11} className="shrink-0" />}
+      {icon && <Icon name={icon} size={14} className="shrink-0" />}
       {children}
     </span>
   );
@@ -141,7 +141,7 @@ export function Count({
   const tones = { neutral: 'text-ink-muted', warn: 'text-warn', danger: 'text-danger', ok: 'text-ok' };
   return (
     <span title={title} className={cx('inline-flex items-baseline gap-1 text-xs whitespace-nowrap', tones[tone], className)}>
-      {icon && <Icon name={icon} size={11} className="shrink-0 self-center" />}
+      {icon && <Icon name={icon} size={14} className="shrink-0 self-center" />}
       <span className="tnum font-semibold">{value}</span>
       {label && <span className="text-ink-subtle">{label}</span>}
     </span>
@@ -186,7 +186,7 @@ export function PanelHeader({
     <header className="flex items-start justify-between gap-3 border-b border-line px-3 py-2">
       <div className="min-w-0">
         <h2 className="flex items-center gap-1.5 text-sm font-semibold text-ink">
-          {icon && <Icon name={icon} size={13} className="text-ink-subtle" />}
+          {icon && <Icon name={icon} size={14} className="text-ink-subtle" />}
           {title}
         </h2>
         {subtitle && <p className="mt-0.5 text-xs text-ink-subtle">{subtitle}</p>}

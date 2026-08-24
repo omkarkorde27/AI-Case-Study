@@ -98,7 +98,7 @@ export default function StatusPage() {
                               overdue ? 'border-danger-line bg-danger-soft' : 'border-line',
                             )}
                           >
-                            <Icon name="alert" size={12} className={overdue ? 'text-danger' : 'text-ink-subtle'} />
+                            <Icon name="alert" size={14} className={overdue ? 'text-danger' : 'text-ink-subtle'} />
                             <span className="min-w-0 flex-1 truncate text-xs text-ink">{t.title}</span>
                             <Chip tone={t.ownerSide === 'client' ? 'warn' : 'neutral'}>
                               {getUser(t.ownerId)?.name.split(' ')[0]}
@@ -186,7 +186,7 @@ export default function StatusPage() {
                     onClick={() => push({ type: 'task', id: t.id })}
                     className="flex w-full items-center gap-2 rounded-sm px-1.5 py-1.5 text-left hover:bg-sunken"
                   >
-                    <Icon name={t.status === 'done' ? 'check' : 'dot'} size={12}
+                    <Icon name={t.status === 'done' ? 'check' : 'dot'} size={14}
                       className={t.status === 'done' ? 'text-ok' : t.blocking ? 'text-danger' : 'text-ink-subtle'} />
                     <span className={cx('min-w-0 flex-1 truncate text-xs', t.status === 'done' ? 'text-ink-subtle line-through' : 'text-ink')}>
                       {t.title}

@@ -46,13 +46,20 @@ const PATHS = {
 
 export type IconName = keyof typeof PATHS;
 
+/* The set is drawn on a 16px grid, so rendering it below ~14 puts strokes on
+   sub-pixel boundaries and the whole UI reads slightly muddy — the two-part
+   sparkle path worst of all. Every call site is floored at 14.
+
+   Stroke thins as the icon grows: 1.5 is right at UI sizes, but the same
+   weight at 20px+ looks chunky next to the type. */
 export function Icon({
   name, size = 16, className, ...rest
 }: { name: IconName; size?: number } & SVGProps<SVGSVGElement>) {
   return (
     <svg
       width={size} height={size} viewBox="0 0 16 16" fill="none"
-      stroke="currentColor" strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round"
+      stroke="currentColor" strokeWidth={size >= 20 ? 1.35 : 1.5}
+      strokeLinecap="round" strokeLinejoin="round"
       aria-hidden="true" className={className} {...rest}
     >
       <path d={PATHS[name]} />

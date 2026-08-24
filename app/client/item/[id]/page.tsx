@@ -147,7 +147,7 @@ export default function ClientItemPage() {
     <div className="h-full overflow-y-auto">
       <div className="mx-auto max-w-3xl space-y-4 px-6 py-6">
         <button onClick={() => router.push('/client')} className="flex items-center gap-1.5 text-xs text-ink-subtle hover:text-brand">
-          <Icon name="arrowLeft" size={13} /> Back to your return
+          <Icon name="arrowLeft" size={14} /> Back to your return
         </button>
 
         {/* ---------------------------------------------- the question */}
@@ -200,7 +200,7 @@ export default function ClientItemPage() {
                         'grid size-4 place-items-center rounded-full border-2',
                         picked ? 'border-brand bg-brand text-white' : 'border-line-strong',
                       )}>
-                        {picked && <Icon name="check" size={10} />}
+                        {picked && <Icon name="check" size={14} />}
                       </span>
                       <span className="text-xs font-semibold text-ink">{documentLabel(doc)}</span>
                       <Meta className="ml-auto">Received {formatDate(doc.uploadedAt)}</Meta>

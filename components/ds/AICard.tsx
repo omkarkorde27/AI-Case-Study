@@ -56,7 +56,7 @@ export function AICard({
         insight.kind === 'warning' ? 'bg-danger-soft'
           : insight.kind === 'correction' ? 'bg-sunken' : 'bg-ai-soft',
       )}>
-        <Icon name={kind.icon} size={13} className={insight.kind === 'warning' ? 'text-danger' : insight.kind === 'correction' ? 'text-ink-muted' : 'text-ai'} />
+        <Icon name={kind.icon} size={14} className={insight.kind === 'warning' ? 'text-danger' : insight.kind === 'correction' ? 'text-ink-muted' : 'text-ai'} />
         <span className={cx('text-xs font-semibold tracking-wide uppercase',
           insight.kind === 'warning' ? 'text-danger' : insight.kind === 'correction' ? 'text-ink-muted' : 'text-ai')}>
           {kind.label}
@@ -89,9 +89,9 @@ export function AICard({
                   onClick={() => onOpenRef?.(e, insight.evidenceLabels[i] ?? '')}
                   className="inline-flex items-center gap-1 rounded-sm bg-sunken px-1.5 py-0.5 text-xs text-ink-muted transition-colors hover:bg-brand-soft hover:text-brand"
                 >
-                  <Icon name="doc" size={11} />
+                  <Icon name="doc" size={14} />
                   {insight.evidenceLabels[i] ?? e.id}
-                  <Icon name="arrowRight" size={10} />
+                  <Icon name="arrowRight" size={14} />
                 </button>
               ))}
             </div>
@@ -101,7 +101,7 @@ export function AICard({
         {insight.uncertainty && (
           <div className="rounded-sm border-l-2 border-l-warn bg-warn-soft px-2 py-1.5">
             <p className="flex items-start gap-1.5 text-xs text-warn">
-              <Icon name="info" size={12} className="mt-px shrink-0" />
+              <Icon name="info" size={14} className="mt-px shrink-0" />
               <span><span className="font-semibold">Not verified: </span>{insight.uncertainty}</span>
             </p>
           </div>
@@ -145,7 +145,7 @@ export function AICard({
               className="ml-auto inline-flex items-center gap-1 text-xs text-ink-subtle hover:text-ink"
             >
               {expanded ? 'Hide details' : 'Show score, model, alternatives'}
-              <Icon name={expanded ? 'chevronDown' : 'chevronRight'} size={11} />
+              <Icon name={expanded ? 'chevronDown' : 'chevronRight'} size={14} />
             </button>
           )}
         </div>

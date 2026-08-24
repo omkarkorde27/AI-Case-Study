@@ -72,7 +72,7 @@ export function ReviewQueue({ returnId, readOnly = false }: { returnId: string; 
         {/* The rule that shapes this screen, said once rather than repeated
             under all six cards. */}
         <p className="flex items-start gap-1.5 rounded-sm bg-sunken px-3 py-2 text-xs text-ink-muted">
-          <Icon name="lock" size={13} className="mt-px shrink-0 text-ink-subtle" />
+          <Icon name="lock" size={14} className="mt-px shrink-0 text-ink-subtle" />
           {readOnly
             ? `This return is with ${reviewer?.name}. You can see where he has got to, but it is not yours to change until he sends something back.`
             : why('edit-field', { type: 'return', id: returnId })}
@@ -261,7 +261,7 @@ function ReviewCard({
               onClick={() => onOpenRef({ type: 'document', id: s.document!.id })}
               className="inline-flex items-center gap-1 rounded-sm bg-sunken px-1.5 py-px text-xs text-ink-muted transition-colors hover:bg-brand-soft hover:text-brand"
             >
-              <Icon name="doc" size={10} />
+              <Icon name="doc" size={14} />
               {s.document!.title.slice(0, 34)} · <span className="ident">{s.region!.box}</span>
             </button>
           ))}
@@ -276,7 +276,7 @@ function ReviewCard({
         )}>
           <Icon
             name={verdict.kind === 'approved' ? 'check' : 'undo'}
-            size={13}
+            size={14}
             className={cx('mt-0.5 shrink-0', verdict.kind === 'approved' ? 'text-ok' : 'text-warn')}
           />
           <p className="text-xs text-ink">
@@ -317,7 +317,7 @@ function ReviewCard({
         </div>
       ) : readOnly ? (
         <div className="flex items-center gap-2 border-t border-line px-4 py-2.5">
-          <Icon name="clock" size={13} className="shrink-0 text-ink-subtle" />
+          <Icon name="clock" size={14} className="shrink-0 text-ink-subtle" />
           <Meta>Waiting on the reviewer</Meta>
         </div>
       ) : (

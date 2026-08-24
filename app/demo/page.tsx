@@ -229,7 +229,7 @@ export default function DemoPage() {
                       onClick={() => go(j.href, j.persona)}
                       className="flex w-full items-start gap-2.5 border-b border-line px-3 py-2 text-left last:border-0 hover:bg-sunken"
                     >
-                      <Icon name="arrowRight" size={13} className="mt-0.5 shrink-0 text-brand" />
+                      <Icon name="arrowRight" size={14} className="mt-0.5 shrink-0 text-brand" />
                       <span className="min-w-0 flex-1">
                         <span className="block text-xs font-medium text-ink">{j.label}</span>
                         <Meta className="block">{j.note}</Meta>
@@ -249,7 +249,7 @@ export default function DemoPage() {
             <div className="grid gap-px bg-line sm:grid-cols-2">
               <div className="bg-surface px-3 py-3">
                 <p className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold tracking-wide text-ok uppercase">
-                  <Icon name="check" size={12} /> Genuinely wired up
+                  <Icon name="check" size={14} /> Genuinely wired up
                 </p>
                 <ul className="space-y-1">
                   {REAL.map((r) => <li key={r} className="text-xs text-ink-muted">{r}</li>)}
@@ -257,7 +257,7 @@ export default function DemoPage() {
               </div>
               <div className="bg-surface px-3 py-3">
                 <p className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold tracking-wide text-ai uppercase">
-                  <Icon name="sparkle" size={12} /> Simulated
+                  <Icon name="sparkle" size={14} /> Simulated
                 </p>
                 <ul className="space-y-1">
                   {SIMULATED.map((r) => <li key={r} className="text-2xs text-ink-muted">{r}</li>)}

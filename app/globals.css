@@ -120,19 +120,32 @@
 
 :root,
 [data-density="dense"] {
-  --row-h: 30px;
-  --pad-x: 0.625rem;
+  --row-h: 36px;          /* 9 × 4px */
+  --pad-x: 0.75rem;
   --pad-y: 0.25rem;
   --stack: 0.5rem;
   --body-size: var(--text-sm);
 }
 
 [data-density="comfortable"] {
-  --row-h: 44px;
+  --row-h: 44px;          /* 11 × 4px — the touch-target floor */
   --pad-x: 1rem;
   --pad-y: 0.625rem;
   --stack: 1rem;
   --body-size: var(--text-base);
+}
+
+/* A list row. Height and padding come from the density scope it sits in, so
+   the SAME component renders at 36px inside /firm and 44px inside /client
+   without a second component existing. This is the whole of challenge 05 in
+   the visual layer — and it only means anything if real rows consume it,
+   which is why this class exists rather than a hard-coded py-3 per list. */
+.row {
+  display: flex;
+  align-items: center;
+  min-height: var(--row-h);
+  padding-inline: var(--pad-x);
+  padding-block: var(--pad-y);
 }
 
 /* ==================================================================

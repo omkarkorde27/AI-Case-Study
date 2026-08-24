@@ -45,7 +45,7 @@ export function AppShell({
           'flex h-6 shrink-0 items-center justify-center gap-2 text-xs font-medium',
           personal ? 'bg-warn text-white' : 'bg-ai text-white',
         )}>
-          <Icon name={personal ? 'user' : 'eye'} size={12} />
+          <Icon name={personal ? 'user' : 'eye'} size={14} />
           {personal
             ? 'Your personal return — you are acting as a taxpayer, not as firm staff'
             : 'Client view — internal notes and firm-only controls are hidden'}
@@ -83,7 +83,7 @@ export function AppShell({
                       >
                         <Icon name={item.icon} size={14} />
                         <span className="flex-1">{item.label}</span>
-                        <Icon name="lock" size={11} />
+                        <Icon name="lock" size={14} />
                       </span>
                       {/* The reason is shown, not merely implied by greying. */}
                       <span className="block px-2 pb-1 text-[10px] leading-tight text-ink-subtle">{reason}</span>
@@ -121,7 +121,7 @@ export function AppShell({
                       pathname === item.href ? 'bg-sunken text-ink' : 'text-ink-subtle hover:bg-sunken hover:text-ink-muted',
                     )}
                   >
-                    <Icon name={item.icon} size={12} />
+                    <Icon name={item.icon} size={14} />
                     {item.label}
                   </Link>
                 </li>
@@ -166,7 +166,7 @@ function TopBar() {
         }}
         className="ml-auto flex h-7 w-56 items-center gap-2 rounded-sm border border-line bg-raised px-2 text-xs text-ink-subtle hover:border-line-strong"
       >
-        <Icon name="search" size={13} />
+        <Icon name="search" size={14} />
         <span className="flex-1 text-left">Search everything</span>
         <kbd className="rounded-xs border border-line px-1 font-sans">⌘K</kbd>
       </button>
@@ -205,7 +205,7 @@ function TopBar() {
         <button onClick={() => setMenu((v) => !v)} className="flex items-center gap-1.5 rounded-sm px-1 py-1 hover:bg-sunken">
           <Avatar initials={user.initials} tone={user.side === 'client' ? 'client' : 'brand'} />
           <span className="text-xs text-ink-muted">{user.name.split(' ')[0]}</span>
-          <Icon name="chevronDown" size={11} className="text-ink-subtle" />
+          <Icon name="chevronDown" size={14} className="text-ink-subtle" />
         </button>
         {menu && (
           <>
@@ -280,7 +280,7 @@ function ContextRail() {
             <li key={key} className="group flex items-center gap-1 rounded-sm px-2 py-1 hover:bg-sunken">
               <Icon
                 name={r.type === 'document' ? 'doc' : r.type === 'thread' ? 'message' : r.type === 'task' ? 'task' : 'list'}
-                size={11} className="shrink-0 text-ink-subtle"
+                size={14} className="shrink-0 text-ink-subtle"
               />
               <button onClick={() => router.push(href)} className="min-w-0 flex-1 truncate text-left text-[11px] text-ink-muted hover:text-ink">
                 {res.title}
@@ -290,7 +290,7 @@ function ContextRail() {
                 className={cx('shrink-0 opacity-0 transition-opacity group-hover:opacity-100', isPinned && 'opacity-100')}
                 title={isPinned ? 'Unpin' : 'Pin to keep'}
               >
-                <Icon name="pin" size={11} className={isPinned ? 'text-brand' : 'text-ink-subtle'} />
+                <Icon name="pin" size={14} className={isPinned ? 'text-brand' : 'text-ink-subtle'} />
               </button>
             </li>
           );

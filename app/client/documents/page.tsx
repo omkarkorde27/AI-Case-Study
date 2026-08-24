@@ -65,7 +65,7 @@ export default function ClientDocuments() {
               {wanted.map((item) => (
                 <li
                   key={item.id}
-                  className="flex items-center gap-3 border-b border-line px-4 py-3 last:border-0"
+                  className="row gap-3 border-b border-line last:border-0"
                 >
                   <Icon name="doc" size={16} className="shrink-0 text-ink-subtle" />
                   <span className="min-w-0 flex-1">
@@ -116,7 +116,7 @@ export default function ClientDocuments() {
                 <li key={d.id}>
                   <button
                     onClick={() => setOpen(d.id === open ? null : d.id)}
-                    className="flex w-full items-center gap-3 border-b border-line px-4 py-3 text-left last:border-0 hover:bg-sunken"
+                    className="row w-full gap-3 border-b border-line text-left last:border-0 hover:bg-sunken"
                   >
                     <Icon name="doc" size={16} className="shrink-0 text-ink-subtle" />
                     <span className="min-w-0 flex-1">

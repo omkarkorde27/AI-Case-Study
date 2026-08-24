@@ -248,7 +248,7 @@ export default function ClientHome() {
 
         <button
           onClick={() => { if (ob) restartOnboarding(rtn.id); setReplayFirstRun(true); }}
-          className="text-xs text-ink-subtle underline hover:text-ink"
+          className="inline-flex min-h-11 items-center text-xs text-ink-subtle underline hover:text-ink"
         >
           Replay the first-run experience
         </button>
@@ -287,7 +287,7 @@ function SetupRail({ ob, doneCount, total }: { ob: OnboardingStep[]; doneCount: 
                 : s.state === 'current' ? 'border-brand bg-surface text-brand'
                 : 'border-line bg-surface text-ink-subtle',
             )}>
-              {s.state === 'done' ? <Icon name="check" size={10} /> : i + 1}
+              {s.state === 'done' ? <Icon name="check" size={14} /> : i + 1}
             </span>
             <span className="min-w-0 flex-1">
               <span className={cx(
