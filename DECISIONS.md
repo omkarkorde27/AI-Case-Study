@@ -340,7 +340,7 @@ so by name.
 **Which hat you are wearing is a fact about where you are, not a setting.**
 Stored, it needed an effect on one side and a click handler on the other to stay
 in step with the route, and they fought — pressing *Firm workspace* set the
-flag, the client layout set it straight back, and the amber band only cleared on
+flag, the client layout set it straight back, and the mode band only cleared on
 the second press. It also survived a persona switch, so arriving as Priya landed
 on her personal return rather than her queue. Derived from the path, none of
 that is expressible.

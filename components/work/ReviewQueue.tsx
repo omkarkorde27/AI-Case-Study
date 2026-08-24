@@ -3,12 +3,12 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Ref } from '@/lib/types';
-import { clientContactFor, formatDate, getReturn, getUser, relativeDays } from '@/lib/graph';
+import { clientContactFor, formatDate, getReturn, getUser } from '@/lib/graph';
 import { REVIEW_KIND_LABEL, REVIEW_KIND_TONE, ReviewItem } from '@/lib/work/review';
 import { displayedInsight } from '@/lib/work/insights';
 import { useWork } from '@/lib/work/store';
 import { AICard } from '@/components/ds/AICard';
-import { Avatar, Button, Count, cx, Meta, Panel, PanelHeader, Tag } from '@/components/ds/primitives';
+import { Avatar, Button, cx, Meta, Panel, PanelHeader, Tag } from '@/components/ds/primitives';
 import { Icon } from '@/components/ds/Icon';
 import { Value } from '@/components/ds/Value';
 import { useSession, useUrlState } from '@/components/shell/session';
@@ -42,15 +42,12 @@ export function ReviewQueue({ returnId, readOnly = false }: { returnId: string; 
   const client = clientContactFor(returnId);
   const stage = stageOf(returnId);
 
-  const signedOff = summary.approved.length;
   const needed = summary.items.filter((i) => i.blocking).length;
-  const pct = needed === 0 ? 100 : Math.round((signedOff / needed) * 100);
-
   const checked = summary.items.filter((i) => !i.blocking);
 
   return (
     <div className="h-full min-h-0 overflow-y-auto">
-      <div className="mx-auto max-w-3xl space-y-3 px-5 py-5">
+      <div className="mx-auto max-w-4xl space-y-3 px-6 py-6">
 
         {/* ---------------------------------------- what he is being asked */}
         <header>
@@ -78,36 +75,10 @@ export function ReviewQueue({ returnId, readOnly = false }: { returnId: string; 
             : why('edit-field', { type: 'return', id: returnId })}
         </p>
 
-        {/* The bar follows you down the list.
-            A progress meter that scrolls away is a progress meter you cannot
-            read while making the progress — and the moment you sign off the
-            last line is the moment it is furthest off screen. It carries the
-            release action too once everything is signed off, so finishing and
-            acting on it are the same place rather than another scroll. */}
-        <div className="sticky top-0 z-10 bg-canvas pb-2">
-        <Panel className="w-full shadow-sm">
-          <div className="flex flex-wrap items-center gap-3 px-4 py-3">
-            <span className="h-1.5 min-w-32 flex-1 overflow-hidden rounded-full bg-sunken">
-              <span className="block h-full rounded-full bg-ok transition-all duration-500" style={{ width: `${pct}%` }} />
-            </span>
-            <Meta className="tnum shrink-0">{signedOff} of {needed} signed off</Meta>
-            {summary.queried.length > 0 && (
-              <Count value={summary.queried.length} tone="warn" label="sent back" icon="undo" />
-            )}
-            <Tag tone={rtn.deadline && new Date(rtn.deadline) < new Date('2026-04-16') ? 'danger' : 'neutral'} icon="clock">
-              Due {relativeDays(rtn.deadline)}
-            </Tag>
-            {!readOnly && summary.ready && stage === 'internal-review' && (
-              <Button
-                variant="primary" iconRight="arrowRight"
-                onClick={() => { releaseToClient(returnId); router.push(`/firm/returns/${returnId}`); }}
-              >
-                Release to {client?.name.split(' ')[0]}
-              </Button>
-            )}
-          </div>
-        </Panel>
-        </div>
+        {/* The progress meter and the release button used to live here, made
+            sticky so they survived the scroll. They now live in the return
+            header, which never scrolls at all — a fact about the return does
+            not belong to whichever list you happen to be reading. */}
 
         {/* ---------------------------------------- the diff */}
         {summary.items.filter((i) => i.blocking).map((item) => (

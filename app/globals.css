@@ -21,6 +21,16 @@
      client  an identity colour for client avatars. Not a status.
      neutral everything with no signal, which should be most things
 
+   Two hues belong to the chrome rather than to the work, because they answer
+   "which hat am I wearing", not "what is the state of this figure":
+
+     personal  you are acting as a taxpayer, not as firm staff
+     preview   you are looking through someone else's eyes
+
+   They used to borrow `warn` and `ai`, which said "this is late" and "a
+   machine produced this" about a person's identity. Two new meanings get two
+   new hues; that is the rule working, not an exception to it.
+
    All five accents sit at matched chroma and lightness so no single hue
    screams. Every `*-soft` is ~0.965 L and every `*-line` ~0.88 L on the
    matching hue, which keeps a filled chip from out-shouting the number
@@ -75,6 +85,28 @@
   --color-client-soft: oklch(0.965 0.008 250);
   --color-client-line: oklch(0.880 0.018 250);
 
+  /* --- chrome: the frame, not the work -------------------------- *
+     Near-black on the same warm-cool axis as `ink`. The bar and the rail
+     recede so the return is the only lit object on screen, and every
+     accent gains contrast against them for free. A tool that frames its
+     content in dark chrome reads as software; one that frames it in light
+     grey reads as an admin panel.                                   */
+  --color-chrome:        oklch(0.212 0.014 250);
+  --color-chrome-raised: oklch(0.268 0.014 250);
+  --color-chrome-line:   oklch(0.318 0.013 250);
+  --color-chrome-active: oklch(0.330 0.042 235);
+  --color-chrome-ink:    oklch(0.960 0.004 250);
+  --color-chrome-muted:  oklch(0.740 0.010 250);
+  --color-chrome-subtle: oklch(0.590 0.012 250);
+
+  /* The brand, lifted for legibility on near-black. Focus rings and links
+     inside the chrome use this; nothing on the work surface does. */
+  --color-brand-bright:  oklch(0.760 0.105 235);
+
+  /* --- which hat: chrome modes ---------------------------------- */
+  --color-mode-personal: oklch(0.455 0.115 322);
+  --color-mode-preview:  oklch(0.440 0.075 205);
+
   /* --- type ----------------------------------------------------- */
   --font-sans: var(--font-inter-tight), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
@@ -103,6 +135,11 @@
   --text-3xl:      34px;
   --text-3xl--line-height: 38px;
   --text-3xl--letter-spacing: -0.025em;
+  /* Display. One figure per screen at most: the refund, the liability, the
+     number the whole return is about. */
+  --text-4xl:      44px;
+  --text-4xl--line-height: 46px;
+  --text-4xl--letter-spacing: -0.035em;
 
   --radius-xs: 3px;
   --radius-sm: 4px;
@@ -120,11 +157,12 @@
 
 :root,
 [data-density="dense"] {
-  --row-h: 36px;          /* 9 × 4px */
+  --row-h: 32px;          /* 8 × 4px — genuinely dense, not a compromise */
   --pad-x: 0.75rem;
   --pad-y: 0.25rem;
   --stack: 0.5rem;
   --body-size: var(--text-sm);
+  --section-air: 1.75rem; /* 28px above a section head */
 }
 
 [data-density="comfortable"] {
@@ -133,6 +171,7 @@
   --pad-y: 0.625rem;
   --stack: 1rem;
   --body-size: var(--text-base);
+  --section-air: 2.5rem;
 }
 
 /* A list row. Height and padding come from the density scope it sits in, so
@@ -191,11 +230,20 @@ body {
 /* Focus: one visible treatment everywhere, never removed. Mouse users never
    see the ring; keyboard users always do. */
 *:focus-visible {
-  outline: 2px solid var(--color-brand);
+  outline: 2px solid var(--focus-ring, var(--color-brand));
   outline-offset: 1px;
   border-radius: var(--radius-xs);
 }
 *:focus:not(:focus-visible) { outline: none; }
+
+/* Everything framed by the chrome: the top bar, the rail, and the panels
+   that belong to them. The focus ring switches here because a 0.455-L brand
+   outline on a 0.212-L ground is a ring nobody can see. */
+.chrome {
+  --focus-ring: var(--color-brand-bright);
+  background: var(--color-chrome);
+  color: var(--color-chrome-muted);
+}
 
 /* Scrollbars, quietened — long lists are the norm here, not the exception. */
 * { scrollbar-width: thin; scrollbar-color: var(--color-line-strong) transparent; }

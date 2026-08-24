@@ -1,8 +1,8 @@
 'use client';
 
-import { returnForClientUser, getUser, formatMoney, relativeDays } from '@/lib/graph';
+import { returnForClientUser, getUser, relativeDays } from '@/lib/graph';
 import { useWork } from '@/lib/work/store';
-import { cx, Empty, Meta, Panel, PanelHeader } from '@/components/ds/primitives';
+import { cx, Empty, Meta, Money, Panel, PanelHeader } from '@/components/ds/primitives';
 import { Icon } from '@/components/ds/Icon';
 import { Value, CLIENT_STATE_META } from '@/components/ds/Value';
 import { useSession } from '@/components/shell/session';
@@ -46,10 +46,10 @@ export default function ClientReturnPage() {
 
         <Panel className="ring-ok-line">
           <div className="px-5 py-5">
-            <Meta className="font-semibold tracking-wide uppercase">
+            <Meta className="block font-semibold tracking-wide uppercase">
               {refund >= 0 ? 'Expected refund' : 'Expected to owe'}
             </Meta>
-            <p className="tnum mt-1 text-3xl font-semibold text-ink">{formatMoney(Math.abs(refund))}</p>
+            <Money value={Math.abs(refund)} size="xl" className="mt-1" />
             <p className="mt-1.5 text-xs text-ink-muted">
               Based on what we have so far.
               {summary.pending.length > 0

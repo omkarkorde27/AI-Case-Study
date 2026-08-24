@@ -10,13 +10,14 @@ import {
 import { EXCEPTION_LABEL, Exception } from '@/lib/work/model';
 import { formatDay } from '@/lib/format';
 import { useWork } from '@/lib/work/store';
-import { Button, Chip, cx, Meta, Panel, PanelHeader } from '@/components/ds/primitives';
+import { Button, Chip, cx, Meta, Money, Panel, PanelHeader } from '@/components/ds/primitives';
 import { Icon } from '@/components/ds/Icon';
 import { ConfidenceDot } from '@/components/ds/Value';
 import { AICard } from '@/components/ds/AICard';
 import { useSession, useUrlState } from '@/components/shell/session';
 import { AskClientComposer } from './AskClientComposer';
 import { ExceptionEvidence } from './ExceptionEvidence';
+import { SplitPane } from '@/components/ds/SplitPane';
 import { ExceptionConversation } from './ExceptionConversation';
 import { displayedInsight } from '@/lib/work/insights';
 
@@ -144,33 +145,35 @@ export function ExceptionQueue({ returnId }: { returnId: string }) {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      {/* ---------------------------------------------- progress bar */}
-      <header className="shrink-0 border-b border-line bg-surface px-4 py-2">
-        <div className="flex items-center gap-3">
-          <span className="text-xs font-semibold text-ink">
-            Exception {index + 1} of {summary.all.length}
-          </span>
-          <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-sunken">
-            <span
-              className="block h-full rounded-full bg-ok transition-all duration-300"
-              style={{ width: `${(summary.cleared.length / summary.all.length) * 100}%` }}
-            />
-          </span>
-          <Meta>
-            {summary.cleared.length} cleared
-            {summary.waiting.length > 0 && ` · ${summary.waiting.length} waiting on ${client?.name.split(' ')[0]}`}
-            {summary.pending.length > 0 && ` · ${summary.pending.length} left`}
-          </Meta>
-          <Button variant="ghost" icon="list" onClick={() => set({ mode: 'form', ex: null })}>
-            Form view
-          </Button>
-        </div>
-      </header>
+      {/* The progress bar that used to sit here, and the Form view button
+          beside it, both moved into the return header: progress is a fact
+          about the return rather than about this list, and a door into
+          another view needs its handle on the outside too. What is left is
+          position — where you are in the walk — which really does belong to
+          the walk. */}
 
       {/* ---------------------------------------------- the decision */}
-      <div className="flex min-h-0 flex-1">
-        <div className="min-w-0 flex-1 overflow-y-auto">
-          <div className="mx-auto max-w-2xl px-5 py-5">
+      <SplitPane
+        storageKey="evidence" from="lg" initial={460} min={340} max={720}
+        right={
+          <ExceptionEvidence
+            exception={current}
+            returnId={returnId}
+            onOpenRef={(r) => push(r)}
+            amendedDocumentId={amendedEvidenceId}
+            sourceIdx={Math.min(sourceIdx, Math.max(0, sources.length - 1))}
+            onSourceChange={setSourceIdx}
+          />
+        }
+      >
+        <div className="h-full min-h-0 overflow-y-auto">
+          <div className="mx-auto max-w-2xl px-6 py-6">
+            <p className="ident mb-3 text-2xs tracking-widest text-ink-subtle uppercase">
+              Exception {index + 1} of {summary.all.length}
+              <span className="opacity-50"> · </span>
+              {summary.cleared.length} cleared
+              {summary.pending.length > 0 && <>{' · '}{summary.pending.length} left</>}
+            </p>
             <div className="flex items-center gap-2">
               {/* Once a decision exists it carries the state; leaving "Not yet
                   checked" beside "Verified by PR" says two things at once. */}
@@ -189,11 +192,11 @@ export function ExceptionQueue({ returnId }: { returnId: string }) {
             <h1 className="mt-2 text-xl leading-snug font-semibold text-ink">{field.label}</h1>
             <p className="mt-2 flex items-baseline gap-2.5">
               {rerunRecord && (
-                <span className="tnum text-lg text-ink-subtle line-through">{formatMoney(rerunRecord.from)}</span>
+                <Money value={rerunRecord.from} size="md" tone="muted" className="line-through" />
               )}
-              <span className={cx('tnum text-3xl font-semibold', field.value === null ? 'text-danger' : 'text-ink')}>
-                {field.value === null ? 'No value' : formatMoney(field.value)}
-              </span>
+              {field.value === null
+                ? <span className="text-3xl font-semibold text-danger">No value</span>
+                : <Money value={field.value} size="xl" />}
             </p>
 
             {/* The stale case, made actionable. Telling a preparer the source
@@ -364,19 +367,7 @@ export function ExceptionQueue({ returnId }: { returnId: string }) {
             )}
           </div>
         </div>
-
-        {/* ---------------------------------------------- the evidence */}
-        <aside className="hidden w-[460px] shrink-0 flex-col border-l border-line bg-sunken lg:flex">
-          <ExceptionEvidence
-            exception={current}
-            returnId={returnId}
-            onOpenRef={(r) => push(r)}
-            amendedDocumentId={amendedEvidenceId}
-            sourceIdx={Math.min(sourceIdx, Math.max(0, sources.length - 1))}
-            onSourceChange={setSourceIdx}
-          />
-        </aside>
-      </div>
+      </SplitPane>
 
       {/* ---------------------------------------------- the decision bar */}
       <footer className="shrink-0 border-t border-line bg-surface px-4 py-2.5">

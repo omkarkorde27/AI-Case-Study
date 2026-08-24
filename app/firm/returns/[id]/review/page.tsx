@@ -6,9 +6,10 @@ import { Ref, ReturnField } from '@/lib/types';
 import { derivationsFor, getDocument, getInsight, getUser, traceField } from '@/lib/graph';
 import { SECTIONS } from '@/lib/seed/fixtures';
 import { useWork } from '@/lib/work/store';
-import { Button, Empty, Meta, cx } from '@/components/ds/primitives';
+import { Button, Count, Empty, Meta, Panel, cx } from '@/components/ds/primitives';
 import { Icon } from '@/components/ds/Icon';
-import { Value } from '@/components/ds/Value';
+import { SplitPane } from '@/components/ds/SplitPane';
+import { StateCode, STATE_META, Value } from '@/components/ds/Value';
 import { DocumentRender } from '@/components/docs/DocumentRender';
 import { TracePanel } from '@/components/trace/TracePanel';
 import { ExceptionQueue } from '@/components/work/ExceptionQueue';
@@ -47,7 +48,18 @@ export default function ReviewPage() {
 
 /* ------------------------------------------------------------------ *
  * The full form.
+ *
+ * A table, at the density a professional actually wants: 32px rows, hairline
+ * dividers, four columns that line up down the page. The centred 768px
+ * column it replaced was the shape of an article, and reading forty-seven
+ * form lines is not reading an article.
+ *
+ * The contrast is the point. Rows are as tight as legibility allows; the
+ * section headings above them get a whole line of air. Uniform medium
+ * spacing is what makes a dense tool read as a bland one.
  * ------------------------------------------------------------------ */
+
+type FilterKey = 'all' | 'open' | 'ai' | 'changed';
 
 function FormView({ returnId }: { returnId: string }) {
   const { get, set, push } = useUrlState();
@@ -63,12 +75,12 @@ function FormView({ returnId }: { returnId: string }) {
     return undefined;
   };
 
-
   const fields = workFields(returnId);
   const summary = exceptions(returnId);
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
-  const [exceptionsOnly, setExceptionsOnly] = useState(false);
 
+  // In the URL, so a filtered reading of a return is a link you can send.
+  const filter = (get('f') as FilterKey | null) ?? 'all';
   const selectedId = get('field');
 
   const derivedSource = useMemo(() => {
@@ -86,17 +98,39 @@ function FormView({ returnId }: { returnId: string }) {
   const page = Number(get('page') ?? derivedSource?.page ?? 1);
   const doc = docId ? getDocument(docId) : null;
 
-  const openCount = summary.open.length;
   const openKey = summary.open.map((e) => e.field.id).join(',');
+
+  /* Four readings of the same forty-seven lines. Every count is computed from
+     the work store, so a filter never promises rows it cannot show. */
+  const counts = useMemo(() => {
+    const openIds = new Set(openKey ? openKey.split(',') : []);
+    return {
+      all: fields.length,
+      open: fields.filter((f) => openIds.has(f.id)).length,
+      ai: fields.filter((f) => f.state === 'ai-unverified').length,
+      changed: fields.filter((f) => work.resolutions[f.id] || work.reviews[f.id]).length,
+    };
+  }, [fields, openKey, work.resolutions, work.reviews]);
 
   const bySection = useMemo(() => {
     const openIds = new Set(openKey ? openKey.split(',') : []);
+    const keep = (f: ReturnField) =>
+      filter === 'all' ? true
+      : filter === 'open' ? openIds.has(f.id)
+      : filter === 'ai' ? f.state === 'ai-unverified'
+      : !!(work.resolutions[f.id] || work.reviews[f.id]);
     return SECTIONS.map((s) => {
       const all = fields.filter((f) => f.sectionKey === s.key);
-      const flagged = all.filter((f) => openIds.has(f.id));
-      return { ...s, fields: exceptionsOnly ? flagged : all, total: all.length, exceptions: flagged.length };
-    }).filter((s) => s.fields.length > 0 || !exceptionsOnly);
-  }, [fields, exceptionsOnly, openKey]);
+      return {
+        ...s,
+        fields: all.filter(keep),
+        total: all.length,
+        exceptions: all.filter((f) => openIds.has(f.id)).length,
+      };
+    }).filter((s) => s.fields.length > 0);
+  }, [fields, filter, openKey, work.resolutions, work.reviews]);
+
+  const shown = bySection.reduce((n, s) => n + s.fields.length, 0);
 
   function selectField(f: ReturnField) {
     const trace = traceField(returnId, f.id);
@@ -107,119 +141,29 @@ function FormView({ returnId }: { returnId: string }) {
         ? { doc: first.input.documentId, page: String(first.input.page), region: first.input.regionId }
         : {}),
     }, { replace: true });
+    // No room for the trace rail below xl, so it opens over the top instead.
     if (typeof window !== 'undefined' && window.innerWidth < 1280) push({ type: 'field', id: f.id });
   }
 
+  const FILTERS: { key: FilterKey; label: string; n: number; tone: string }[] = [
+    { key: 'all', label: 'All lines', n: counts.all, tone: 'text-ink' },
+    { key: 'open', label: 'Needs a person', n: counts.open, tone: 'text-danger' },
+    { key: 'ai', label: 'Unverified AI', n: counts.ai, tone: 'text-ai' },
+    { key: 'changed', label: 'Touched', n: counts.changed, tone: 'text-ok' },
+  ];
+
   return (
-    <div className="flex h-full min-h-0">
-      <aside className="hidden w-48 shrink-0 flex-col border-r border-line bg-raised lg:flex">
-        <div className="border-b border-line px-2.5 py-2">
-          <Button variant="ghost" icon="arrowLeft" onClick={() => set({ mode: null, field: null })}>
-            Back to queue
-          </Button>
-        </div>
-        <nav className="flex-1 overflow-y-auto p-1.5">
-          {bySection.map((s) => (
-            <a key={s.key} href={`#section-${s.key}`}
-              className="flex items-center gap-1.5 rounded-sm px-2 py-1.5 text-xs text-ink-muted hover:bg-sunken hover:text-ink">
-              <span className="min-w-0 flex-1 truncate">{s.title}</span>
-              {s.exceptions > 0 && (
-                <span className="tnum rounded-xs bg-brand-soft px-1 text-[10px] font-medium text-brand">{s.exceptions}</span>
-              )}
-            </a>
-          ))}
-        </nav>
-        <div className="border-t border-line px-2.5 py-2">
-          <label className="flex cursor-pointer items-center gap-1.5 text-xs">
-            <input type="checkbox" checked={exceptionsOnly}
-              onChange={(e) => setExceptionsOnly(e.target.checked)}
-              className="size-3 accent-[var(--color-brand)]" />
-            <span className={exceptionsOnly ? 'font-medium text-ink' : 'text-ink-muted'}>
-              Exceptions only ({openCount})
-            </span>
-          </label>
-          <Meta className="mt-1 block leading-tight">Collapses the return to the lines that still need a person.</Meta>
-        </div>
-      </aside>
-
-      <div className="min-w-0 flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-3xl px-4 py-4">
-          {bySection.map((s) => {
-            const isCollapsed = collapsed.has(s.key);
-            return (
-              <section key={s.key} id={`section-${s.key}`} className="mb-3">
-                <button
-                  onClick={() => setCollapsed((c) => {
-                    const n = new Set(c);
-                    if (n.has(s.key)) n.delete(s.key); else n.add(s.key);
-                    return n;
-                  })}
-                  className="flex w-full items-center gap-2 rounded-t-md border border-line bg-raised px-3 py-2 text-left hover:bg-sunken"
-                >
-                  <Icon name={isCollapsed ? 'chevronRight' : 'chevronDown'} size={14} className="text-ink-subtle" />
-                  <h2 className="text-xs font-semibold tracking-wide text-ink uppercase">{s.title}</h2>
-                  <Meta className="ml-auto">
-                    {s.total} line{s.total === 1 ? '' : 's'}
-                    {s.exceptions > 0 && <span className="ml-1.5 font-medium text-brand">· {s.exceptions} need you</span>}
-                  </Meta>
-                </button>
-
-                {!isCollapsed && (
-                  <div className="rounded-b-md border border-t-0 border-line bg-surface">
-                    {s.fields.map((f) => {
-                      const selected = f.id === selectedId;
-                      const trace = traceField(returnId, f.id);
-                      const derivation = f.derivationId ? derivationsFor(returnId).find((d) => d.id === f.derivationId) : null;
-                      const resolution = work.resolutions[f.id];
-                      const original = f.state === 'overridden' && resolution?.kind === 'corrected'
-                        ? resolution.from
-                        : derivation?.supersededValue ?? null;
-                      return (
-                        <div key={f.id} className={cx(
-                          'flex items-center gap-3 border-b border-line px-3 py-1 last:border-0',
-                          selected && 'bg-brand-soft/50',
-                        )}>
-                          <span className="ident tnum w-9 shrink-0 text-xs text-ink-subtle">{f.line}</span>
-                          <span className="min-w-0 flex-1 truncate text-xs text-ink" title={f.label}>{f.label}</span>
-                          {f.needsRecompute && <Button variant="ghost" icon="refresh" onClick={() => recomputeLine(returnId, f.id)}>Recompute</Button>}
-                          {resolution && <Button variant="ghost" icon="undo" onClick={() => undo(returnId, f.id)}>Undo</Button>}
-                          <span className="w-44 shrink-0">
-                            <Value
-                              state={f.state} value={f.value} provenance={f.provenance}
-                              confidence={f.insightId ? getInsight(returnId, f.insightId)?.confidence : undefined}
-                              // Whoever actually verified it — not whoever is
-                              // looking at it. Reading the session user here made
-                              // every checked figure claim the current viewer's
-                              // initials, which is a false audit trail on the one
-                              // screen whose whole job is to be the audit trail.
-                              verifiedBy={f.state === 'ai-verified' ? verifierOf(f.id) : undefined}
-                              overriddenBy={f.state === 'overridden' ? user.initials : undefined}
-                              overriddenFrom={f.state === 'overridden' ? original : undefined}
-                              lockedReason={f.lockedReason}
-                              conflictCount={f.state === 'conflict' ? trace?.steps.length : undefined}
-                              needsRecompute={f.needsRecompute}
-                              stale={!!derivation?.staleSince}
-                              selected={selected}
-                              onSelect={() => selectField(f)}
-                              onCommit={(n) => correct(returnId, f.id, n)}
-                            />
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </section>
-            );
-          })}
-          <Meta className="block pb-6">Double-click any editable value to correct it in place. Nothing is persisted beyond this tab.</Meta>
-        </div>
-      </div>
-
-      <aside className="hidden w-[520px] shrink-0 flex-col border-l border-line bg-raised xl:flex">
-        {!selectedId ? (
-          <Empty icon="list" title="Select a line to trace it"
-            hint="Every number opens its full chain: the source document, the exact box, and any transformation applied along the way." />
+    <SplitPane
+      storageKey="trace"
+      initial={520}
+      min={400}
+      max={880}
+      right={
+        !selectedId ? (
+          <div className="grid h-full place-items-center">
+            <Empty icon="list" title="Select a line to trace it"
+              hint="Every number opens its full chain: the source document, the exact box, and any transformation applied along the way." />
+          </div>
         ) : (
           <>
             {doc && (
@@ -250,8 +194,181 @@ function FormView({ returnId }: { returnId: string }) {
               />
             </div>
           </>
-        )}
-      </aside>
-    </div>
+        )
+      }
+    >
+      <div className="h-full min-h-0 overflow-y-auto">
+        <div className="px-5 py-4">
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-2">
+            <h2 className="text-lg font-semibold tracking-tight text-ink">Return lines</h2>
+            <Meta className="ident tnum">{shown} of {counts.all} shown</Meta>
+
+            {/* Faceted, and in the URL. "Needs a person" is the view a preparer
+                actually lives in; the other three exist so that choosing it is
+                visibly a choice rather than the only thing on offer. */}
+            <div className="ml-auto flex flex-wrap items-center gap-1.5">
+              {FILTERS.map((f) => {
+                const on = filter === f.key;
+                return (
+                  <button
+                    key={f.key}
+                    onClick={() => set({ f: f.key === 'all' ? null : f.key }, { replace: true })}
+                    className={cx(
+                      'inline-flex h-7 items-center gap-1.5 rounded-sm px-2.5 text-xs font-medium transition-colors',
+                      on ? 'bg-brand-soft text-brand-ink ring-1 ring-brand-line'
+                         : 'text-ink-muted ring-1 ring-line hover:bg-sunken hover:text-ink',
+                    )}
+                  >
+                    {f.label}
+                    <span className={cx('tnum ident', on ? '' : f.n > 0 ? f.tone : 'text-ink-subtle')}>{f.n}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <Panel className="mt-3 overflow-hidden">
+            <table className="w-full table-fixed border-collapse">
+              <colgroup>
+                <col className="w-14" />
+                <col />
+                <col className="w-44" />
+                <col className="w-24" />
+              </colgroup>
+              <thead>
+                <tr className="border-b border-line bg-raised">
+                  {['Line', 'Description', 'Amount', 'State'].map((h, i) => (
+                    <th
+                      key={h}
+                      scope="col"
+                      className={cx(
+                        'px-3 py-1.5 text-2xs font-semibold tracking-widest text-ink-subtle uppercase',
+                        i === 2 ? 'text-right' : 'text-left',
+                      )}
+                    >
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+
+              {bySection.map((s) => {
+                const isCollapsed = collapsed.has(s.key);
+                return (
+                  <tbody key={s.key} id={`section-${s.key}`}>
+                    {/* The air. A section heading gets a full line of space
+                        above it precisely because the rows below are tight —
+                        the jump between the two is what makes the density
+                        read as a decision instead of an accident. */}
+                    <tr>
+                      <td colSpan={4} className="p-0">
+                        <button
+                          onClick={() => setCollapsed((c) => {
+                            const n = new Set(c);
+                            if (n.has(s.key)) n.delete(s.key); else n.add(s.key);
+                            return n;
+                          })}
+                          className="flex w-full items-center gap-2 px-3 pb-1.5 text-left"
+                          style={{ paddingTop: 'var(--section-air)' }}
+                        >
+                          <Icon name={isCollapsed ? 'chevronRight' : 'chevronDown'} size={14} className="text-ink-subtle" />
+                          <h3 className="text-sm font-semibold tracking-tight text-ink">{s.title}</h3>
+                          <Meta className="tnum">
+                            {s.fields.length === s.total ? s.total : `${s.fields.length} of ${s.total}`} lines
+                          </Meta>
+                          {s.exceptions > 0 && (
+                            <Count value={s.exceptions} tone="danger" label="need a person" />
+                          )}
+                        </button>
+                      </td>
+                    </tr>
+
+                    {!isCollapsed && s.fields.map((f) => {
+                      const selected = f.id === selectedId;
+                      const trace = traceField(returnId, f.id);
+                      const derivation = f.derivationId ? derivationsFor(returnId).find((d) => d.id === f.derivationId) : null;
+                      const resolution = work.resolutions[f.id];
+                      const original = f.state === 'overridden' && resolution?.kind === 'corrected'
+                        ? resolution.from
+                        : derivation?.supersededValue ?? null;
+                      return (
+                        <tr
+                          key={f.id}
+                          onClick={() => selectField(f)}
+                          style={{ height: 'var(--row-h)' }}
+                          className={cx(
+                            'cursor-pointer border-b border-line/70 border-l-2 transition-colors',
+                            // The state rule, moved from the value to the row.
+                            // Always 2px and always present, so nothing shifts
+                            // as a line changes state — only now it is a stripe
+                            // you can read down the table.
+                            STATE_META[f.state].rule,
+                            selected ? 'bg-brand-soft' : 'hover:bg-sunken',
+                          )}
+                        >
+                          <td className="ident tnum px-3 text-xs text-ink-subtle">{f.line}</td>
+                          <td className="truncate px-3 text-sm text-ink" title={f.label}>
+                            {f.label}
+                            {f.needsRecompute && (
+                              <Button variant="ghost" icon="refresh" className="ml-2 h-6"
+                                onClick={(e) => { e.stopPropagation(); recomputeLine(returnId, f.id); }}>
+                                Recompute
+                              </Button>
+                            )}
+                            {resolution && (
+                              <Button variant="ghost" icon="undo" className="ml-2 h-6"
+                                onClick={(e) => { e.stopPropagation(); undo(returnId, f.id); }}>
+                                Undo
+                              </Button>
+                            )}
+                          </td>
+                          <td className="px-3 font-mono">
+                            <Value
+                              bare
+                              state={f.state} value={f.value} provenance={f.provenance}
+                              confidence={f.insightId ? getInsight(returnId, f.insightId)?.confidence : undefined}
+                              // Whoever actually verified it — not whoever is
+                              // looking at it. Reading the session user here made
+                              // every checked figure claim the current viewer's
+                              // initials, which is a false audit trail on the one
+                              // screen whose whole job is to be the audit trail.
+                              verifiedBy={f.state === 'ai-verified' ? verifierOf(f.id) : undefined}
+                              overriddenBy={f.state === 'overridden' ? user.initials : undefined}
+                              overriddenFrom={f.state === 'overridden' ? original : undefined}
+                              lockedReason={f.lockedReason}
+                              conflictCount={f.state === 'conflict' ? trace?.steps.length : undefined}
+                              needsRecompute={f.needsRecompute}
+                              stale={!!derivation?.staleSince}
+                              selected={selected}
+                              onSelect={() => selectField(f)}
+                              onCommit={(n) => correct(returnId, f.id, n)}
+                            />
+                          </td>
+                          <td className="px-3">
+                            <StateCode
+                              state={f.state}
+                              verifiedBy={f.state === 'ai-verified' ? verifierOf(f.id) : undefined}
+                            />
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                );
+              })}
+            </table>
+          </Panel>
+
+          {shown === 0 && (
+            <Empty icon="check" title="No lines match this filter"
+              hint="Every line on this return falls outside the reading you have chosen." />
+          )}
+
+          <Meta className="mt-3 block pb-6">
+            Double-click any editable value to correct it in place. Nothing is persisted beyond this tab.
+          </Meta>
+        </div>
+      </div>
+    </SplitPane>
   );
 }

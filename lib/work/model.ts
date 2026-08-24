@@ -226,3 +226,29 @@ export function taxMFJ(taxableIncome: number): number {
   }
   return Math.round(tax);
 }
+
+/* ------------------------------------------------------------------ *
+ * The outcome.
+ *
+ * The one figure everybody in this product is actually asking about: is
+ * money coming back, and how much. Derived from the return's own outcome
+ * lines rather than stored anywhere, so a correction upstream moves it the
+ * moment it is made — which is the point. A headline number that can drift
+ * from the lines under it is worse than no headline number.
+ * ------------------------------------------------------------------ */
+
+export type Outcome = {
+  kind: 'refund' | 'owed' | 'even';
+  amount: number;
+  /** Client-safe. Says what the number means, never how it was computed. */
+  label: string;
+};
+
+export function outcomeOf(fields: ReturnField[]): Outcome {
+  const at = (line: string) => fields.find((f) => f.line === line)?.value ?? 0;
+  const refund = at('35a') || at('34');
+  const owed = at('37');
+  if (owed > 0) return { kind: 'owed', amount: owed, label: 'Estimated amount owed' };
+  if (refund > 0) return { kind: 'refund', amount: refund, label: 'Estimated refund' };
+  return { kind: 'even', amount: 0, label: 'Estimated outcome' };
+}

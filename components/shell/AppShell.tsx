@@ -5,8 +5,8 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { getUser, resolveRef } from '@/lib/graph';
 import { parseRefKey } from '@/lib/types';
-import { Avatar, Button, cx, Meta, Tag } from '@/components/ds/primitives';
-import { Icon } from '@/components/ds/Icon';
+import { Avatar, cx, Meta, Tag } from '@/components/ds/primitives';
+import { Icon, IconName } from '@/components/ds/Icon';
 import { CommandPalette } from './CommandPalette';
 import { CLIENT_NAV, FIRM_NAV, NavSpec, UTILITY_NAV } from './nav';
 import { canPreviewAsClient, useSession } from './session';
@@ -42,8 +42,11 @@ export function AppShell({
           return — depends on this never being ambiguous. */}
       {(personal || viewAsClient) && (
         <div className={cx(
-          'flex h-6 shrink-0 items-center justify-center gap-2 text-xs font-medium',
-          personal ? 'bg-warn text-white' : 'bg-ai text-white',
+          'flex h-6 shrink-0 items-center justify-center gap-2 text-xs font-medium text-white',
+          // Two chrome hues of their own. This band used to render `warn` and
+          // `ai` — "someone is late" and "a machine made this" — about which
+          // hat a person is wearing, which is neither.
+          personal ? 'bg-mode-personal' : 'bg-mode-preview',
         )}>
           <Icon name={personal ? 'user' : 'eye'} size={14} />
           {personal
@@ -61,7 +64,9 @@ export function AppShell({
       <TopBar />
 
       <div className="flex min-h-0 flex-1">
-        <nav className="flex w-52 shrink-0 flex-col border-r border-line bg-raised">
+        {/* The rail is chrome. Near-black so it stops competing with the
+            return for attention: the work is the only lit thing on screen. */}
+        <nav className="chrome flex w-52 shrink-0 flex-col border-r border-chrome-line">
           <div className="flex-1 overflow-y-auto p-2">
             <ul className="space-y-px">
               {items.map((item) => {
@@ -79,14 +84,14 @@ export function AppShell({
                     <li key={item.href}>
                       <span
                         title={reason}
-                        className="flex cursor-not-allowed items-center gap-2 rounded-sm px-2 py-1.5 text-xs text-ink-subtle"
+                        className="flex cursor-not-allowed items-center gap-2 rounded-sm px-2 py-1.5 text-xs text-chrome-subtle"
                       >
                         <Icon name={item.icon} size={14} />
                         <span className="flex-1">{item.label}</span>
                         <Icon name="lock" size={14} />
                       </span>
                       {/* The reason is shown, not merely implied by greying. */}
-                      <span className="block px-2 pb-1 text-[10px] leading-tight text-ink-subtle">{reason}</span>
+                      <span className="block px-2 pb-1 text-2xs leading-tight text-chrome-subtle">{reason}</span>
                     </li>
                   );
                 }
@@ -95,8 +100,10 @@ export function AppShell({
                     <Link
                       href={item.href}
                       className={cx(
-                        'flex items-center gap-2 rounded-sm px-2 py-1.5 text-xs transition-colors',
-                        active ? 'bg-brand-soft font-medium text-brand-ink' : 'text-ink-muted hover:bg-sunken hover:text-ink',
+                        'flex items-center gap-2 rounded-sm px-2 py-1.5 text-sm transition-colors',
+                        active
+                          ? 'bg-chrome-active font-medium text-chrome-ink'
+                          : 'text-chrome-muted hover:bg-chrome-raised hover:text-chrome-ink',
                       )}
                     >
                       <Icon name={item.icon} size={14} />
@@ -110,7 +117,7 @@ export function AppShell({
             <ContextRail />
           </div>
 
-          <div className="shrink-0 border-t border-line p-2">
+          <div className="shrink-0 border-t border-chrome-line p-2">
             <ul className="space-y-px">
               {UTILITY_NAV.map((item) => (
                 <li key={item.href}>
@@ -118,7 +125,9 @@ export function AppShell({
                     href={item.href}
                     className={cx(
                       'flex items-center gap-2 rounded-sm px-2 py-1 text-xs transition-colors',
-                      pathname === item.href ? 'bg-sunken text-ink' : 'text-ink-subtle hover:bg-sunken hover:text-ink-muted',
+                      pathname === item.href
+                        ? 'bg-chrome-raised text-chrome-ink'
+                        : 'text-chrome-subtle hover:bg-chrome-raised hover:text-chrome-muted',
                     )}
                   >
                     <Icon name={item.icon} size={14} />
@@ -138,6 +147,28 @@ export function AppShell({
   );
 }
 
+/* A button that lives on near-black. The work-surface Button's `ghost` and
+   `primary` are tuned for paper; dropping them onto the chrome gave an
+   invisible label and a floating blue box. */
+function ChromeButton({
+  on, icon, children, ...rest
+}: React.ButtonHTMLAttributes<HTMLButtonElement> & { on?: boolean; icon: IconName }) {
+  return (
+    <button
+      {...rest}
+      className={cx(
+        'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-sm px-2.5 text-sm font-medium whitespace-nowrap transition-colors',
+        on
+          ? 'bg-brand text-white hover:bg-brand-hover'
+          : 'text-chrome-muted hover:bg-chrome-raised hover:text-chrome-ink',
+      )}
+    >
+      <Icon name={icon} size={14} />
+      {children}
+    </button>
+  );
+}
+
 function TopBar() {
   const session = useSession();
   const { user, workspace, viewAsClient } = session;
@@ -149,47 +180,50 @@ function TopBar() {
   const previewable = canPreviewAsClient(pathname);
 
   return (
-    <header className="flex h-11 shrink-0 items-center gap-3 border-b border-line bg-surface px-3">
-      <Link href="/" className="flex items-center gap-1.5 font-semibold text-ink">
-        <span className="grid size-5 place-items-center rounded-xs bg-brand text-[11px] text-white">M</span>
-        <span className="text-sm tracking-tight">Meridian</span>
+    <header className="chrome flex h-12 shrink-0 items-center gap-3 border-b border-chrome-line px-3">
+      <Link href="/" className="flex shrink-0 items-center gap-1.5 font-semibold text-chrome-ink">
+        <span className="grid size-5 place-items-center rounded-xs bg-brand text-2xs text-white">M</span>
+        <span className="text-base tracking-tight">Meridian</span>
       </Link>
 
-      <span className="rounded-xs border border-line bg-sunken px-1.5 py-px text-xs text-ink-subtle">
+      <span className="hidden shrink-0 rounded-xs bg-chrome-raised px-1.5 py-px text-xs text-chrome-subtle md:inline">
         Prototype · simulated data
       </span>
 
+      {/* ⌘K is the primary way to move around this product, so it is the
+          largest thing in the bar and it sits in the middle where a browser
+          puts its address field. Burying it behind a 56px search box on the
+          right said "this is a page with a filter on it". */}
       <button
-        onClick={() => {
-          const ev = new KeyboardEvent('keydown', { key: 'k', metaKey: true, bubbles: true });
-          window.dispatchEvent(ev);
-        }}
-        className="ml-auto flex h-7 w-56 items-center gap-2 rounded-sm border border-line bg-raised px-2 text-xs text-ink-subtle hover:border-line-strong"
+        onClick={() => window.dispatchEvent(new CustomEvent('meridian:palette'))}
+        className="mx-auto flex h-8 w-full max-w-lg items-center gap-2 rounded-sm bg-chrome-raised px-2.5 text-sm text-chrome-subtle ring-1 ring-transparent transition-colors hover:text-chrome-muted hover:ring-chrome-line"
       >
         <Icon name="search" size={14} />
-        <span className="flex-1 text-left">Search everything</span>
-        <kbd className="rounded-xs border border-line px-1 font-sans">⌘K</kbd>
+        <span className="flex-1 truncate text-left">Jump to a return, document, line or thread</span>
+        <kbd className="rounded-xs bg-chrome px-1 py-px font-sans text-xs text-chrome-muted">⌘K</kbd>
       </button>
+
+      <span className="hidden h-5 w-px shrink-0 bg-chrome-line lg:block" />
 
       {/* Only where there is a client to view as. On Today or the returns list
           there is no single client whose view this could be, and offering it
           there is what let a reviewer preview himself into a return he does not
           have. */}
       {user.side === 'firm' && previewable && (
-        <Button
-          variant={viewAsClient ? 'primary' : 'ghost'}
+        <ChromeButton
+          on={viewAsClient}
           icon="eye"
           onClick={() => session.setViewAsClient(!viewAsClient)}
           title="Render this screen exactly as the client sees it"
         >
           View as client
-        </Button>
+        </ChromeButton>
       )}
 
       {/* Challenge 05's named case: a firm employee with a personal return. */}
       {user.personalReturnId && (
-        <Button
-          variant={workspace === 'personal' ? 'primary' : 'ghost'}
+        <ChromeButton
+          on={workspace === 'personal'}
           icon="swap"
           onClick={() => {
             const next = workspace === 'personal' ? 'firm' : 'personal';
@@ -198,14 +232,14 @@ function TopBar() {
           }}
         >
           {workspace === 'personal' ? 'Firm workspace' : 'My return'}
-        </Button>
+        </ChromeButton>
       )}
 
       <div className="relative">
-        <button onClick={() => setMenu((v) => !v)} className="flex items-center gap-1.5 rounded-sm px-1 py-1 hover:bg-sunken">
+        <button onClick={() => setMenu((v) => !v)} className="flex items-center gap-1.5 rounded-sm px-1 py-1 hover:bg-chrome-raised">
           <Avatar initials={user.initials} tone={user.side === 'client' ? 'client' : 'brand'} />
-          <span className="text-xs text-ink-muted">{user.name.split(' ')[0]}</span>
-          <Icon name="chevronDown" size={14} className="text-ink-subtle" />
+          <span className="text-sm text-chrome-muted">{user.name.split(' ')[0]}</span>
+          <Icon name="chevronDown" size={14} className="text-chrome-subtle" />
         </button>
         {menu && (
           <>
@@ -255,6 +289,11 @@ function TopBar() {
  * arrive by being touched, can be pinned to stay, and survive navigation
  * between workspaces.
  */
+const TYPE_CODE: Record<string, string> = {
+  return: 'rtn', document: 'doc', thread: 'thr', task: 'tsk',
+  field: 'fld', question: 'qst', client: 'cli',
+};
+
 function ContextRail() {
   const { workingSet, pinned, pin, unpin, clearWorkingSet } = useSession();
   const router = useRouter();
@@ -262,10 +301,10 @@ function ContextRail() {
   if (keys.length === 0) return null;
 
   return (
-    <div className="mt-4 border-t border-line pt-2">
-      <div className="flex items-center justify-between px-2 pb-1">
-        <Meta className="font-semibold tracking-wide uppercase">Working set</Meta>
-        <button onClick={clearWorkingSet} className="text-[10px] text-ink-subtle hover:text-ink">clear</button>
+    <div className="mt-5 border-t border-chrome-line pt-2.5">
+      <div className="flex items-center justify-between px-2 pb-1.5">
+        <span className="text-2xs font-semibold tracking-widest text-chrome-subtle uppercase">Working set</span>
+        <button onClick={clearWorkingSet} className="text-2xs text-chrome-subtle hover:text-chrome-ink">clear</button>
       </div>
       <ul className="space-y-px">
         {keys.map((key) => {
@@ -277,12 +316,14 @@ function ContextRail() {
             : r.type === 'thread' && res.returnId ? `/firm/returns/${res.returnId}/review?stack=${key}`
             : res.returnId ? `/firm/returns/${res.returnId}/review?stack=${key}` : '#';
           return (
-            <li key={key} className="group flex items-center gap-1 rounded-sm px-2 py-1 hover:bg-sunken">
-              <Icon
-                name={r.type === 'document' ? 'doc' : r.type === 'thread' ? 'message' : r.type === 'task' ? 'task' : 'list'}
-                size={14} className="shrink-0 text-ink-subtle"
-              />
-              <button onClick={() => router.push(href)} className="min-w-0 flex-1 truncate text-left text-[11px] text-ink-muted hover:text-ink">
+            <li key={key} className="group flex items-center gap-2 rounded-sm px-2 py-1 hover:bg-chrome-raised">
+              {/* A three-letter type code rather than an icon. It names the
+                  kind in words, and because every code is the same width the
+                  titles beside them form a column instead of a ragged edge. */}
+              <span className="ident w-7 shrink-0 text-2xs tracking-wider text-chrome-subtle uppercase">
+                {TYPE_CODE[r.type] ?? 'OBJ'}
+              </span>
+              <button onClick={() => router.push(href)} className="min-w-0 flex-1 truncate text-left text-xs text-chrome-muted hover:text-chrome-ink">
                 {res.title}
               </button>
               <button
@@ -290,7 +331,7 @@ function ContextRail() {
                 className={cx('shrink-0 opacity-0 transition-opacity group-hover:opacity-100', isPinned && 'opacity-100')}
                 title={isPinned ? 'Unpin' : 'Pin to keep'}
               >
-                <Icon name="pin" size={14} className={isPinned ? 'text-brand' : 'text-ink-subtle'} />
+                <Icon name="pin" size={14} className={isPinned ? 'text-brand-bright' : 'text-chrome-subtle'} />
               </button>
             </li>
           );

@@ -227,3 +227,101 @@ export function Avatar({ initials, tone = 'neutral', size = 22 }: { initials: st
     </span>
   );
 }
+
+/* ---------------------------------------------------------------- Money
+
+   The figure a screen is about, rendered so it cannot be mistaken for a
+   label. Mono and tabular because a tax figure is a quantity you compare
+   down a column, not prose; tight tracking because at display size the
+   default mono spacing reads as a licence plate.
+
+   `display` is for ONE figure per screen — the refund, the liability, the
+   number under discussion. Two of them and neither is the answer.          */
+
+export function Money({
+  value, size = 'md', tone = 'ink', prefix = '$', className, title,
+}: {
+  value: number | null;
+  size?: 'display' | 'xl' | 'lg' | 'md' | 'sm';
+  tone?: 'ink' | 'ok' | 'danger' | 'muted' | 'inverse';
+  prefix?: string;
+  className?: string;
+  title?: string;
+}) {
+  const sizes = {
+    display: 'text-4xl font-semibold',
+    xl: 'text-3xl font-semibold',
+    lg: 'text-2xl font-semibold',
+    md: 'text-lg font-semibold',
+    sm: 'text-sm font-medium',
+  };
+  const tones = {
+    ink: 'text-ink', ok: 'text-ok', danger: 'text-danger',
+    muted: 'text-ink-muted', inverse: 'text-chrome-ink',
+  };
+  const abs = value === null ? null : Math.abs(value);
+  return (
+    <span
+      title={title}
+      className={cx('tnum inline-flex items-baseline font-mono whitespace-nowrap', sizes[size], tones[tone], className)}
+    >
+      {value === null ? (
+        <span className="font-sans">—</span>
+      ) : (
+        <>
+          {value < 0 && '−'}
+          <span className={cx('opacity-55', size === 'display' && 'text-3xl', size === 'xl' && 'text-2xl')}>{prefix}</span>
+          {abs!.toLocaleString('en-US')}
+        </>
+      )}
+    </span>
+  );
+}
+
+/* ------------------------------------------------------- SegmentedControl
+
+   Two or three views over the SAME data, where the reader must be able to
+   get back as cheaply as they got in. A one-way "open the full form" link
+   with the exit tucked in a corner is how people end up clicking the tab
+   they are already on to escape.
+
+   The rule: if a control takes you into a view, it stays on screen inside
+   that view with the current option marked. */
+
+export function SegmentedControl<T extends string>({
+  value, options, onChange, className, ariaLabel,
+}: {
+  value: T;
+  options: { value: T; label: string; icon?: IconName; title?: string }[];
+  onChange: (v: T) => void;
+  className?: string;
+  ariaLabel?: string;
+}) {
+  return (
+    <div
+      role="radiogroup"
+      aria-label={ariaLabel}
+      className={cx('inline-flex items-center gap-0.5 rounded-sm bg-sunken p-0.5 ring-1 ring-line', className)}
+    >
+      {options.map((o) => {
+        const on = o.value === value;
+        return (
+          <button
+            key={o.value}
+            role="radio"
+            aria-checked={on}
+            title={o.title}
+            onClick={() => onChange(o.value)}
+            className={cx(
+              'inline-flex h-6 items-center gap-1.5 rounded-xs px-2 text-xs font-medium transition-colors',
+              on ? 'bg-surface text-ink shadow-[0_1px_2px_rgba(16,24,40,0.08)]' : 'text-ink-muted hover:text-ink',
+            )}
+          >
+            {o.icon && <Icon name={o.icon} size={14} />}
+            {o.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}

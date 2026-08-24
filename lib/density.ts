@@ -7,7 +7,7 @@
  * overlaps itself. Declaring the numbers once is what stops the two drifting.
  */
 export const ROW_H = {
-  dense: 36,        /* 9 × 4px  — firm surfaces */
+  dense: 32,        /* 8 × 4px  — firm surfaces */
   comfortable: 44,  /* 11 × 4px — client surfaces, the touch-target floor */
 } as const;
 

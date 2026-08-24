@@ -6,7 +6,7 @@ import { AppShell } from '@/components/shell/AppShell';
 import { Avatar, Button, Chip, Count, Meta, Panel, PanelHeader, Tag } from '@/components/ds/primitives';
 import { Icon } from '@/components/ds/Icon';
 import {
-  BAND_META, CLIENT_STATE_META, PROVENANCE_META, STATE_META, Value, ConfidenceDot, bandOf,
+  BAND_META, CLIENT_STATE_META, PROVENANCE_META, STATE_META, StateCode, Value, ConfidenceDot, bandOf,
 } from '@/components/ds/Value';
 
 /* ==================================================================
@@ -68,9 +68,10 @@ function StatesTable() {
         icon="grid" title="Nine value states"
         subtitle="Each carries an icon and a shape, not only a colour — so it survives greyscale, colour-blindness and video compression."
       />
-      <div className="grid grid-cols-[190px_150px_1fr] items-center gap-x-3 border-b border-line bg-raised px-3 py-1.5">
+      <div className="grid grid-cols-[190px_150px_70px_1fr] items-center gap-x-3 border-b border-line bg-raised px-3 py-1.5">
         <Meta className="font-semibold tracking-wide uppercase">State</Meta>
-        <Meta className="font-semibold tracking-wide uppercase">Rendering</Meta>
+        <Meta className="font-semibold tracking-wide uppercase">Inline</Meta>
+        <Meta className="font-semibold tracking-wide uppercase">Column</Meta>
         <Meta className="font-semibold tracking-wide uppercase">Meaning</Meta>
       </div>
       {(Object.keys(STATE_META) as ValueState[]).map((state) => {
@@ -81,7 +82,7 @@ function StatesTable() {
           <div key={state} className="border-b border-line last:border-0">
             <div
               onClick={() => setSelected(open ? null : state)}
-              className="grid cursor-pointer grid-cols-[190px_150px_1fr] items-center gap-x-3 px-3 py-2 hover:bg-sunken"
+              className="grid cursor-pointer grid-cols-[190px_150px_70px_1fr] items-center gap-x-3 px-3 py-2 hover:bg-sunken"
             >
               <span className="flex items-center gap-1.5">
                 <Icon name={open ? 'chevronDown' : 'chevronRight'} size={14} className="text-ink-subtle" />
@@ -89,6 +90,14 @@ function StatesTable() {
               </span>
               <span className="w-[150px]">
                 <Value state={state} value={ex.value} {...ex.props} />
+              </span>
+              {/* The second rendering. In a dense table the state reads better
+                  down a column than beside each figure, so the vocabulary has
+                  a terse form — same nine meanings, not a tenth. Wrapped, not
+                  bare: `readonly` renders nothing at all, and a grid cell that
+                  disappears takes the next column with it. */}
+              <span>
+                <StateCode state={state} verifiedBy="ml" />
               </span>
               <span className="text-xs text-ink-muted">{meta.meaning}</span>
             </div>
@@ -104,7 +113,8 @@ function StatesTable() {
       <p className="border-t border-line px-3 py-2 text-2xs text-ink-subtle">
         The same nine states appear on the return review grid, the questionnaire,
         document metadata, the dashboard queue and the client summary. Five screens,
-        one vocabulary.
+        one vocabulary — and where the surface is a table, the accent rule moves
+        from the figure to the row so the column above reads as a stripe.
       </p>
     </Panel>
   );

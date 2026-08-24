@@ -109,8 +109,16 @@ export function CommandPalette() {
       }
       if (e.key === 'Escape') setOpen(false);
     }
+    // The bar's ⌘K button used to forge a KeyboardEvent to reach this handler.
+    // It worked, which is the problem with it: a synthetic keystroke is a
+    // fragile way to say "open the palette" when a named event says it.
+    function onRequest() { setQ(''); setCursor(0); setOpen(true); }
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener('meridian:palette', onRequest);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('meridian:palette', onRequest);
+    };
   }, []);
 
   const scoped = useMemo(
@@ -155,8 +163,8 @@ export function CommandPalette() {
               if (e.key === 'Enter' && flat[cursor]) { setOpen(false); router.push(flat[cursor].href); }
             }}
             placeholder={effectiveSide === 'client'
-              ? 'Search your documents and messages…'
-              : 'Search returns, documents, conversations, tasks…'}
+              ? 'Jump to a document or a message…'
+              : 'Jump to a return, document, line or thread…'}
             className="h-11 flex-1 bg-transparent text-sm outline-none placeholder:text-ink-subtle"
           />
           <kbd className="rounded-xs border border-line px-1 text-2xs text-ink-subtle">esc</kbd>

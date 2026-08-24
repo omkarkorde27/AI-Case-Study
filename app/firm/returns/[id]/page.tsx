@@ -69,8 +69,6 @@ export default function ReturnOverview() {
     ...work.events.filter((e) => e.returnId === returnId).map((e) => ({ at: e.at, summary: e.summary, who: getUser(e.actorId)?.name ?? '' })),
   ].sort((a, b) => +new Date(b.at) - +new Date(a.at)).slice(0, 6);
 
-  const pct = summary.total === 0 ? 100 : Math.round((summary.cleared.length / summary.total) * 100);
-
   return (
     <div className="h-full min-h-0 overflow-y-auto">
       <div className="mx-auto max-w-5xl space-y-4 px-5 py-5">
@@ -152,15 +150,13 @@ export default function ReturnOverview() {
 
           </div>
 
+          {/* The bar that used to sit here is now in the return header, where it
+              is visible from every tab. What is left is the breakdown, which
+              the header deliberately does not carry: one measure up there, its
+              parts down here. */}
           {summary.total > 0 && (
             <div className="border-t border-line px-4 py-2.5">
-              <div className="flex items-center gap-3">
-                <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-sunken">
-                  <span className="block h-full rounded-full bg-ok transition-all duration-500" style={{ width: `${pct}%` }} />
-                </span>
-                <Meta className="tnum shrink-0">{summary.cleared.length} of {summary.total} cleared</Meta>
-              </div>
-              <div className="mt-1.5 flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap gap-1.5">
                 {summary.open.length > 0 && <Chip tone="ai" icon="sparkle">{summary.open.length} need a decision</Chip>}
                 {summary.waiting.length > 0 && <Chip tone="warn" icon="clock">{summary.waiting.length} waiting on {contact?.name.split(' ')[0]}</Chip>}
                 {summary.cleared.length > 0 && <Chip tone="ok" icon="check">{summary.cleared.length} cleared</Chip>}

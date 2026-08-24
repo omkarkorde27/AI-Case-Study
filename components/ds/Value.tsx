@@ -129,6 +129,72 @@ const STATE_DOT: Partial<Record<ValueState, string>> = {
   conflict: 'bg-danger',
 };
 
+/* ------------------------------------------------------------------ *
+ * The state, as a column.
+ *
+ * In a dense table the affordance is more useful read down than read inline:
+ * "which of these forty-seven lines still needs a person" is answered by a
+ * stripe of codes, not by forty-seven icons scattered beside forty-seven
+ * numbers. Same nine states, same meanings — a second rendering of the one
+ * vocabulary, not a second vocabulary.
+ *
+ * Terse and monospaced on purpose. These are the interface's own shorthand,
+ * the way a form line number is; spelling them out would make the column
+ * wider than the descriptions it sits beside.
+ * ------------------------------------------------------------------ */
+
+export const STATE_CODE: Record<ValueState, string> = {
+  readonly: '',
+  derived: '∑',
+  editable: 'edit',
+  'ai-unverified': 'ai',
+  'ai-verified': 'ai',
+  'needs-approval': 'review',
+  locked: 'lock',
+  conflict: '≠',
+  overridden: 'ovrd',
+};
+
+const CODE_TONE: Record<ValueState, string> = {
+  readonly: 'text-ink-subtle',
+  derived: 'text-ink-subtle',
+  editable: 'text-ink-subtle',
+  'ai-unverified': 'text-ai',
+  'ai-verified': 'text-ok',
+  'needs-approval': 'text-warn',
+  locked: 'text-ink-subtle',
+  conflict: 'text-danger',
+  overridden: 'text-ink-muted',
+};
+
+export function StateCode({
+  state, verifiedBy, audience = 'firm', className,
+}: {
+  state: ValueState;
+  /** Whoever actually signed it off. Appended so the column reads "ai ✓ ml". */
+  verifiedBy?: string;
+  audience?: 'firm' | 'client';
+  className?: string;
+}) {
+  const code = STATE_CODE[state];
+  if (!code) return null;
+  const meta = audience === 'client' ? CLIENT_STATE_META[state] : STATE_META[state];
+  return (
+    <span
+      title={`${meta.label} — ${meta.meaning}`}
+      className={cx('ident inline-flex items-center gap-1 text-2xs tracking-wider uppercase', CODE_TONE[state], className)}
+    >
+      {code}
+      {state === 'ai-verified' && verifiedBy && (
+        <>
+          <Icon name="check" size={14} className="-mx-0.5" />
+          <span className="text-ink-subtle">{verifiedBy}</span>
+        </>
+      )}
+    </span>
+  );
+}
+
 export function ConfidenceDot({ confidence, className }: { confidence: number; className?: string }) {
   const band = bandOf(confidence);
   return (
@@ -162,13 +228,20 @@ export type ValueProps = {
   onCommit?: (next: number) => void;
   /** Capability gate — a denial shows the reason rather than merely disabling. */
   editDeniedReason?: string;
+  /**
+   * Table context. The row already carries the accent rule and a STATE column
+   * already carries the marker, so the figure renders alone rather than
+   * stating its state three times in twelve pixels. The state model is
+   * untouched — this changes only which of its parts this instance draws.
+   */
+  bare?: boolean;
   className?: string;
 };
 
 export function Value({
   state, value, text, audience = 'firm', confidence, verifiedBy, overriddenFrom, overriddenBy,
   lockedReason, conflictCount, needsRecompute, stale,
-  align = 'right', selected, onSelect, onCommit, editDeniedReason, className,
+  align = 'right', selected, onSelect, onCommit, editDeniedReason, bare, className,
 }: ValueProps) {
   const meta = STATE_META[state];
   const [editing, setEditing] = useState(false);
@@ -238,8 +311,9 @@ export function Value({
           : `${meta.label} — ${meta.meaning}`
       }
       className={cx(
-        'group/value flex w-full items-center gap-1.5 border-l-2 py-0.5 pl-1.5 pr-1 text-sm transition-colors',
-        meta.rule,
+        'group/value flex w-full items-center gap-1.5 py-0.5 text-sm transition-colors',
+        bare ? 'pr-0.5 pl-0' : 'border-l-2 pr-1 pl-1.5',
+        !bare && meta.rule,
         align === 'right' ? 'justify-end text-right' : 'justify-start text-left',
         (meta.interactive || onSelect) && 'cursor-pointer hover:bg-sunken',
         selected && 'bg-brand-soft hover:bg-brand-soft',
@@ -277,6 +351,7 @@ export function Value({
         {display}
       </span>
 
+      {bare ? null : (
       <span className="flex min-w-5 shrink-0 items-center justify-start gap-0.5">
         {verifiedBy && <span className="text-xs font-semibold text-ok">{verifiedBy}</span>}
         {overriddenBy && <span className="text-xs font-semibold text-ink-subtle">{overriddenBy}</span>}
@@ -287,6 +362,7 @@ export function Value({
           <Icon name={meta.icon} size={14} className={meta.iconClass} />
         )}
       </span>
+      )}
     </Wrapper>
   );
 }
