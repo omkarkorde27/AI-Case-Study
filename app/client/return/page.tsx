@@ -44,7 +44,7 @@ export default function ClientReturnPage() {
           </p>
         </header>
 
-        <Panel className="border-ok-line">
+        <Panel className="ring-ok-line">
           <div className="px-5 py-5">
             <Meta className="font-semibold tracking-wide uppercase">
               {refund >= 0 ? 'Expected refund' : 'Expected to owe'}

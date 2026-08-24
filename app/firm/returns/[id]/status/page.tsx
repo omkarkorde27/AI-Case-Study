@@ -115,7 +115,7 @@ export default function StatusPage() {
           </Panel>
 
           {/* Rendered at client density, with internal blockers withheld. */}
-          <Panel data-density="comfortable" className="border-brand-line">
+          <Panel data-density="comfortable" className="ring-brand-line">
             <PanelHeader
               icon="eye" title="What the client sees"
               actions={<Chip tone="warn">Comfortable</Chip>}

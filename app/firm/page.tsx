@@ -231,7 +231,7 @@ export default function TodayPage() {
                 does not double as "open it". */}
             <div
               {...asCard(() => router.push(hrefFor(top)))}
-              className="mt-1.5 flex cursor-pointer flex-wrap items-center gap-3 rounded-md border border-brand-line bg-surface px-3.5 py-3 transition-colors hover:border-brand focus-visible:border-brand focus-visible:outline-2 focus-visible:outline-brand"
+              className="mt-1.5 flex cursor-pointer flex-wrap items-center gap-3 rounded-lg bg-surface px-3.5 py-3 shadow-[0_1px_2px_rgba(16,24,40,0.04),0_4px_12px_-2px_rgba(16,24,40,0.06)] ring-1 ring-brand-line transition-shadow hover:shadow-[0_1px_3px_rgba(16,24,40,0.08),0_8px_20px_-4px_rgba(16,24,40,0.10)] hover:ring-brand"
             >
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold text-ink">{getClient(top.rtn.clientId)?.name}</p>
@@ -464,7 +464,7 @@ function ManagerView({ rows }: { rows: Row[] }) {
       {byPerson.map((p) => (
         <Panel key={p.user.id}>
           <PanelHeader
-            title={<span className="flex items-center gap-2 normal-case"><Avatar initials={p.user.initials} size={20} tone="brand" />{p.user.name}</span>}
+            title={<span className="flex items-center gap-2"><Avatar initials={p.user.initials} size={20} tone="brand" />{p.user.name}</span>}
             subtitle={p.user.title}
             actions={<Count value={p.rows.length} tone={p.urgent > 2 ? 'danger' : 'neutral'} label="returns" />}
           />

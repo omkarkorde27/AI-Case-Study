@@ -229,7 +229,7 @@ export default function ClientItemPage() {
                they can tell instantly whether the page in front of them is
                their W-2. This is also the first time the product demonstrates
                it can read — before anybody claims it. */
-            <Panel className="border-ok-line">
+            <Panel className="ring-ok-line">
               <PanelHeader
                 icon="check"
                 title="This is what we have"
@@ -251,7 +251,7 @@ export default function ClientItemPage() {
               </div>
             </Panel>
           ) : (
-            <Panel className="border-dashed">
+            <Panel className="border border-dashed border-line-strong ring-0">
               <div className="px-4 py-8 text-center">
                 <Icon name="plus" size={22} className="mx-auto text-ink-subtle" />
                 <p className="mt-2 text-sm font-medium text-ink">Drop the document here</p>
@@ -332,7 +332,7 @@ export default function ClientItemPage() {
           </div>
 
           {deferring && (
-            <Panel className="mt-3 border-warn-line">
+            <Panel className="mt-3 ring-warn-line">
               <div className="px-4 py-3">
                 <p className="text-xs text-ink">
                   We will tell {preparer?.name.split(' ')[0]} you are on it and move the date, so this
@@ -393,7 +393,7 @@ function ReturnSummary({ returnId }: { returnId: string }) {
   };
 
   return (
-    <Panel className="border-ok-line">
+    <Panel className="ring-ok-line">
       <div className="border-b border-line px-5 py-5">
         <Meta className="font-semibold tracking-wide uppercase">
           {refund >= 0 ? 'Your refund' : 'Amount you owe'}

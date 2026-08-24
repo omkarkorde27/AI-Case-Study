@@ -55,7 +55,7 @@ export default function ClientDocuments() {
         </header>
 
         {wanted.length > 0 && (
-          <Panel className="border-brand-line">
+          <Panel className="ring-brand-line">
             <PanelHeader
               icon="clock"
               title={`Still needed — ${wanted.length}`}

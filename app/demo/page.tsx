@@ -216,7 +216,7 @@ export default function DemoPage() {
           {CHALLENGES.map((c) => (
             <Panel key={c.n}>
               <PanelHeader
-                title={<span className="flex items-baseline gap-2 normal-case">
+                title={<span className="flex items-baseline gap-2">
                   <span className="tnum text-ink-subtle">{c.n}</span>
                   <span className="text-sm">{c.title}</span>
                 </span>}

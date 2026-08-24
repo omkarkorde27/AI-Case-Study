@@ -65,7 +65,7 @@ export default function ClientQuestions() {
         {/* Every questionnaire gets the bar, not only a new client's. A form
             that records answers and then says nothing leaves you unsure whether
             you are done. */}
-        <Panel className={sent ? 'border-ok-line' : 'border-brand-line'}>
+        <Panel className={sent ? 'ring-ok-line' : 'ring-brand-line'}>
             <div className="flex flex-wrap items-center gap-3 px-4 py-3.5">
               <Icon
                 name={sent ? 'check' : 'task'}

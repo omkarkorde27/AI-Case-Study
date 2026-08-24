@@ -40,7 +40,7 @@ export function ExceptionConversation({
         const overdue = openRequest && daysBetween(openRequest.dueDate) < 0;
         const last = thread.messages.slice(-2);
         return (
-          <Panel key={thread.id} className={overdue ? 'border-warn-line' : undefined}>
+          <Panel key={thread.id} className={overdue ? 'ring-warn-line' : undefined}>
             <PanelHeader
               icon="message"
               title="Conversation about this"

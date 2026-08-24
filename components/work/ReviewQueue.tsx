@@ -71,7 +71,7 @@ export function ReviewQueue({ returnId, readOnly = false }: { returnId: string; 
 
         {/* The rule that shapes this screen, said once rather than repeated
             under all six cards. */}
-        <p className="flex items-start gap-1.5 rounded-sm border border-line bg-sunken px-3 py-2 text-xs text-ink-muted">
+        <p className="flex items-start gap-1.5 rounded-sm bg-sunken px-3 py-2 text-xs text-ink-muted">
           <Icon name="lock" size={13} className="mt-px shrink-0 text-ink-subtle" />
           {readOnly
             ? `This return is with ${reviewer?.name}. You can see where he has got to, but it is not yours to change until he sends something back.`
@@ -129,7 +129,7 @@ export function ReviewQueue({ returnId, readOnly = false }: { returnId: string; 
         )}
 
         {/* ---------------------------------------- the verdict */}
-        <Panel className={summary.ready ? 'border-ok-line' : summary.queried.length > 0 ? 'border-warn-line' : 'border-line'}>
+        <Panel className={summary.ready ? 'ring-ok-line' : summary.queried.length > 0 ? 'ring-warn-line' : 'ring-line'}>
           <div className="flex flex-wrap items-center gap-4 px-4 py-4">
             <div className="min-w-0 flex-1">
               <Meta className="font-semibold tracking-wide uppercase">
@@ -259,7 +259,7 @@ function ReviewCard({
             <button
               key={s.region!.id}
               onClick={() => onOpenRef({ type: 'document', id: s.document!.id })}
-              className="inline-flex items-center gap-1 rounded-xs border border-line bg-sunken px-1.5 py-px text-xs text-ink-muted hover:border-brand-line hover:text-brand"
+              className="inline-flex items-center gap-1 rounded-sm bg-sunken px-1.5 py-px text-xs text-ink-muted transition-colors hover:bg-brand-soft hover:text-brand"
             >
               <Icon name="doc" size={10} />
               {s.document!.title.slice(0, 34)} · <span className="ident">{s.region!.box}</span>
@@ -322,7 +322,7 @@ function ReviewCard({
         </div>
       ) : (
         <div className="flex flex-wrap items-center gap-1.5 border-t border-line px-4 py-2.5">
-          <Button variant="primary" icon="check" onClick={onApprove}>Sign this off</Button>
+          <Button icon="check" onClick={onApprove}>Sign this off</Button>
           <Button icon="undo" onClick={() => setQuerying(true)}>Send back</Button>
         </div>
       )}

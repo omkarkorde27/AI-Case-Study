@@ -358,7 +358,7 @@ export function ExceptionQueue({ returnId }: { returnId: string }) {
             <ExceptionConversation returnId={returnId} exception={current} onOpen={(r) => push(r)} />
 
             {field.lockedReason && (
-              <p className="mt-3 flex items-start gap-1.5 rounded-sm border border-line bg-sunken px-3 py-2 text-xs text-ink-muted">
+              <p className="mt-3 flex items-start gap-1.5 rounded-sm bg-sunken px-3 py-2 text-xs text-ink-muted">
                 <Icon name="lock" size={13} className="mt-px shrink-0" />{field.lockedReason}
               </p>
             )}

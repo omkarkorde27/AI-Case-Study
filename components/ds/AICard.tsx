@@ -46,16 +46,15 @@ export function AICard({
 
   return (
     <section
-      className={cx(
-        'rounded-md border bg-surface',
-        insight.kind === 'warning' ? 'border-danger-line' : insight.kind === 'correction' ? 'border-line' : 'border-ai-line',
-      )}
+      // Always nested inside a Panel. The coloured header band is the boundary;
+      // a ring here would be the second of three concentric lines.
+      className="overflow-hidden rounded-md bg-raised"
       aria-label={kind.label}
     >
       <header className={cx(
-        'flex items-center gap-2 rounded-t-md border-b px-2.5 py-1.5',
-        insight.kind === 'warning' ? 'border-danger-line bg-danger-soft'
-          : insight.kind === 'correction' ? 'border-line bg-sunken' : 'border-ai-line bg-ai-soft',
+        'flex items-center gap-2 px-2.5 py-1.5',
+        insight.kind === 'warning' ? 'bg-danger-soft'
+          : insight.kind === 'correction' ? 'bg-sunken' : 'bg-ai-soft',
       )}>
         <Icon name={kind.icon} size={13} className={insight.kind === 'warning' ? 'text-danger' : insight.kind === 'correction' ? 'text-ink-muted' : 'text-ai'} />
         <span className={cx('text-xs font-semibold tracking-wide uppercase',
@@ -88,7 +87,7 @@ export function AICard({
                 <button
                   key={`${e.type}:${e.id}`}
                   onClick={() => onOpenRef?.(e, insight.evidenceLabels[i] ?? '')}
-                  className="inline-flex items-center gap-1 rounded-xs border border-line bg-sunken px-1.5 py-0.5 text-xs text-ink-muted transition-colors hover:border-brand-line hover:bg-brand-soft hover:text-brand"
+                  className="inline-flex items-center gap-1 rounded-sm bg-sunken px-1.5 py-0.5 text-xs text-ink-muted transition-colors hover:bg-brand-soft hover:text-brand"
                 >
                   <Icon name="doc" size={11} />
                   {insight.evidenceLabels[i] ?? e.id}
@@ -100,7 +99,7 @@ export function AICard({
         )}
 
         {insight.uncertainty && (
-          <div className="rounded-sm border border-warn-line bg-warn-soft px-2 py-1.5">
+          <div className="rounded-sm border-l-2 border-l-warn bg-warn-soft px-2 py-1.5">
             <p className="flex items-start gap-1.5 text-xs text-warn">
               <Icon name="info" size={12} className="mt-px shrink-0" />
               <span><span className="font-semibold">Not verified: </span>{insight.uncertainty}</span>
@@ -113,7 +112,7 @@ export function AICard({
         </p>
 
         {expanded && (
-          <dl className="space-y-1.5 rounded-sm border border-line bg-raised px-2 py-2 text-xs">
+          <dl className="space-y-1.5 rounded-sm bg-sunken px-2 py-2 text-xs">
             <div className="flex justify-between gap-3">
               <dt className="text-ink-subtle">Confidence score</dt>
               <dd className="tnum font-medium text-ink">{pct(insight.confidence)}</dd>

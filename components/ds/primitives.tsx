@@ -16,11 +16,18 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   iconRight?: IconName;
 };
 
+/* Secondary and ghost used to be two bordered boxes at the same height as a
+   Chip, so a button and a label were indistinguishable. Rings instead of
+   borders, and only primary carries a shadow.
+
+   ONE primary per view. A list of six cards each with a primary button has
+   no primary — reserve it for the screen-level verdict and make the
+   card-level actions secondary. */
 const BUTTON_VARIANTS: Record<NonNullable<ButtonProps['variant']>, string> = {
-  primary: 'bg-brand text-ink-inverse hover:bg-brand-hover border-brand',
-  secondary: 'bg-surface text-ink hover:bg-sunken border-line-strong',
-  ghost: 'bg-transparent text-ink-muted hover:bg-sunken hover:text-ink border-transparent',
-  danger: 'bg-surface text-danger hover:bg-danger-soft border-danger-line',
+  primary: 'bg-brand text-ink-inverse hover:bg-brand-hover shadow-[0_1px_2px_rgba(16,24,40,0.10)]',
+  secondary: 'bg-surface text-ink ring-1 ring-line-strong hover:bg-sunken',
+  ghost: 'bg-transparent text-ink-muted hover:bg-sunken hover:text-ink',
+  danger: 'bg-surface text-danger ring-1 ring-danger-line hover:bg-danger-soft',
 };
 
 export function Button({
@@ -29,9 +36,9 @@ export function Button({
   return (
     <button
       className={cx(
-        'inline-flex items-center gap-1.5 rounded-sm border font-medium transition-colors',
+        'inline-flex items-center gap-1.5 rounded-sm font-medium transition-colors',
         'disabled:opacity-45 disabled:cursor-not-allowed',
-        size === 'sm' ? 'h-7 px-2.5 text-xs' : 'h-9 px-3.5 text-sm',
+        size === 'sm' ? 'h-8 px-2.5 text-sm' : 'h-10 px-3.5 text-base',
         BUTTON_VARIANTS[variant],
         className,
       )}
@@ -141,11 +148,32 @@ export function Count({
   );
 }
 
-/* ---------------------------------------------------------------- Panel */
+/* ---------------------------------------------------------------- Panel
 
-export function Panel({ className, children, ...rest }: HTMLAttributes<HTMLDivElement>) {
+   Depth comes from background steps and hairlines. Borders mark only the
+   outermost card; shadows belong exclusively to things that float. Nesting
+   reached three deep here — Panel > AICard > uncertainty box — and with every
+   level drawing the same 1px line the eye could not tell containment from
+   decoration.
+
+   `ring` rather than `border` so a nested panel never shifts layout by 1px.
+
+   ONE elevated Panel per screen, and it is the primary action.             */
+
+export function Panel({
+  className, elevated, children, ...rest
+}: HTMLAttributes<HTMLDivElement> & { elevated?: boolean }) {
   return (
-    <div className={cx('rounded-md border border-line bg-surface', className)} {...rest}>
+    <div
+      className={cx(
+        'rounded-lg bg-surface',
+        elevated
+          ? 'shadow-[0_1px_2px_rgba(16,24,40,0.04),0_4px_12px_-2px_rgba(16,24,40,0.06)] ring-1 ring-line/70'
+          : 'ring-1 ring-line',
+        className,
+      )}
+      {...rest}
+    >
       {children}
     </div>
   );
@@ -157,7 +185,7 @@ export function PanelHeader({
   return (
     <header className="flex items-start justify-between gap-3 border-b border-line px-3 py-2">
       <div className="min-w-0">
-        <h2 className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-ink uppercase">
+        <h2 className="flex items-center gap-1.5 text-sm font-semibold text-ink">
           {icon && <Icon name={icon} size={13} className="text-ink-subtle" />}
           {title}
         </h2>

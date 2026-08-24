@@ -99,7 +99,7 @@ export default function ClientHome() {
           )}
 
           {/* The one card. */}
-          <Panel className="mt-3 border-brand-line">
+          <Panel elevated className="mt-3 ring-brand-line">
             <div className="px-5 py-5">
               <Meta className="font-semibold tracking-wide text-brand uppercase">Your next step</Meta>
               <h2 className="mt-1.5 text-xl font-semibold text-ink">
@@ -208,7 +208,7 @@ export default function ClientHome() {
             ))}
           </div>
         ) : (
-          <Panel className="border-ok-line">
+          <Panel className="ring-ok-line">
             <div className="flex items-center gap-3 px-4 py-4">
               <Icon name="check" size={18} className="shrink-0 text-ok" />
               <p className="text-sm text-ink">

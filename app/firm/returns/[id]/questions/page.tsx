@@ -45,7 +45,7 @@ export default function QuestionsPage() {
     <div className="h-full min-h-0 overflow-y-auto px-4 py-4">
       <div className="mx-auto max-w-3xl space-y-3">
         {openRequests.length > 0 && (
-          <Panel className="border-warn-line">
+          <Panel className="ring-warn-line">
             <PanelHeader
               icon="clock"
               title="Asked during review"
