@@ -98,8 +98,8 @@ function MessagesInner() {
               >
                 <Icon name={f.icon} size={13} />
                 <span className="flex-1 text-left">{f.label}</span>
-                {f.key === 'awaiting' && counts.awaiting > 0 && <span className="tnum text-2xs text-ink-subtle">{counts.awaiting}</span>}
-                {f.key === 'overdue' && counts.overdue > 0 && <span className="tnum text-2xs text-danger">{counts.overdue}</span>}
+                {f.key === 'awaiting' && counts.awaiting > 0 && <span className="tnum text-xs text-ink-subtle">{counts.awaiting}</span>}
+                {f.key === 'overdue' && counts.overdue > 0 && <span className="tnum text-xs text-danger">{counts.overdue}</span>}
               </button>
             </li>
           ))}

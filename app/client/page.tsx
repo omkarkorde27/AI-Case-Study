@@ -128,7 +128,7 @@ export default function ClientHome() {
           {ob && ob.doneCount > 1 && (
             <button
               onClick={() => { restartOnboarding(rtn.id); setReplayFirstRun(false); }}
-              className="mt-4 text-2xs text-ink-subtle underline hover:text-ink"
+              className="mt-4 text-xs text-ink-subtle underline hover:text-ink"
             >
               Start this walkthrough again
             </button>
@@ -248,7 +248,7 @@ export default function ClientHome() {
 
         <button
           onClick={() => { if (ob) restartOnboarding(rtn.id); setReplayFirstRun(true); }}
-          className="text-2xs text-ink-subtle underline hover:text-ink"
+          className="text-xs text-ink-subtle underline hover:text-ink"
         >
           Replay the first-run experience
         </button>

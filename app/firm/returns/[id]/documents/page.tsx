@@ -79,7 +79,7 @@ export default function DocumentsPage() {
 
           <select
             value={kind} onChange={(e) => set({ kind: e.target.value === 'all' ? null : e.target.value }, { replace: true })}
-            className="h-7 rounded-sm border border-line bg-raised px-1.5 text-2xs text-ink-muted"
+            className="h-7 rounded-sm border border-line bg-raised px-1.5 text-xs text-ink-muted"
           >
             <option value="all">All types ({docs.length})</option>
             {KINDS.filter((k) => byKind.get(k)).map((k) => (
@@ -89,7 +89,7 @@ export default function DocumentsPage() {
 
           <select
             value={band} onChange={(e) => set({ band: e.target.value === 'all' ? null : e.target.value }, { replace: true })}
-            className="h-7 rounded-sm border border-line bg-raised px-1.5 text-2xs text-ink-muted"
+            className="h-7 rounded-sm border border-line bg-raised px-1.5 text-xs text-ink-muted"
           >
             <option value="all">Any confidence</option>
             <option value="high">High confidence</option>
@@ -111,7 +111,7 @@ export default function DocumentsPage() {
               <button
                 key={v}
                 onClick={() => set({ view: v === 'detail' ? null : v }, { replace: true })}
-                className={cx('rounded-xs px-2 py-1 text-2xs font-medium capitalize',
+                className={cx('rounded-xs px-2 py-1 text-xs font-medium capitalize',
                   density === v ? 'bg-brand text-white' : 'text-ink-muted hover:bg-sunken')}
               >
                 {v}

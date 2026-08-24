@@ -1,12 +1,15 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
-import { Geist, Geist_Mono } from 'next/font/google';
+import { Inter_Tight, JetBrains_Mono } from 'next/font/google';
 import { SessionProvider } from '@/components/shell/session';
 import { WorkProvider } from '@/lib/work/store';
 import './globals.css';
 
-const geistSans = Geist({ variable: '--font-geist-sans', subsets: ['latin'] });
-const geistMono = Geist_Mono({ variable: '--font-geist-mono', subsets: ['latin'] });
+// Inter Tight over Inter: the tighter default fit reads as deliberate at UI
+// sizes and sidesteps the default-framework look. Loaded through next/font so
+// both faces are self-hosted — no third-party request, no flash of fallback.
+const sans = Inter_Tight({ variable: '--font-inter-tight', subsets: ['latin'] });
+const mono = JetBrains_Mono({ variable: '--font-jetbrains-mono', subsets: ['latin'] });
 
 export const metadata: Metadata = {
   title: 'Meridian — Tax Platform',
@@ -15,7 +18,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full`}>
+    <html lang="en" className={`${sans.variable} ${mono.variable} h-full`}>
       <body className="min-h-full">
         <Suspense fallback={null}>
           <SessionProvider>

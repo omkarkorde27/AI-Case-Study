@@ -181,7 +181,7 @@ export default function ReturnOverview() {
               ['Reviewed by', reviewer?.name ?? '—', false],
             ].map(([k, v, warn]) => (
               <div key={k as string}>
-                <dt className="text-2xs text-ink-subtle">{k as string}</dt>
+                <dt className="text-xs text-ink-subtle">{k as string}</dt>
                 <dd className={cx('text-ink', warn && 'font-medium text-danger')}>{v as string}</dd>
               </div>
             ))}

@@ -95,7 +95,7 @@ export default function ClientItemPage() {
             {upNext ? upNext.cta : 'Back to your return'}
           </Button>
           {upNext && (
-            <button onClick={() => router.push('/client')} className="mt-3 block w-full text-2xs text-ink-subtle underline hover:text-ink">
+            <button onClick={() => router.push('/client')} className="mt-3 block w-full text-xs text-ink-subtle underline hover:text-ink">
               Back to your return
             </button>
           )}
@@ -445,7 +445,7 @@ function ItemConversation({ item, returnId }: { item: ClientItem; returnId: stri
               <Avatar initials={author?.initials ?? '??'} size={22} tone={author?.side === 'client' ? 'client' : 'brand'} />
               <div className="min-w-0 flex-1 rounded-sm border border-line bg-raised px-2.5 py-2">
                 <p className="flex items-center gap-1.5">
-                  <span className="text-2xs font-semibold text-ink">{author?.name}</span>
+                  <span className="text-xs font-semibold text-ink">{author?.name}</span>
                   <Meta className="ml-auto">{formatDate(m.createdAt)}</Meta>
                 </p>
                 <p className="mt-1 text-xs leading-relaxed text-ink">{m.body}</p>

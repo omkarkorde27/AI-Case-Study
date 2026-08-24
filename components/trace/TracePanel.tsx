@@ -54,8 +54,8 @@ export function TracePanel({
     <div className="flex h-full min-h-0 flex-col overflow-y-auto">
       {/* --- the value itself ------------------------------------- */}
       <header className="shrink-0 border-b border-line bg-raised px-3 py-3">
-        <Meta className="font-semibold tracking-wide uppercase">Line {field.line}</Meta>
-        <h2 className="mt-0.5 text-sm leading-snug font-semibold text-ink">{field.label}</h2>
+        <Meta className="font-semibold tracking-wide uppercase">Line <span className="ident">{field.line}</span></Meta>
+        <h2 className="mt-0.5 text-base leading-snug font-semibold text-ink">{field.label}</h2>
         <div className="mt-2 flex items-baseline gap-2">
           <span className={cx('tnum text-2xl font-semibold', field.value === null ? 'text-danger' : 'text-ink')}>
             {field.value === null ? 'No value' : formatMoney(field.value)}
@@ -119,7 +119,7 @@ export function TracePanel({
             />
             <div className="px-2.5 py-2">
               {derivation.formula && (
-                <p className="mb-2 rounded-sm bg-sunken px-2 py-1.5 font-mono text-2xs text-ink-muted">
+                <p className="mb-2 rounded-sm bg-sunken px-2 py-1.5 font-mono text-xs text-ink-muted">
                   {derivation.formula}
                 </p>
               )}
@@ -129,7 +129,7 @@ export function TracePanel({
                   const isExtraction = step.input.kind === 'extraction';
                   return (
                     <li key={i} className="flex items-start gap-1.5">
-                      <span className="mt-2 font-mono text-2xs text-ink-subtle select-none">
+                      <span className="mt-2 font-mono text-xs text-ink-subtle select-none">
                         {last ? '└─' : '├─'}
                       </span>
                       <button
@@ -214,7 +214,7 @@ export function TracePanel({
         )}
 
         {!editVerdict && (
-          <p className="flex items-start gap-1.5 rounded-sm border border-line bg-sunken px-2.5 py-2 text-2xs text-ink-muted">
+          <p className="flex items-start gap-1.5 rounded-sm border border-line bg-sunken px-2.5 py-2 text-xs text-ink-muted">
             <Icon name="info" size={12} className="mt-px shrink-0" />
             {why('edit-field', { type: 'return', id: returnId })}
           </p>

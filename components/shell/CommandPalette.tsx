@@ -168,7 +168,7 @@ export function CommandPalette() {
           )}
           {grouped.map(([group, hits]) => (
             <div key={group}>
-              <p className="px-3 pt-2 pb-1 text-2xs font-semibold tracking-wide text-ink-subtle uppercase">{group}</p>
+              <p className="px-3 pt-2 pb-1 text-xs font-semibold tracking-wide text-ink-subtle uppercase">{group}</p>
               {hits.map((h) => {
                 const i = flat.indexOf(h);
                 return (
@@ -184,7 +184,7 @@ export function CommandPalette() {
                     <Icon name={h.icon} size={14} className="shrink-0 text-ink-subtle" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-xs font-medium text-ink">{h.title}</span>
-                      <span className="block truncate text-2xs text-ink-subtle">{h.subtitle}</span>
+                      <span className="block truncate text-xs text-ink-subtle">{h.subtitle}</span>
                     </span>
                   </button>
                 );
@@ -194,7 +194,7 @@ export function CommandPalette() {
         </div>
 
         {workingSet.length > 0 && !q && (
-          <p className="border-t border-line px-3 py-1.5 text-2xs text-ink-subtle">
+          <p className="border-t border-line px-3 py-1.5 text-xs text-ink-subtle">
             {workingSet.length} object{workingSet.length > 1 ? 's' : ''} in your working set — see the rail on the left
           </p>
         )}

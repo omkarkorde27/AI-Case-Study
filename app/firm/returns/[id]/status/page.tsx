@@ -75,7 +75,7 @@ export default function StatusPage() {
                   ['Next action', status.nextAction],
                 ].map(([k, v]) => (
                   <div key={k}>
-                    <dt className="text-2xs text-ink-subtle">{k}</dt>
+                    <dt className="text-xs text-ink-subtle">{k}</dt>
                     <dd className="text-ink">{v}</dd>
                   </div>
                 ))}

@@ -58,7 +58,7 @@ export function AICard({
           : insight.kind === 'correction' ? 'border-line bg-sunken' : 'border-ai-line bg-ai-soft',
       )}>
         <Icon name={kind.icon} size={13} className={insight.kind === 'warning' ? 'text-danger' : insight.kind === 'correction' ? 'text-ink-muted' : 'text-ai'} />
-        <span className={cx('text-2xs font-semibold tracking-wide uppercase',
+        <span className={cx('text-xs font-semibold tracking-wide uppercase',
           insight.kind === 'warning' ? 'text-danger' : insight.kind === 'correction' ? 'text-ink-muted' : 'text-ai')}>
           {kind.label}
         </span>
@@ -66,13 +66,13 @@ export function AICard({
           <span className="ml-auto flex items-center gap-1.5">
             <span className={cx('size-1.5 rounded-full', band.dot)} />
             {/* A band, not 0.87. The number is one click away for anyone who wants it. */}
-            <span className={cx('text-2xs font-medium', band.text)}>{band.label}</span>
+            <span className={cx('text-xs font-medium', band.text)}>{band.label}</span>
           </span>
         )}
       </header>
 
       <div className={cx('space-y-2', dense ? 'px-2.5 py-2' : 'px-3 py-2.5')}>
-        <p className="text-sm font-semibold text-ink">{insight.claim}</p>
+        <p className="text-base font-semibold text-ink">{insight.claim}</p>
         <p className="text-xs text-ink-muted">
           <span className="font-medium text-ink">What it did: </span>{insight.action}
         </p>
@@ -88,7 +88,7 @@ export function AICard({
                 <button
                   key={`${e.type}:${e.id}`}
                   onClick={() => onOpenRef?.(e, insight.evidenceLabels[i] ?? '')}
-                  className="inline-flex items-center gap-1 rounded-xs border border-line bg-sunken px-1.5 py-0.5 text-2xs text-ink-muted transition-colors hover:border-brand-line hover:bg-brand-soft hover:text-brand"
+                  className="inline-flex items-center gap-1 rounded-xs border border-line bg-sunken px-1.5 py-0.5 text-xs text-ink-muted transition-colors hover:border-brand-line hover:bg-brand-soft hover:text-brand"
                 >
                   <Icon name="doc" size={11} />
                   {insight.evidenceLabels[i] ?? e.id}
@@ -101,7 +101,7 @@ export function AICard({
 
         {insight.uncertainty && (
           <div className="rounded-sm border border-warn-line bg-warn-soft px-2 py-1.5">
-            <p className="flex items-start gap-1.5 text-2xs text-warn">
+            <p className="flex items-start gap-1.5 text-xs text-warn">
               <Icon name="info" size={12} className="mt-px shrink-0" />
               <span><span className="font-semibold">Not verified: </span>{insight.uncertainty}</span>
             </p>
@@ -113,14 +113,14 @@ export function AICard({
         </p>
 
         {expanded && (
-          <dl className="space-y-1.5 rounded-sm border border-line bg-raised px-2 py-2 text-2xs">
+          <dl className="space-y-1.5 rounded-sm border border-line bg-raised px-2 py-2 text-xs">
             <div className="flex justify-between gap-3">
               <dt className="text-ink-subtle">Confidence score</dt>
               <dd className="tnum font-medium text-ink">{pct(insight.confidence)}</dd>
             </div>
             <div className="flex justify-between gap-3">
               <dt className="text-ink-subtle">Model</dt>
-              <dd className="font-mono text-ink">{insight.model}</dd>
+              <dd className="ident text-ink">{insight.model}</dd>
             </div>
             {insight.alternatives.length > 0 && (
               <div className="pt-1">
@@ -143,7 +143,7 @@ export function AICard({
           {insight.kind !== 'correction' && (
             <button
               onClick={() => setExpanded((v) => !v)}
-              className="ml-auto inline-flex items-center gap-1 text-2xs text-ink-subtle hover:text-ink"
+              className="ml-auto inline-flex items-center gap-1 text-xs text-ink-subtle hover:text-ink"
             >
               {expanded ? 'Hide details' : 'Show score, model, alternatives'}
               <Icon name={expanded ? 'chevronDown' : 'chevronRight'} size={11} />

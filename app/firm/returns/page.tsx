@@ -56,7 +56,7 @@ export default function ReturnsPage() {
                   key={sc}
                   onClick={() => canSeeAll || sc === 'mine' ? setScope(sc) : undefined}
                   title={sc === 'firm' && !canSeeAll ? why('view-all-returns') : undefined}
-                  className={cx('rounded-xs px-2 py-1 text-2xs font-medium transition-colors',
+                  className={cx('rounded-xs px-2 py-1 text-xs font-medium transition-colors',
                     scope === sc && (canSeeAll || sc === 'mine') ? 'bg-brand text-white'
                       : sc === 'firm' && !canSeeAll ? 'cursor-not-allowed text-ink-subtle'
                       : 'text-ink-muted hover:bg-sunken')}
@@ -82,7 +82,7 @@ export default function ReturnsPage() {
           </span>
           <select
             value={stage} onChange={(e) => setStage(e.target.value)}
-            className="h-7 rounded-sm border border-line bg-raised px-1.5 text-2xs text-ink-muted"
+            className="h-7 rounded-sm border border-line bg-raised px-1.5 text-xs text-ink-muted"
           >
             <option value="all">Every stage</option>
             {STAGES.map((s) => <option key={s} value={s}>{STAGE_LABELS[s]}</option>)}
@@ -106,7 +106,7 @@ export default function ReturnsPage() {
                 <Meta>Form {row.rtn.formType} · {row.rtn.documentCount} documents</Meta>
               </span>
               <StatusTriplet status={row.status} />
-              <span className={cx('tnum w-24 text-right text-2xs',
+              <span className={cx('tnum w-24 text-right text-xs',
                 row.status.daysToDeadline <= 7 && row.rtn.stage !== 'filed' ? 'font-medium text-danger' : 'text-ink-muted')}>
                 {relativeDays(row.rtn.deadline)}
               </span>

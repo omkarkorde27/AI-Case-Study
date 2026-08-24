@@ -66,7 +66,7 @@ export function ExceptionEvidence({
             {sources.map((s, i) => (
               <button
                 key={i} onClick={() => setIdx(i)}
-                className={cx('rounded-xs border px-1.5 py-px text-2xs transition-colors',
+                className={cx('rounded-xs border px-1.5 py-px text-xs transition-colors',
                   i === Math.min(idx, sources.length - 1)
                     ? 'border-brand bg-brand text-white' : 'border-line text-ink-muted hover:bg-sunken')}
               >
@@ -161,7 +161,7 @@ function Frame({
     <>
       <div className="flex shrink-0 items-center gap-2 border-b border-line px-3 py-2">
         <Meta className="font-semibold tracking-wide uppercase">{label}</Meta>
-        <span className="min-w-0 flex-1 truncate text-2xs text-ink">{title}</span>
+        <span className="min-w-0 flex-1 truncate text-xs text-ink">{title}</span>
         {badge}
         {onOpen && <Button variant="ghost" iconRight="external" onClick={onOpen}>Open</Button>}
       </div>

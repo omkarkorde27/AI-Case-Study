@@ -63,7 +63,7 @@ export function ExceptionConversation({
                   )}>
                     <div className="flex items-center gap-1.5">
                       <Avatar initials={author?.initials ?? '??'} size={16} tone={author?.side === 'client' ? 'client' : 'brand'} />
-                      <span className="text-2xs font-semibold text-ink">{author?.name}</span>
+                      <span className="text-xs font-semibold text-ink">{author?.name}</span>
                       <Meta className="ml-auto">{formatDay(m.createdAt)}</Meta>
                     </div>
                     <p className="mt-1 text-xs leading-relaxed text-ink">{m.body}</p>

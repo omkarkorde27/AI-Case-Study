@@ -120,7 +120,7 @@ export function ReviewQueue({ returnId, readOnly = false }: { returnId: string; 
               {checked.map((i) => (
                 <li key={i.field.id}>
                   <Chip tone="neutral" icon="check">
-                    Line {i.field.line} · {i.field.label.slice(0, 28)}
+                    Line <span className="ident">{i.field.line}</span> · {i.field.label.slice(0, 28)}
                   </Chip>
                 </li>
               ))}
@@ -211,9 +211,9 @@ function ReviewCard({
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-1.5">
             <Chip tone={REVIEW_KIND_TONE[item.kind]}>{REVIEW_KIND_LABEL[item.kind]}</Chip>
-            <Meta>Line {field.line}</Meta>
+            <Meta>Line <span className="ident">{field.line}</span></Meta>
           </p>
-          <h3 className="mt-1 text-sm font-semibold text-ink">{field.label}</h3>
+          <h3 className="mt-1 text-base font-semibold text-ink">{field.label}</h3>
           <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
             {actor && <Avatar initials={actor.initials} size={18} tone="brand" />}
             <span>
@@ -259,10 +259,10 @@ function ReviewCard({
             <button
               key={s.region!.id}
               onClick={() => onOpenRef({ type: 'document', id: s.document!.id })}
-              className="inline-flex items-center gap-1 rounded-xs border border-line bg-sunken px-1.5 py-px text-2xs text-ink-muted hover:border-brand-line hover:text-brand"
+              className="inline-flex items-center gap-1 rounded-xs border border-line bg-sunken px-1.5 py-px text-xs text-ink-muted hover:border-brand-line hover:text-brand"
             >
               <Icon name="doc" size={10} />
-              {s.document!.title.slice(0, 34)} · {s.region!.box}
+              {s.document!.title.slice(0, 34)} · <span className="ident">{s.region!.box}</span>
             </button>
           ))}
         </div>

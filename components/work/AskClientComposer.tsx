@@ -67,7 +67,7 @@ export function AskClientComposer({
       <div className="flex items-center gap-2">
         <Icon name="message" size={14} className="text-brand" />
         <span className="text-xs font-semibold text-ink">Ask {first} about line {exception.field.line}</span>
-        <span className="inline-flex items-center gap-1 rounded-xs border border-line bg-sunken px-1.5 py-px text-2xs text-ink-muted">
+        <span className="inline-flex items-center gap-1 rounded-xs border border-line bg-sunken px-1.5 py-px text-xs text-ink-muted">
           <Icon name="link" size={10} />{anchorLabel}
         </span>
         <span className="ml-auto flex items-center gap-1.5">
@@ -76,7 +76,7 @@ export function AskClientComposer({
             <button
               key={o.days}
               onClick={() => setDue(o.days)}
-              className={cx('rounded-xs border px-1.5 py-px text-2xs transition-colors',
+              className={cx('rounded-xs border px-1.5 py-px text-xs transition-colors',
                 due === o.days ? 'border-brand bg-brand text-white' : 'border-line text-ink-muted hover:bg-sunken')}
             >
               {o.label}

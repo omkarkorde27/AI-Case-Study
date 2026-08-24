@@ -201,7 +201,7 @@ export default function DemoPage() {
                     key={id}
                     onClick={() => go(u.side === 'firm' ? '/firm' : '/client', id)}
                     className={cx(
-                      'flex items-center gap-1.5 rounded-sm border px-2 py-1 text-2xs transition-colors',
+                      'flex items-center gap-1.5 rounded-sm border px-2 py-1 text-xs transition-colors',
                       session.user.id === id ? 'border-brand bg-brand-soft text-brand-ink' : 'border-line hover:bg-sunken',
                     )}
                   >
@@ -248,15 +248,15 @@ export default function DemoPage() {
             <PanelHeader icon="info" title="What is real versus simulated" />
             <div className="grid gap-px bg-line sm:grid-cols-2">
               <div className="bg-surface px-3 py-3">
-                <p className="mb-1.5 flex items-center gap-1.5 text-2xs font-semibold tracking-wide text-ok uppercase">
+                <p className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold tracking-wide text-ok uppercase">
                   <Icon name="check" size={12} /> Genuinely wired up
                 </p>
                 <ul className="space-y-1">
-                  {REAL.map((r) => <li key={r} className="text-2xs text-ink-muted">{r}</li>)}
+                  {REAL.map((r) => <li key={r} className="text-xs text-ink-muted">{r}</li>)}
                 </ul>
               </div>
               <div className="bg-surface px-3 py-3">
-                <p className="mb-1.5 flex items-center gap-1.5 text-2xs font-semibold tracking-wide text-ai uppercase">
+                <p className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold tracking-wide text-ai uppercase">
                   <Icon name="sparkle" size={12} /> Simulated
                 </p>
                 <ul className="space-y-1">

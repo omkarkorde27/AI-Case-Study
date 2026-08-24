@@ -42,7 +42,7 @@ export function AppShell({
           return — depends on this never being ambiguous. */}
       {(personal || viewAsClient) && (
         <div className={cx(
-          'flex h-6 shrink-0 items-center justify-center gap-2 text-2xs font-medium',
+          'flex h-6 shrink-0 items-center justify-center gap-2 text-xs font-medium',
           personal ? 'bg-warn text-white' : 'bg-ai text-white',
         )}>
           <Icon name={personal ? 'user' : 'eye'} size={12} />
@@ -117,7 +117,7 @@ export function AppShell({
                   <Link
                     href={item.href}
                     className={cx(
-                      'flex items-center gap-2 rounded-sm px-2 py-1 text-2xs transition-colors',
+                      'flex items-center gap-2 rounded-sm px-2 py-1 text-xs transition-colors',
                       pathname === item.href ? 'bg-sunken text-ink' : 'text-ink-subtle hover:bg-sunken hover:text-ink-muted',
                     )}
                   >
@@ -155,7 +155,7 @@ function TopBar() {
         <span className="text-sm tracking-tight">Meridian</span>
       </Link>
 
-      <span className="rounded-xs border border-line bg-sunken px-1.5 py-px text-2xs text-ink-subtle">
+      <span className="rounded-xs border border-line bg-sunken px-1.5 py-px text-xs text-ink-subtle">
         Prototype · simulated data
       </span>
 
@@ -164,7 +164,7 @@ function TopBar() {
           const ev = new KeyboardEvent('keydown', { key: 'k', metaKey: true, bubbles: true });
           window.dispatchEvent(ev);
         }}
-        className="ml-auto flex h-7 w-56 items-center gap-2 rounded-sm border border-line bg-raised px-2 text-2xs text-ink-subtle hover:border-line-strong"
+        className="ml-auto flex h-7 w-56 items-center gap-2 rounded-sm border border-line bg-raised px-2 text-xs text-ink-subtle hover:border-line-strong"
       >
         <Icon name="search" size={13} />
         <span className="flex-1 text-left">Search everything</span>
@@ -204,7 +204,7 @@ function TopBar() {
       <div className="relative">
         <button onClick={() => setMenu((v) => !v)} className="flex items-center gap-1.5 rounded-sm px-1 py-1 hover:bg-sunken">
           <Avatar initials={user.initials} tone={user.side === 'client' ? 'client' : 'brand'} />
-          <span className="text-2xs text-ink-muted">{user.name.split(' ')[0]}</span>
+          <span className="text-xs text-ink-muted">{user.name.split(' ')[0]}</span>
           <Icon name="chevronDown" size={11} className="text-ink-subtle" />
         </button>
         {menu && (
@@ -230,9 +230,9 @@ function TopBar() {
                     <Avatar initials={u.initials} size={20} tone={u.side === 'client' ? 'client' : 'brand'} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-xs font-medium text-ink">{u.name}</span>
-                      <span className="block truncate text-2xs text-ink-subtle">{u.title}</span>
+                      <span className="block truncate text-xs text-ink-subtle">{u.title}</span>
                     </span>
-                    {u.personalReturnId && <Chip tone="warn">2 hats</Chip>}
+                    {u.personalReturnId && <Chip tone="neutral">2 hats</Chip>}
                   </button>
                 );
               })}

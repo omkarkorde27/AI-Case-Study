@@ -129,7 +129,7 @@ export default function ClientReturnPage() {
           </ol>
         </Panel>
 
-        <p className="flex items-start gap-1.5 text-2xs text-ink-subtle">
+        <p className="flex items-start gap-1.5 text-xs text-ink-subtle">
           <Icon name="info" size={12} className="mt-px shrink-0" />
           Every figure here traces back to a document you sent us. Ask {preparer?.name.split(' ')[0]}
           {' '}about any of them and she can show you exactly where it came from.

@@ -130,7 +130,7 @@ function FormView({ returnId }: { returnId: string }) {
           ))}
         </nav>
         <div className="border-t border-line px-2.5 py-2">
-          <label className="flex cursor-pointer items-center gap-1.5 text-2xs">
+          <label className="flex cursor-pointer items-center gap-1.5 text-xs">
             <input type="checkbox" checked={exceptionsOnly}
               onChange={(e) => setExceptionsOnly(e.target.checked)}
               className="size-3 accent-[var(--color-brand)]" />
@@ -179,7 +179,7 @@ function FormView({ returnId }: { returnId: string }) {
                           'flex items-center gap-3 border-b border-line px-3 py-1 last:border-0',
                           selected && 'bg-brand-soft/50',
                         )}>
-                          <span className="tnum w-9 shrink-0 text-2xs text-ink-subtle">{f.line}</span>
+                          <span className="ident tnum w-9 shrink-0 text-xs text-ink-subtle">{f.line}</span>
                           <span className="min-w-0 flex-1 truncate text-xs text-ink" title={f.label}>{f.label}</span>
                           {f.needsRecompute && <Button variant="ghost" icon="refresh" onClick={() => recomputeLine(returnId, f.id)}>Recompute</Button>}
                           {resolution && <Button variant="ghost" icon="undo" onClick={() => undo(returnId, f.id)}>Undo</Button>}
@@ -226,7 +226,7 @@ function FormView({ returnId }: { returnId: string }) {
               <div className="shrink-0 border-b border-line bg-sunken px-3 py-2.5">
                 <div className="mb-1.5 flex items-center gap-2">
                   <Meta className="font-semibold tracking-wide uppercase">Source</Meta>
-                  <span className="truncate text-2xs text-ink">{doc.title}</span>
+                  <span className="truncate text-xs text-ink">{doc.title}</span>
                   <Button variant="ghost" iconRight="external" className="ml-auto"
                     onClick={() => push({ type: 'document', id: doc.id })}>Full document</Button>
                 </div>

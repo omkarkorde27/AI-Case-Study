@@ -3,74 +3,106 @@
 /* ==================================================================
    Meridian design tokens
 
-   Calm-professional, dense. Near-neutral greys carry the interface so the
-   nine affordance states in `<Value>` have somewhere to be loud. One brand
-   hue (deep teal), and semantic hues used only where they carry meaning —
-   never decoratively. Committed light theme: a tax review surface wants a
-   single, predictable rendering, and a second theme is surface area that
-   earns nothing here.
+   Calm-professional, dense. Near-neutral surfaces on a warm axis carry the
+   interface so the nine affordance states in `<Value>` have somewhere to be
+   loud. Committed light theme: a tax review surface wants a single,
+   predictable rendering, and a second theme is surface area that earns
+   nothing here.
+
+   ONE MEANING PER HUE. This is the rule that keeps colour a signal rather
+   than decoration, and it is enforced by never assigning a semantic token
+   to something that is not that thing:
+
+     brand   selection, focus, current position, primary action
+     ai      machine-produced, not yet confirmed by a person
+     ok      verified, signed off, filed, complete
+     warn    waiting on someone who is not you — NOT urgent, NOT wrong
+     danger  blocking, overdue, conflicting, wrong
+     client  an identity colour for client avatars. Not a status.
+     neutral everything with no signal, which should be most things
+
+   All five accents sit at matched chroma and lightness so no single hue
+   screams. Every `*-soft` is ~0.965 L and every `*-line` ~0.88 L on the
+   matching hue, which keeps a filled chip from out-shouting the number
+   next to it.
    ================================================================== */
 
 @theme {
-  /* --- surfaces ------------------------------------------------- */
-  --color-canvas:      #f7f7f6;
-  --color-surface:     #ffffff;
-  --color-raised:      #fbfbfa;
-  --color-sunken:      #f2f2f0;
-  --color-inverse:     #17201f;
+  /* --- surfaces: warm paper, not blue-grey ---------------------- */
+  --color-canvas:      oklch(0.975 0.004 85);
+  --color-surface:     oklch(1     0     0);
+  --color-raised:      oklch(0.988 0.003 85);
+  --color-sunken:      oklch(0.958 0.005 85);
+  --color-inverse:     oklch(0.245 0.012 250);
 
-  /* --- ink ------------------------------------------------------ */
-  --color-ink:         #191d1c;
-  --color-ink-muted:   #5d6462;
-  --color-ink-subtle:  #8b918f;
-  --color-ink-inverse: #f4f5f4;
+  /* --- ink: never pure black ------------------------------------ */
+  --color-ink:         oklch(0.235 0.012 250);
+  --color-ink-muted:   oklch(0.475 0.010 250);
+  --color-ink-subtle:  oklch(0.635 0.008 250);
+  --color-ink-inverse: oklch(0.965 0.004 85);
 
   /* --- lines ---------------------------------------------------- */
-  --color-line:        #e3e4e2;
-  --color-line-strong: #cdcfcc;
+  --color-line:        oklch(0.912 0.005 85);
+  --color-line-strong: oklch(0.855 0.007 85);
 
-  /* --- brand: deep teal ----------------------------------------- */
-  --color-brand:       #1f4e5c;
-  --color-brand-hover: #17414d;
-  --color-brand-soft:  #e8f0f2;
-  --color-brand-line:  #b9cfd6;
-  --color-brand-ink:   #143c47;
+  /* --- brand ---------------------------------------------------- */
+  --color-brand:       oklch(0.455 0.095 235);
+  --color-brand-hover: oklch(0.395 0.092 235);
+  --color-brand-soft:  oklch(0.965 0.018 235);
+  --color-brand-line:  oklch(0.880 0.038 235);
+  --color-brand-ink:   oklch(0.395 0.090 235);
 
   /* --- semantic: used only where they carry meaning -------------- */
-  --color-ai:          #574bc9;   /* AI-generated */
-  --color-ai-soft:     #eeecfb;
-  --color-ai-line:     #cbc5f0;
+  --color-ai:          oklch(0.530 0.135 295);
+  --color-ai-soft:     oklch(0.965 0.020 295);
+  --color-ai-line:     oklch(0.880 0.050 295);
 
-  --color-ok:          #1a6b45;   /* verified, complete */
-  --color-ok-soft:     #e6f2ec;
-  --color-ok-line:     #b6d9c6;
+  --color-ok:          oklch(0.545 0.105 155);
+  --color-ok-soft:     oklch(0.965 0.020 155);
+  --color-ok-line:     oklch(0.880 0.045 155);
 
-  --color-warn:        #96631a;   /* needs approval, attention */
-  --color-warn-soft:   #fbf1e0;
-  --color-warn-line:   #e5cfa4;
+  --color-warn:        oklch(0.610 0.115 75);
+  --color-warn-soft:   oklch(0.965 0.024 75);
+  --color-warn-line:   oklch(0.880 0.055 75);
 
-  --color-danger:      #a8322a;   /* conflict, overdue, blocking */
-  --color-danger-soft: #fbeceb;
-  --color-danger-line: #ecc2be;
+  --color-danger:      oklch(0.545 0.155 25);
+  --color-danger-soft: oklch(0.965 0.018 25);
+  --color-danger-line: oklch(0.880 0.045 25);
+
+  /* Identity, not status. Client avatars used to render `warn`, which said
+     "this person is a problem" on every screen they appeared. */
+  --color-client:      oklch(0.500 0.032 250);
+  --color-client-soft: oklch(0.965 0.008 250);
+  --color-client-line: oklch(0.880 0.018 250);
 
   /* --- type ----------------------------------------------------- */
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-sans: var(--font-inter-tight), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
 
-  --text-2xs:      0.6875rem;  /* 11px — metadata, chips */
-  --text-2xs--line-height: 1rem;
-  --text-xs:       0.75rem;    /* 12px — dense table text */
-  --text-xs--line-height: 1.125rem;
-  --text-sm:       0.8125rem;  /* 13px — the workhorse size */
-  --text-sm--line-height: 1.25rem;
-  --text-base:     0.875rem;   /* 14px */
-  --text-base--line-height: 1.375rem;
-  --text-lg:       1rem;
-  --text-lg--line-height: 1.5rem;
-  --text-xl:       1.25rem;
-  --text-xl--line-height: 1.75rem;
-  --text-2xl:      1.625rem;
-  --text-2xl--line-height: 2rem;
+  /* A scale with a real midrange. The previous one ran 11/12/13/14 and then
+     jumped to 26, so ~90% of the UI rendered at four sizes two points apart
+     and nothing could be emphasised without shouting. */
+  --text-2xs:      10.5px;   /* legend annotations, keycaps, disclaimers ONLY */
+  --text-2xs--line-height: 14px;
+  --text-2xs--letter-spacing: 0.01em;
+  --text-xs:       11.5px;   /* metadata, chips, dense table text */
+  --text-xs--line-height: 16px;
+  --text-sm:       13px;     /* the dense-surface body default */
+  --text-sm--line-height: 18px;
+  --text-base:     14.5px;   /* card and section titles; client-surface body */
+  --text-base--line-height: 21px;
+  --text-lg:       17px;
+  --text-lg--line-height: 23px;
+  --text-lg--letter-spacing: -0.01em;
+  --text-xl:       21px;
+  --text-xl--line-height: 27px;
+  --text-xl--letter-spacing: -0.015em;
+  --text-2xl:      26px;
+  --text-2xl--line-height: 31px;
+  --text-2xl--letter-spacing: -0.02em;
+  --text-3xl:      34px;
+  --text-3xl--line-height: 38px;
+  --text-3xl--letter-spacing: -0.025em;
 
   --radius-xs: 3px;
   --radius-sm: 4px;
@@ -103,6 +135,22 @@
   --body-size: var(--text-base);
 }
 
+/* ==================================================================
+   Motion budget.
+
+   Opacity and 2–4px translate, 140ms, one easing curve. No scale, no
+   bounce, no spring. In a filing tool motion signals responsiveness, not
+   personality. The no-preference query comes SECOND on purpose — a bare
+   :root written after it would override the query and silently disable
+   every transition.
+   ================================================================== */
+
+:root { --dur: 0ms; --ease: linear; }
+
+@media (prefers-reduced-motion: no-preference) {
+  :root { --dur: 140ms; --ease: cubic-bezier(0.2, 0, 0.13, 1); }
+}
+
 html, body { height: 100%; }
 
 body {
@@ -118,12 +166,23 @@ body {
    return — columns that do not line up read as untrustworthy. */
 .tnum { font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; }
 
-/* Focus: one visible treatment everywhere, never removed. */
-:where(a, button, [role="button"], input, select, textarea, [tabindex]):focus-visible {
+/* Identifiers that map to something real: form line numbers, W-2 box
+   references, document ids, model names. Rendering these in mono is what
+   makes a number read as a citation rather than as prose. */
+.ident {
+  font-family: var(--font-mono);
+  font-size: 0.94em;
+  letter-spacing: -0.01em;
+}
+
+/* Focus: one visible treatment everywhere, never removed. Mouse users never
+   see the ring; keyboard users always do. */
+*:focus-visible {
   outline: 2px solid var(--color-brand);
   outline-offset: 1px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-xs);
 }
+*:focus:not(:focus-visible) { outline: none; }
 
 /* Scrollbars, quietened — long lists are the norm here, not the exception. */
 * { scrollbar-width: thin; scrollbar-color: var(--color-line-strong) transparent; }

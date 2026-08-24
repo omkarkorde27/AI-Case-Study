@@ -87,7 +87,7 @@ export function ThreadView({
           <p className="mb-1 flex flex-wrap items-center gap-1.5">
             <Link
               href={`/firm/returns/${thread.returnId}`}
-              className="text-2xs font-medium text-brand hover:underline"
+              className="text-xs font-medium text-brand hover:underline"
             >
               {client.name}
             </Link>
@@ -99,7 +99,7 @@ export function ThreadView({
           {/* The anchor is the point: a thread is always ABOUT something. */}
           <button
             onClick={() => onOpenRef?.(thread.anchor)}
-            className="inline-flex items-center gap-1 rounded-xs border border-line bg-sunken px-1.5 py-px text-2xs text-ink-muted hover:border-brand-line hover:text-brand"
+            className="inline-flex items-center gap-1 rounded-xs border border-line bg-sunken px-1.5 py-px text-xs text-ink-muted hover:border-brand-line hover:text-brand"
           >
             <Icon name="link" size={11} />
             {anchor.title}
@@ -128,12 +128,12 @@ export function ThreadView({
             >
               <div className="flex items-center gap-1.5">
                 <Avatar initials={author?.initials ?? '??'} size={18} tone={author?.side === 'client' ? 'client' : 'brand'} />
-                <span className="text-2xs font-semibold text-ink">{author?.name ?? 'Unknown'}</span>
+                <span className="text-xs font-semibold text-ink">{author?.name ?? 'Unknown'}</span>
                 <Meta>{author?.side === 'client' ? 'Client' : 'Firm'}</Meta>
                 <Meta className="ml-auto">{formatDay(m.createdAt)}</Meta>
               </div>
               {internal && (
-                <p className="mt-1.5 flex items-center gap-1 text-2xs font-semibold tracking-wide text-warn uppercase">
+                <p className="mt-1.5 flex items-center gap-1 text-xs font-semibold tracking-wide text-warn uppercase">
                   <Icon name="lock" size={10} /> Internal — not visible to the client
                 </p>
               )}
@@ -143,7 +143,7 @@ export function ThreadView({
         })}
 
         {hiddenCount > 0 && (
-          <p className="rounded-sm border border-dashed border-line px-2.5 py-2 text-2xs text-ink-subtle">
+          <p className="rounded-sm border border-dashed border-line px-2.5 py-2 text-xs text-ink-subtle">
             {hiddenCount} internal note{hiddenCount > 1 ? 's' : ''} on this thread {viewAsClient ? 'are hidden in client view' : 'are not visible to you'}.
           </p>
         )}
@@ -156,7 +156,7 @@ export function ThreadView({
         internalDraft ? 'hatch-internal border-warn-line' : 'border-line bg-surface',
       )}>
         {canSeeInternal ? (
-          <label className="mb-1.5 flex cursor-pointer items-center gap-1.5 text-2xs font-medium">
+          <label className="mb-1.5 flex cursor-pointer items-center gap-1.5 text-xs font-medium">
             <input
               type="checkbox" checked={internalDraft}
               onChange={(e) => setInternalDraft(e.target.checked)}

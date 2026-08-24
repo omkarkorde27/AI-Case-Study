@@ -179,7 +179,7 @@ export function ExceptionQueue({ returnId }: { returnId: string }) {
                   {EXCEPTION_LABEL[kind]}
                 </Chip>
               )}
-              <Meta>Line {field.line}</Meta>
+              <Meta>Line <span className="ident">{field.line}</span></Meta>
               {rerunRecord && (
                 <Chip tone="ai" icon="refresh">{rerunRecord.kind === 'rerun' ? 'Re-extracted' : 'Recomputed'}</Chip>
               )}
@@ -334,13 +334,13 @@ export function ExceptionQueue({ returnId }: { returnId: string }) {
                   })}
                 </ol>
                 {trace.isStale && !rerunRecord && (
-                  <p className="flex items-start gap-1.5 border-t border-danger-line bg-danger-soft px-3 py-2 text-2xs text-danger">
+                  <p className="flex items-start gap-1.5 border-t border-danger-line bg-danger-soft px-3 py-2 text-xs text-danger">
                     <Icon name="refresh" size={12} className="mt-px shrink-0" />
                     The source document was re-uploaded after this value was extracted.
                   </p>
                 )}
                 {rerunRecord && (
-                  <p className="flex items-start gap-1.5 border-t border-ok-line bg-ok-soft px-3 py-2 text-2xs text-ok">
+                  <p className="flex items-start gap-1.5 border-t border-ok-line bg-ok-soft px-3 py-2 text-xs text-ok">
                     <Icon name="check" size={12} className="mt-px shrink-0" />
                     {rerunRecord.kind === 'rerun' ? 'Re-extracted' : 'Recomputed'} {formatDay(rerunRecord.at)} against the amended document.
                   </p>
@@ -389,7 +389,7 @@ export function ExceptionQueue({ returnId }: { returnId: string }) {
         ) : mode === 'chasing' ? (
           <div className="flex items-end gap-2">
             <label className="flex-1">
-              <span className="mb-1 block text-2xs font-medium text-ink">
+              <span className="mb-1 block text-xs font-medium text-ink">
                 Reminder on the existing thread — {outstanding?.thread.subject}
               </span>
               <input
@@ -646,7 +646,7 @@ function QueueComplete({ returnId }: { returnId: string }) {
                 <Icon name="lock" size={13} className="mt-px shrink-0" />
                 <span><span className="font-semibold">Not ready for review. </span>{gate.reason}</span>
               </p>
-              <button onClick={() => setOverride(true)} className="mt-1.5 text-2xs text-warn underline hover:text-ink">
+              <button onClick={() => setOverride(true)} className="mt-1.5 text-xs text-warn underline hover:text-ink">
                 Send anyway — the open item does not affect the figures under review
               </button>
             </div>
@@ -664,7 +664,7 @@ function QueueComplete({ returnId }: { returnId: string }) {
             Back to the return
           </Button>
           {summary.open.length > 0 && (
-            <button onClick={() => set({ ex: summary.open[0].field.id }, { replace: true })} className="text-2xs text-ink-subtle underline hover:text-ink">
+            <button onClick={() => set({ ex: summary.open[0].field.id }, { replace: true })} className="text-xs text-ink-subtle underline hover:text-ink">
               {summary.open.length} still open — go back to them
             </button>
           )}
@@ -682,7 +682,7 @@ function QueueComplete({ returnId }: { returnId: string }) {
             </button>
           )}
           {sent && (
-            <button onClick={() => router.push('/firm')} className="text-2xs text-ink-subtle underline hover:text-ink">
+            <button onClick={() => router.push('/firm')} className="text-xs text-ink-subtle underline hover:text-ink">
               Back to Today
             </button>
           )}

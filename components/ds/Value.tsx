@@ -244,10 +244,10 @@ export function Value({
           {stale && <Icon name="refresh" size={12} className="text-danger" aria-label="Source changed since extraction" />}
           {needsRecompute && <Icon name="alert" size={12} className="text-warn" aria-label="Needs recompute" />}
           {overriddenFrom != null && selected && (
-            <span className="tnum text-2xs text-ink-subtle line-through">{formatMoney(overriddenFrom)}</span>
+            <span className="tnum text-xs text-ink-subtle line-through">{formatMoney(overriddenFrom)}</span>
           )}
           {conflictCount ? (
-            <span className="rounded-xs border border-danger-line bg-danger-soft px-1 text-2xs font-medium text-danger">
+            <span className="rounded-xs border border-danger-line bg-danger-soft px-1 text-xs font-medium text-danger">
               {conflictCount} sources
             </span>
           ) : null}
@@ -265,8 +265,8 @@ export function Value({
 
       <span className="flex w-9 shrink-0 items-center justify-start gap-0.5">
         {confidence != null && state === 'ai-unverified' && <ConfidenceDot confidence={confidence} />}
-        {verifiedBy && <span className="text-2xs font-semibold text-ok">{verifiedBy}</span>}
-        {overriddenBy && <span className="text-2xs font-semibold text-ink-subtle">{overriddenBy}</span>}
+        {verifiedBy && <span className="text-xs font-semibold text-ok">{verifiedBy}</span>}
+        {overriddenBy && <span className="text-xs font-semibold text-ink-subtle">{overriddenBy}</span>}
         {/* The pencil is a promise. Showing it to someone who cannot edit — a
             reviewer, or a client — is the exact confusion challenge 08 is about,
             so the affordance follows the capability rather than the state. */}

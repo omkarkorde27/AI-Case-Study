@@ -80,7 +80,7 @@ export default function ReturnLayout({ children }: { children: React.ReactNode }
         <div className="flex items-start justify-between gap-4 px-4 pt-3 pb-2">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <Link href="/firm" className="text-2xs text-ink-subtle hover:text-brand hover:underline">Today</Link>
+              <Link href="/firm" className="text-xs text-ink-subtle hover:text-brand hover:underline">Today</Link>
               <Icon name="chevronRight" size={10} className="text-ink-subtle" />
               <Meta>Returns</Meta>
             </div>
@@ -98,7 +98,7 @@ export default function ReturnLayout({ children }: { children: React.ReactNode }
             {counts.map((s) => (
               <div key={s.k}>
                 <dd className={`tnum text-lg font-semibold ${s.warn ? 'text-brand' : 'text-ink'}`}>{s.v}</dd>
-                <dt className="text-2xs text-ink-subtle">{s.k}</dt>
+                <dt className="text-xs text-ink-subtle">{s.k}</dt>
               </div>
             ))}
           </dl>

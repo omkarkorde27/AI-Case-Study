@@ -204,7 +204,7 @@ export default function TodayPage() {
               <div className="flex rounded-sm border border-line p-px">
                 {(['mine', 'firm'] as const).map((s) => (
                   <button key={s} onClick={() => setScope(s)}
-                    className={cx('rounded-xs px-2 py-1 text-2xs font-medium transition-colors',
+                    className={cx('rounded-xs px-2 py-1 text-xs font-medium transition-colors',
                       scope === s ? 'bg-brand text-white' : 'text-ink-muted hover:bg-sunken')}>
                     {s === 'mine' ? 'My work' : 'Whole firm'}
                   </button>
@@ -257,7 +257,7 @@ export default function TodayPage() {
                     <div key={r.rtn.id}
                       {...asCard(() => router.push(hrefFor(r)))}
                       className="cursor-pointer rounded-sm border border-line bg-surface px-2.5 py-2 text-left transition-colors hover:border-brand-line focus-visible:border-brand focus-visible:outline-2 focus-visible:outline-brand">
-                      <span className="block max-w-full truncate text-2xs font-medium text-ink">
+                      <span className="block max-w-full truncate text-xs font-medium text-ink">
                         {getClient(r.rtn.clientId)?.name}
                       </span>
                       <span className="mt-0.5 flex flex-wrap items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
@@ -287,7 +287,7 @@ export default function TodayPage() {
                   onClick={() => router.push(`/firm/returns/${row.rtn.id}/review`)}
                   className="rounded-sm border border-warn-line bg-surface px-2.5 py-2 text-left transition-colors hover:border-warn"
                 >
-                  <span className="block truncate text-2xs font-medium text-ink">{getClient(row.rtn.clientId)?.name}</span>
+                  <span className="block truncate text-xs font-medium text-ink">{getClient(row.rtn.clientId)?.name}</span>
                   <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
                     <Chip tone="warn" icon="alert">
                       {count} line{count === 1 ? '' : 's'} to sign off
@@ -316,7 +316,7 @@ export default function TodayPage() {
                     className={cx('flex items-center gap-1.5 rounded-sm px-2 py-1 text-xs transition-colors',
                       bucket === b.key ? 'bg-sunken font-medium text-ink' : 'text-ink-muted hover:bg-sunken')}>
                     {b.label}
-                    <span className={cx('tnum rounded-xs px-1 text-2xs',
+                    <span className={cx('tnum rounded-xs px-1 text-xs',
                       bucket === b.key ? 'bg-ink text-white' : 'bg-sunken text-ink-subtle')}>{n}</span>
                   </button>
                 );
@@ -370,7 +370,7 @@ function QueueRow({ row, index }: { row: Row; index: number }) {
   return (
     <div {...asCard(() => router.push(hrefFor(row)))}
       className="flex h-[52px] cursor-pointer items-center gap-3 border-b border-line px-3 hover:bg-sunken focus-visible:bg-sunken focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand">
-      <span className="tnum w-8 text-2xs text-ink-subtle">{index + 1}</span>
+      <span className="tnum w-8 text-xs text-ink-subtle">{index + 1}</span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-xs font-medium text-ink">{client?.name}</span>
         <Meta className="block truncate">Form {row.rtn.formType} · {row.rtn.documentCount} docs</Meta>
@@ -388,7 +388,7 @@ function QueueRow({ row, index }: { row: Row; index: number }) {
           <Chip tone="danger" icon="alert">{row.status.overdueBlockers.length} late</Chip>
         )}
       </span>
-      <span className={cx('tnum w-20 text-right text-2xs', urgent ? 'font-semibold text-danger' : 'text-ink-muted')}>
+      <span className={cx('tnum w-20 text-right text-xs', urgent ? 'font-semibold text-danger' : 'text-ink-muted')}>
         {relativeDays(row.rtn.deadline)}
       </span>
       <span className="flex w-14 justify-end"><WhyPopover row={row} /></span>
@@ -400,24 +400,24 @@ function QueueRow({ row, index }: { row: Row; index: number }) {
 function WhyPopover({ row }: { row: RankedReturn }) {
   return (
     <Popover width={280} trigger={(open) => (
-      <span className={cx('tnum inline-flex items-center gap-1 rounded-xs border px-1.5 py-px text-2xs font-medium transition-colors',
+      <span className={cx('tnum inline-flex items-center gap-1 rounded-xs border px-1.5 py-px text-xs font-medium transition-colors',
         open ? 'border-brand bg-brand-soft text-brand' : 'border-line bg-sunken text-ink-muted hover:border-brand-line')}>
         {Math.round(row.score)}<Icon name="info" size={10} />
       </span>
     )}>
-      <p className="mb-1.5 text-2xs font-semibold tracking-wide text-ink uppercase">Why this ranks here</p>
+      <p className="mb-1.5 text-xs font-semibold tracking-wide text-ink uppercase">Why this ranks here</p>
       <ul className="space-y-1">
         {row.terms.map((t) => (
-          <li key={t.label} className="flex items-baseline justify-between gap-3 text-2xs">
+          <li key={t.label} className="flex items-baseline justify-between gap-3 text-xs">
             <span className="text-ink-muted">{t.label}</span>
             <span className={cx('tnum shrink-0 font-medium', t.points > 0 ? 'text-danger' : 'text-ok')}>
               {t.points > 0 ? '+' : ''}{t.points}
             </span>
           </li>
         ))}
-        {row.terms.length === 0 && <li className="text-2xs text-ink-subtle">Nothing is pushing this up or down.</li>}
+        {row.terms.length === 0 && <li className="text-xs text-ink-subtle">Nothing is pushing this up or down.</li>}
       </ul>
-      <p className="mt-2 flex items-baseline justify-between border-t border-line pt-1.5 text-2xs font-semibold">
+      <p className="mt-2 flex items-baseline justify-between border-t border-line pt-1.5 text-xs font-semibold">
         <span>Priority score</span><span className="tnum">{Math.round(row.score)}</span>
       </p>
     </Popover>
@@ -481,7 +481,7 @@ function ManagerView({ rows }: { rows: Row[] }) {
             ))}
           </div>
           {(p.urgent > 2 || p.needsThem > 8) && (
-            <p className="flex items-start gap-1.5 border-t border-line bg-warn-soft px-2.5 py-1.5 text-2xs text-warn">
+            <p className="flex items-start gap-1.5 border-t border-line bg-warn-soft px-2.5 py-1.5 text-xs text-warn">
               <Icon name="alert" size={12} className="mt-px shrink-0" />
               Bottleneck: {p.urgent} due within a week{p.needsThem > 8 ? `, ${p.needsThem} still needing their time` : ''}. Consider reassigning.
             </p>
@@ -490,7 +490,7 @@ function ManagerView({ rows }: { rows: Row[] }) {
             {p.rows.slice(0, 3).map((r) => (
               <button key={r.rtn.id} onClick={() => router.push(`/firm/returns/${r.rtn.id}`)}
                 className="flex w-full items-center gap-2 border-b border-line px-2.5 py-1.5 text-left last:border-0 hover:bg-sunken">
-                <span className="min-w-0 flex-1 truncate text-2xs text-ink">{getClient(r.rtn.clientId)?.name}</span>
+                <span className="min-w-0 flex-1 truncate text-xs text-ink">{getClient(r.rtn.clientId)?.name}</span>
                 <Chip tone={ACTION_TONE[r.action.kind]}>{r.action.label}</Chip>
               </button>
             ))}

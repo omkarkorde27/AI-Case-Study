@@ -34,7 +34,7 @@ export function StackBreadcrumb({ rootLabel, returnId }: { rootLabel: string; re
   const { stack, popTo, clearStack } = useUrlState();
   if (stack.length === 0) return null;
   return (
-    <nav aria-label="Overlay stack" className="flex items-center gap-1 overflow-x-auto whitespace-nowrap px-3 py-1.5 text-2xs">
+    <nav aria-label="Overlay stack" className="flex items-center gap-1 overflow-x-auto whitespace-nowrap px-3 py-1.5 text-xs">
       <button onClick={clearStack} className="shrink-0 text-ink-muted hover:text-brand hover:underline">
         {rootLabel}
       </button>
@@ -167,7 +167,7 @@ function OverlayBody({
         </div>
         <div className="w-56 shrink-0 overflow-y-auto border-l border-line px-2.5 py-3">
           <Meta className="block font-semibold tracking-wide uppercase">Document</Meta>
-          <dl className="mt-1.5 space-y-1.5 text-2xs">
+          <dl className="mt-1.5 space-y-1.5 text-xs">
             <div><dt className="text-ink-subtle">Type</dt><dd className="text-ink">{doc.kind}</dd></div>
             <div><dt className="text-ink-subtle">Issuer</dt><dd className="text-ink">{doc.issuer}</dd></div>
             <div><dt className="text-ink-subtle">Uploaded</dt><dd className="text-ink">{formatDate(doc.uploadedAt)}</dd></div>
@@ -175,7 +175,7 @@ function OverlayBody({
           </dl>
           {doc.needsReview && <Chip tone="danger" icon="alert" className="mt-2">Needs review</Chip>}
           {doc.supersededByDocumentId && (
-            <p className="mt-2 rounded-sm border border-danger-line bg-danger-soft px-1.5 py-1 text-2xs text-danger">
+            <p className="mt-2 rounded-sm border border-danger-line bg-danger-soft px-1.5 py-1 text-xs text-danger">
               Superseded by a corrected version.
             </p>
           )}
@@ -187,7 +187,7 @@ function OverlayBody({
                   const res = resolveRef(r, returnId);
                   return (
                     <button key={`${r.type}:${r.id}`} onClick={() => onOpenRef(r)}
-                      className="truncate rounded-sm px-1 py-0.5 text-left text-2xs text-ink hover:bg-sunken">
+                      className="truncate rounded-sm px-1 py-0.5 text-left text-xs text-ink hover:bg-sunken">
                       {res.title}
                     </button>
                   );

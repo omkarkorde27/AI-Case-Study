@@ -67,7 +67,7 @@ export function Chip({
     <span
       title={title}
       className={cx(
-        'inline-flex items-center gap-1 rounded-xs border px-1.5 py-px text-2xs font-medium whitespace-nowrap',
+        'inline-flex items-center gap-1 rounded-xs border px-1.5 py-px text-xs font-medium whitespace-nowrap',
         tones[tone], className,
       )}
     >
@@ -97,7 +97,7 @@ export function PanelHeader({
           {icon && <Icon name={icon} size={13} className="text-ink-subtle" />}
           {title}
         </h2>
-        {subtitle && <p className="mt-0.5 text-2xs text-ink-subtle">{subtitle}</p>}
+        {subtitle && <p className="mt-0.5 text-xs text-ink-subtle">{subtitle}</p>}
       </div>
       {actions && <div className="flex shrink-0 items-center gap-1">{actions}</div>}
     </header>
@@ -117,14 +117,14 @@ export function Empty({ icon = 'info', title, hint }: { icon?: IconName; title: 
 }
 
 export function Meta({ children, className }: { children: ReactNode; className?: string }) {
-  return <span className={cx('text-2xs text-ink-subtle', className)}>{children}</span>;
+  return <span className={cx('text-xs text-ink-subtle', className)}>{children}</span>;
 }
 
 export function Avatar({ initials, tone = 'neutral', size = 22 }: { initials: string; tone?: 'neutral' | 'brand' | 'client'; size?: number }) {
   const tones = {
     neutral: 'bg-sunken text-ink-muted border-line',
     brand: 'bg-brand-soft text-brand-ink border-brand-line',
-    client: 'bg-warn-soft text-warn border-warn-line',
+    client: 'bg-client-soft text-client border-client-line',
   };
   return (
     <span
