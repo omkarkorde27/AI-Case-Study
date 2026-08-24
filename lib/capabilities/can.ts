@@ -1,5 +1,5 @@
 import { Ref, Role, TaxReturn, User } from '@/lib/types';
-import { getReturn } from '@/lib/graph';
+import { getReturn, getUser } from '@/lib/graph';
 
 /**
  * Challenge 05 — one capability function, every consumer.
@@ -16,6 +16,7 @@ import { getReturn } from '@/lib/graph';
 export type Action =
   | 'view-firm-workspace'
   | 'view-all-returns'
+  | 'view-return'
   | 'assign-work'
   | 'manage-firm'
   | 'view-internal-notes'
@@ -57,6 +58,39 @@ export function can(user: User, action: Action, target?: Ref): Verdict {
         : has(user, 'preparer')
           ? NO('Preparers see returns assigned to them. Ask an administrator for wider access.')
           : NO('Only firm staff can browse the return book.');
+
+    /**
+     * Opening one particular return.
+     *
+     * `view-all-returns` gated the scope toggle on the returns list, which made
+     * the list honest and the product not: the page said "preparers see returns
+     * assigned to them" while typing any return's URL rendered it in full —
+     * another preparer's client, their documents and their conversations. The
+     * same shape as the hole a client could walk through, one level down.
+     *
+     * Your own return is refused first and separately, because the reason is
+     * different in kind. It is not that you lack access; it is that on this one
+     * you are the taxpayer, and the firm workspace is the wrong hat.
+     */
+    case 'view-return': {
+      if (!rtn) return YES();
+      if (user.side !== 'firm') return NO('Firm workspace is for staff at the practice.');
+      if (isOwnReturn) {
+        const prep = getUser(rtn.preparerId)?.name;
+        const rev = getUser(rtn.reviewerId)?.name;
+        return NO(
+          `On this return you are the taxpayer, not the staff${prep ? ` — ${prep} prepares it` : ''}` +
+          `${rev ? ` and ${rev} reviews it` : ''}. Open it from your own side instead.`,
+        );
+      }
+      if (rtn.preparerId === user.id || rtn.reviewerId === user.id) return YES();
+      if (has(user, 'firm-admin', 'reviewer')) return YES();
+      const prep = getUser(rtn.preparerId)?.name;
+      return NO(
+        `${prep ?? 'A colleague'} is assigned to this return. Preparers see the returns assigned to them — ` +
+        'ask an administrator for wider access.',
+      );
+    }
 
     case 'assign-work':
       return has(user, 'firm-admin', 'reviewer')

@@ -405,6 +405,30 @@ current hat is never ambiguous. The defensible detail: her preparer capabilities
 do **not** apply inside her own return. She cannot self-review, and the UI says
 so by name.
 
+**Where that rule is enforced turned out to matter more than the rule.** It
+lived on `edit-field` and `approve-field`, so you had to already be inside her
+return, with a line selected, to find out — and getting inside meant typing a
+URL, because her own return correctly never appears in her book. A rule you can
+only discover by going somewhere you cannot get to is not enforced, it is
+documented.
+
+It is now a `view-return` check at the door of the return workspace, and the
+refusal is the demo: *"On this return you are the taxpayer, not the staff —
+Naomi Osei prepares it and Marcus Webb reviews it. Open it from your own side
+instead."* Underneath it, the button that actually solves her problem. **A
+denial that only says no leaves you on a dead page**; this one hands over the
+right hat.
+
+**The same check closed a hole one level down.** `view-all-returns` gated the
+scope toggle on the returns list, which made the *list* honest and the product
+not: the page said "preparers see returns assigned to them" while typing any
+return's URL rendered it in full — another preparer's client, their documents,
+their conversations. Identical in shape to the hole a client could walk through,
+and found by asking why the walkthrough was telling anyone to paste a URL. The
+palette is scoped the same way now: what a person can search is what they can
+reach, which was already the rule for clients and was not being applied to
+staff.
+
 **The band has its own hue, because it is not a status.** It rendered `warn`, so
 the loudest colour in the product said *"waiting on someone"* about which hat a
 person was wearing — and the client-preview band rendered `ai`, which said *"a

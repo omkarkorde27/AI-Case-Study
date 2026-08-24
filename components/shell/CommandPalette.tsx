@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { allReturns, documentsFor, getClient, returnForClientUser, threadsFor, tasksFor } from '@/lib/graph';
+import { allows } from '@/lib/capabilities/can';
+import type { User } from '@/lib/types';
 import { Icon, IconName } from '@/components/ds/Icon';
 import { cx } from '@/components/ds/primitives';
 import { useSession } from './session';
@@ -41,9 +43,20 @@ function buildClientIndex(userId: string): Hit[] {
   return hits;
 }
 
-function buildIndex(): Hit[] {
+/**
+ * The firm index, scoped to the viewer.
+ *
+ * "What a person can search is what they can reach" was already the rule for
+ * clients; it was not being applied to staff. A preparer's palette listed all
+ * 320 returns while her book holds eighty and the door refuses the rest —
+ * three hundred results that are all the same answer, and the answer is no.
+ *
+ * Built per user rather than once, which is why the cache below is keyed.
+ */
+function buildIndex(user: User): Hit[] {
   const hits: Hit[] = [];
-  for (const r of allReturns()) {
+  const reachable = allReturns().filter((r) => allows(user, 'view-return', { type: 'return', id: r.id }));
+  for (const r of reachable) {
     const client = getClient(r.clientId);
     hits.push({
       icon: 'list', group: 'Returns',
@@ -57,7 +70,7 @@ function buildIndex(): Hit[] {
   }
   // Documents from the deep returns only — indexing all 2,600 up front would cost
   // more than it buys, and every return's own document list is fully searchable.
-  for (const r of allReturns().slice(0, 40)) {
+  for (const r of reachable.slice(0, 40)) {
     for (const d of documentsFor(r.id).slice(0, 30)) {
       hits.push({
         icon: 'doc', group: 'Documents', title: d.title,
@@ -83,8 +96,14 @@ function buildIndex(): Hit[] {
   return hits;
 }
 
-let INDEX: Hit[] | null = null;
-const index = () => (INDEX ??= buildIndex());
+const INDEX = new Map<string, Hit[]>();
+const index = (user: User) => {
+  const cached = INDEX.get(user.id);
+  if (cached) return cached;
+  const built = buildIndex(user);
+  INDEX.set(user.id, built);
+  return built;
+};
 
 export function CommandPalette() {
   const [open, setOpen] = useState(false);
@@ -122,8 +141,8 @@ export function CommandPalette() {
   }, []);
 
   const scoped = useMemo(
-    () => (effectiveSide === 'client' ? buildClientIndex(user.id) : index()),
-    [effectiveSide, user.id],
+    () => (effectiveSide === 'client' ? buildClientIndex(user.id) : index(user)),
+    [effectiveSide, user],
   );
 
   const results = useMemo(() => {

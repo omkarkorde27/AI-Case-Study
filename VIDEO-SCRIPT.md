@@ -267,22 +267,38 @@ on.
 
 ---
 
-## 8:00 — Act 7 · And Priya has a return of her own (30s)
+## 8:00 — Act 7 · And Priya has a return of her own (40s)
+**`/firm/returns` as Priya**
 
-- Persona → **Priya** → **My return** in the top bar.
-  - The chrome band appears: *"Your personal return — you are acting as a
-    taxpayer, not as firm staff."*
-  - > "That band has its own colour and that isn't decoration. It used to render
-    > the same amber as *waiting on someone*, so the loudest colour in the
-    > product was making a status claim about a person's identity."
-  - Her home: **"Naomi is waiting on one answer from you."** A different
-    preparer, and Priya is the one being chased.
-- **Firm workspace** → `/firm/returns/r_0311/review?mode=form` → click any line.
-  - At the bottom of the trace panel: **"This is your own return. A colleague
-    prepares and reviews it."**
-  - > "One `can(user, action, target)` function decides that, and it returns the
-    > reason as well as the answer. Her preparer powers stop at her own return,
-    > and the product says so by name rather than just grey."
+> "One more role case, and it's the one the brief names by name: a firm employee
+> who is also a taxpayer."
+
+- Point at the count: **80 of 320**, under the line *"Preparers see returns
+  assigned to them."* Hers is not one of the eighty.
+  - > "Her own return is prepared by Naomi Osei. It isn't her work, so it isn't
+    > in her book — the list has always been right about that."
+- Hit **⌘K** and type **Raman**. Nothing.
+  - > "And what she can search is what she can reach."
+- Now paste her own return's firm URL — **`/firm/returns/r_0311`**.
+  - **"This one is yours as a taxpayer."**
+    *"On this return you are the taxpayer, not the staff — Naomi Osei prepares
+    it and Marcus Webb reviews it. Open it from your own side instead."*
+  - > "This is the part worth dwelling on. A list that quietly omits something
+    > isn't a permission — hiding a door isn't locking it, and the page a moment
+    > ago was claiming 'preparers see the returns assigned to them'. One
+    > `can(user, action, target)` call at the boundary makes that sentence true,
+    > and it returns the reason as well as the answer, so the refusal can name
+    > the two colleagues who *do* hold it."
+  - > "It's not seniority either. Marcus opens the same URL fine — he's a
+    > reviewer. The rule is about the relationship, not the rank."
+- Press **Open it as a taxpayer**.
+  - Lands on `/client`. The mode band appears: *"Your personal return — you are
+    acting as a taxpayer, not as firm staff."* Her home reads **"Naomi is
+    waiting on one answer from you."**
+  - > "Same person, ten seconds apart, and now she's the one being chased. The
+    > refusal handed her the right hat rather than leaving her on a dead page —
+    > and the band's colour is its own, because it's saying who you are, not
+    > that something is late."
 
 **Lands:** 05.
 

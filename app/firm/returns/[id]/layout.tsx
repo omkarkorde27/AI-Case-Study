@@ -9,7 +9,7 @@ import {
 import { useWork } from '@/lib/work/store';
 import { outcomeOf } from '@/lib/work/model';
 import { relativeDays } from '@/lib/format';
-import { Button, Count, Empty, Meta, Money, SegmentedControl, cx } from '@/components/ds/primitives';
+import { Button, Count, Empty, Meta, Money, Panel, SegmentedControl, cx } from '@/components/ds/primitives';
 import { Icon } from '@/components/ds/Icon';
 import { StatusTriplet } from '@/components/ds/StatusTriplet';
 import { OverlayStack, StackBreadcrumb } from '@/components/shell/OverlayStack';
@@ -47,16 +47,25 @@ export default function ReturnLayout({ children }: { children: React.ReactNode }
   const pathname = usePathname();
   const returnId = params.id;
   const rtn = getReturn(returnId);
-  const { touch } = useSession();
+  const { touch, allows, why } = useSession();
   const { status: workStatus, exceptions, documents, isReviewing, review, fields } = useWork();
 
+  // Only what you actually reached. A refused return was still being recorded
+  // as touched, so a preparer's working set filled up with doors that say no.
+  const reachable = !!rtn && allows('view-return', { type: 'return', id: rtn.id });
   useEffect(() => {
-    if (rtn) touch({ type: 'return', id: rtn.id });
+    if (rtn && reachable) touch({ type: 'return', id: rtn.id });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [returnId]);
+  }, [returnId, reachable]);
 
   if (!rtn) {
     return <Empty icon="info" title="No such return" hint="The link may point at a return that no longer exists." />;
+  }
+
+  // The door, locked rather than hidden. A preparer's book already excluded
+  // colleagues' returns and her own; nothing stopped her opening either by URL.
+  if (!reachable) {
+    return <ReturnRefused returnId={rtn.id} reason={why('view-return', { type: 'return', id: rtn.id })} />;
   }
 
   const client = getClient(rtn.clientId)!;
@@ -184,6 +193,40 @@ export default function ReturnLayout({ children }: { children: React.ReactNode }
       <div className="min-h-0 flex-1 overflow-hidden">{children}</div>
 
       <OverlayStack returnId={returnId} />
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ *
+ * Refused, with somewhere to go.
+ *
+ * A denial that only says no leaves you on a dead page. Your own return has an
+ * obvious next step — the client side, where it is actually yours — so the
+ * refusal offers it rather than describing it.
+ * ------------------------------------------------------------------ */
+
+function ReturnRefused({ returnId, reason }: { returnId: string; reason: string }) {
+  const router = useRouter();
+  const { user } = useSession();
+  const own = user.personalReturnId === returnId;
+  return (
+    <div className="grid h-full place-items-center p-6">
+      <Panel className="max-w-md px-5 py-6 text-center">
+        <Icon name={own ? 'user' : 'lock'} size={20} className="mx-auto text-ink-subtle" />
+        <p className="mt-2 text-base font-semibold text-ink">
+          {own ? 'This one is yours as a taxpayer' : 'Not your return'}
+        </p>
+        <p className="mt-1.5 text-sm text-ink-muted">{reason}</p>
+        <Button
+          variant="primary"
+          size="md"
+          className="mx-auto mt-4"
+          iconRight="arrowRight"
+          onClick={() => router.push(own ? '/client' : '/firm/returns')}
+        >
+          {own ? 'Open it as a taxpayer' : 'Back to your returns'}
+        </Button>
+      </Panel>
     </div>
   );
 }
